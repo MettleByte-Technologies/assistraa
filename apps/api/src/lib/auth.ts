@@ -1,9 +1,10 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
-import { emailOTP, organization } from "better-auth/plugins";
+import { emailOTP } from "better-auth/plugins/email-otp";
 import { env } from "../config/env";
 import { logger } from "./logger";
 import { prisma } from "./prisma";
+import { generateUuidV7 } from "./uuid";
 
 export const auth = betterAuth({
 	database: prismaAdapter(prisma, {
@@ -13,6 +14,11 @@ export const auth = betterAuth({
 		enabled: true,
 	},
 	trustedOrigins: [env.WEB_URL],
+	advanced: {
+		database: {
+			generateId: () => generateUuidV7(),
+		},
+	},
 	plugins: [
 		emailOTP({
 			otpLength: 6,
@@ -21,6 +27,5 @@ export const auth = betterAuth({
 				logger.info({ email, type, otp }, "Verification OTP generated");
 			},
 		}),
-		organization(),
 	],
 });

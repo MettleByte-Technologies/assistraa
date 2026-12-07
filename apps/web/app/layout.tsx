@@ -1,11 +1,16 @@
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono, Poppins } from "next/font/google";
 
 import "@workspace/ui/globals.css";
 import { cn } from "@workspace/ui/lib/utils";
 import { ThemeProvider } from "@/components/theme-provider";
 import { QueryProvider } from "@/providers/query-provider";
 
-const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
+const poppins = Poppins({
+	subsets: ["latin"],
+	weight: ["300", "400", "500", "600", "700"],
+	variable: "--font-sans",
+	display: "swap",
+});
 
 const fontMono = Geist_Mono({
 	subsets: ["latin"],
@@ -25,7 +30,7 @@ export default function RootLayout({
 				"antialiased",
 				fontMono.variable,
 				"font-sans",
-				geist.variable,
+				poppins.variable,
 			)}
 		>
 			<body>
