@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
 	buildChildInvitePath,
 	buildRootInvitePath,
+	can,
 	canInviteRole,
 	getVisibleProfileFilter,
-} from "./invite-path";
+} from "./policy";
 import { generateUuidV7 } from "./uuid";
 
 describe("generateUuidV7", () => {

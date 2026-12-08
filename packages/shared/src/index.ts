@@ -1,3 +1,3 @@
 export * from "./auth";
-export * from "./users/onboarding";
+export * from "./users";
 export * from "./workspaces";

@@ -1,10 +1,11 @@
 ---
+
 name: prisma-postgres
 description: Deprecated compatibility name for prisma-postgres-setup. Use only when a user or existing integration explicitly invokes prisma-postgres; otherwise select prisma-postgres-setup.
 license: MIT
 metadata:
-  author: prisma
-  version: "8.0.0"
+author: prisma
+version: "8.0.0"
 ---
 
 # Deprecated: prisma-postgres

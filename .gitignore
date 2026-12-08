@@ -26,6 +26,7 @@ dist
 
 # misc
 .DS_Store
+Thumbs.db
 *.pem
 
 # debug
@@ -41,10 +42,17 @@ yarn-error.log*
 
 # generated
 src/generated
-
+packages/icons/src/
 # vercel
 .vercel
 
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# agent skills & lockfiles
+.agents/skills/
+.claude/skills/
+.kiro/skills/
+skills/
+apps/api/skills-lock.json
