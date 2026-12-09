@@ -6,6 +6,7 @@ import {
 import type { Request, Response } from "express";
 import { AppError } from "../../lib/app-error";
 import { prisma } from "../../lib/prisma";
+import { sendSuccess } from "../../lib/response";
 import type { AuthLocals } from "../../types/auth-locals";
 import {
 	acceptWorkspaceInvitation,
@@ -20,7 +21,7 @@ export async function listWorkspacesController(
 	res: Response<unknown, AuthLocals>,
 ): Promise<void> {
 	const workspaces = await listUserWorkspaces(prisma, res.locals.authUser.id);
-	res.json({ workspaces });
+	sendSuccess(res, { workspaces });
 }
 
 export async function createWorkspaceController(
@@ -33,7 +34,7 @@ export async function createWorkspaceController(
 		authSessionId: res.locals.authSession.id,
 		input,
 	});
-	res.status(201).json({ workspace });
+	sendSuccess(res, { workspace }, 201);
 }
 
 export async function listMembersController(
@@ -47,7 +48,7 @@ export async function listMembersController(
 		userId: res.locals.authUser.id,
 		workspaceContext: res.locals.workspaceContext,
 	});
-	res.json({ members });
+	sendSuccess(res, { members });
 }
 
 export async function createInvitationController(
@@ -63,7 +64,7 @@ export async function createInvitationController(
 		workspaceContext: res.locals.workspaceContext,
 		input,
 	});
-	res.status(201).json(result);
+	sendSuccess(res, result, 201);
 }
 
 export async function acceptInvitationController(
@@ -76,5 +77,5 @@ export async function acceptInvitationController(
 		authSessionId: res.locals.authSession.id,
 		input,
 	});
-	res.json(result);
+	sendSuccess(res, result);
 }

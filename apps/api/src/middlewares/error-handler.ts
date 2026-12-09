@@ -1,3 +1,4 @@
+import type { ApiErrorIssue, ApiErrorResponse } from "@workspace/shared";
 import type { NextFunction, Request, Response } from "express";
 import { ZodError } from "zod";
 import { AppError } from "../lib/app-error";
@@ -10,18 +11,44 @@ export function errorHandler(
 	_next: NextFunction,
 ): void {
 	if (err instanceof AppError) {
-		res.status(err.status).json({ error: err.message });
+		const body: ApiErrorResponse = {
+			success: false,
+			error: {
+				code: err.code,
+				message: err.message,
+			},
+		};
+		res.status(err.status).json(body);
 		return;
 	}
 
 	if (err instanceof ZodError) {
-		res.status(400).json({
-			error: "Invalid input",
-			issues: err.issues,
-		});
+		const issues: ApiErrorIssue[] = err.issues.map((issue) => ({
+			path: issue.path.filter(
+				(segment): segment is string | number =>
+					typeof segment === "string" || typeof segment === "number",
+			),
+			message: issue.message,
+		}));
+		const body: ApiErrorResponse = {
+			success: false,
+			error: {
+				code: "VALIDATION_ERROR",
+				message: "Invalid input",
+				issues,
+			},
+		};
+		res.status(400).json(body);
 		return;
 	}
 
 	logger.error({ err }, "Unhandled request error");
-	res.status(500).json({ error: "Internal server error" });
+	const body: ApiErrorResponse = {
+		success: false,
+		error: {
+			code: "INTERNAL_ERROR",
+			message: "Internal server error",
+		},
+	};
+	res.status(500).json(body);
 }

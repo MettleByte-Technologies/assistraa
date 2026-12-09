@@ -2,6 +2,7 @@ import { onboardingSchema } from "@workspace/shared";
 import type { Request, Response } from "express";
 import { defaultMailer } from "../../lib/email";
 import { prisma } from "../../lib/prisma";
+import { sendSuccess } from "../../lib/response";
 import type { AuthLocals } from "../../types/auth-locals";
 import { completeOnboarding, getCurrentUser } from "./users.service";
 
@@ -10,7 +11,7 @@ export async function getMeController(
 	res: Response<unknown, AuthLocals>,
 ): Promise<void> {
 	const user = await getCurrentUser(prisma, res.locals.authUser.id);
-	res.json({ user });
+	sendSuccess(res, { user });
 }
 
 export async function onboardingController(
@@ -26,5 +27,5 @@ export async function onboardingController(
 			input,
 		},
 	);
-	res.status(201).json(result);
+	sendSuccess(res, result, 201);
 }

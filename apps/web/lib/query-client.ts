@@ -1,5 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import axios from "axios";
+import { ApiError } from "./axios";
 
 export function createQueryClient() {
 	return new QueryClient({
@@ -7,6 +8,13 @@ export function createQueryClient() {
 			queries: {
 				staleTime: 60 * 1000,
 				retry: (failureCount, error) => {
+					if (
+						error instanceof ApiError &&
+						error.status >= 400 &&
+						error.status < 500
+					) {
+						return false;
+					}
 					if (
 						axios.isAxiosError(error) &&
 						error.response &&

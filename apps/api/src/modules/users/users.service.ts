@@ -38,7 +38,10 @@ export async function getCurrentUser(db: PrismaClient, userId: string) {
 		throw new AppError(404, "User not found");
 	}
 
-	return user;
+	return {
+		...user,
+		onboardingCompleted: Boolean(user.profile),
+	};
 }
 
 export async function completeOnboarding(

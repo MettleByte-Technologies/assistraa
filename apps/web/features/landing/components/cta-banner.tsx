@@ -2,7 +2,7 @@
 
 import { Button } from "@workspace/ui/components/button";
 import { motion } from "motion/react";
-import { ScrollLink } from "../motion";
+import Link from "next/link";
 
 export function CtaBanner() {
 	return (
@@ -26,7 +26,7 @@ export function CtaBanner() {
 					</div>
 					<motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.97 }}>
 						<Button
-							render={<ScrollLink href="#bottom-cta" />}
+							render={<Link href="/signup" />}
 							nativeButton={false}
 							className="min-h-[44px] rounded-[9px] border-0 bg-[#2f7180] px-6 py-3 text-sm font-semibold whitespace-nowrap text-white shadow-none hover:bg-[#255e6b] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-[#f2cc68] focus-visible:ring-0"
 						>

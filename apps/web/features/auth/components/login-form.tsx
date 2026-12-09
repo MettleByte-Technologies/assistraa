@@ -1,0 +1,281 @@
+"use client";
+
+import { EyeIcon, EyeSlashIcon } from "@assistra/icons";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { type LoginInput, loginSchema } from "@workspace/shared";
+import { Button } from "@workspace/ui/components/button";
+import {
+	Field,
+	FieldDescription,
+	FieldGroup,
+	FieldLabel,
+} from "@workspace/ui/components/field";
+import { Input } from "@workspace/ui/components/input";
+import { cn } from "@workspace/ui/lib/utils";
+import { AnimatePresence, motion } from "motion/react";
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { ApiError } from "@/lib/axios";
+import { fetchCurrentUser } from "../api";
+import {
+	useLoginMutation,
+	useResendLoginOtpMutation,
+	useResendSignupOtpMutation,
+	useVerifyLoginOtpMutation,
+	useVerifySignupOtpMutation,
+} from "../hooks";
+import { FieldErrorMessage } from "./auth-motion";
+import { OtpVerificationStep } from "./otp-verification-step";
+
+type OtpChallengeState =
+	| { mode: "two-factor"; email: string }
+	| { mode: "email-verification"; email: string }
+	| null;
+
+export function LoginForm({
+	className,
+	...props
+}: React.ComponentProps<"div">) {
+	const router = useRouter();
+	const [otpChallenge, setOtpChallenge] = useState<OtpChallengeState>(null);
+	const [showPassword, setShowPassword] = useState(false);
+
+	const loginMutation = useLoginMutation();
+	const verifyLoginOtpMutation = useVerifyLoginOtpMutation();
+	const resendLoginOtpMutation = useResendLoginOtpMutation();
+	const verifySignupOtpMutation = useVerifySignupOtpMutation();
+	const resendSignupOtpMutation = useResendSignupOtpMutation();
+
+	const form = useForm<LoginInput>({
+		resolver: zodResolver(loginSchema),
+		mode: "onBlur",
+		reValidateMode: "onChange",
+		defaultValues: {
+			email: "",
+			password: "",
+		},
+	});
+
+	const navigateAfterSession = async () => {
+		try {
+			const user = await fetchCurrentUser();
+			router.push(user.onboardingCompleted ? "/goals" : "/onboarding");
+		} catch {
+			router.push("/onboarding");
+		}
+	};
+
+	const onSubmit = async (values: LoginInput) => {
+		loginMutation.reset();
+		try {
+			const result = await loginMutation.mutateAsync(values);
+			if ("twoFactorRedirect" in result && result.twoFactorRedirect) {
+				setOtpChallenge({ mode: "two-factor", email: values.email });
+				return;
+			}
+			await navigateAfterSession();
+		} catch (error) {
+			if (
+				error instanceof ApiError &&
+				error.status === 403 &&
+				error.code === "EMAIL_NOT_VERIFIED"
+			) {
+				setOtpChallenge({ mode: "email-verification", email: values.email });
+			}
+		}
+	};
+
+	const apiError =
+		loginMutation.error instanceof ApiError
+			? loginMutation.error.message
+			: loginMutation.error
+				? "Invalid email or password."
+				: null;
+
+	const isTwoFactor = otpChallenge?.mode === "two-factor";
+	const activeVerify = isTwoFactor
+		? verifyLoginOtpMutation
+		: verifySignupOtpMutation;
+	const activeResend = isTwoFactor
+		? resendLoginOtpMutation
+		: resendSignupOtpMutation;
+
+	const otpError =
+		activeVerify.error instanceof ApiError
+			? activeVerify.error.message
+			: activeVerify.error
+				? "Invalid or expired verification code."
+				: activeResend.error instanceof ApiError
+					? activeResend.error.message
+					: null;
+
+	return (
+		<div className={cn("flex flex-col gap-6", className)} {...props}>
+			<AnimatePresence mode="wait" initial={false}>
+				{otpChallenge ? (
+					<motion.div
+						key="otp-challenge"
+						initial={{ opacity: 0, y: 8 }}
+						animate={{ opacity: 1, y: 0 }}
+						exit={{ opacity: 0, y: -8 }}
+						transition={{ duration: 0.2, ease: "easeOut" }}
+					>
+						<OtpVerificationStep
+							title={isTwoFactor ? "Enter login code" : "Verify your email"}
+							subtitle={
+								isTwoFactor
+									? `We sent a 6-digit login code to ${otpChallenge.email}`
+									: `Your email isn't verified yet. Enter the 6-digit code sent to ${otpChallenge.email}`
+							}
+							submitLabel={isTwoFactor ? "Verify & Sign in" : "Verify email"}
+							isVerifying={activeVerify.isPending}
+							isResending={activeResend.isPending}
+							errorMessage={otpError}
+							onVerify={async (code) => {
+								if (isTwoFactor) {
+									await verifyLoginOtpMutation.mutateAsync({ code });
+									await navigateAfterSession();
+								} else {
+									await verifySignupOtpMutation.mutateAsync({
+										email: otpChallenge.email,
+										otp: code,
+									});
+									await navigateAfterSession();
+								}
+							}}
+							onResend={async () => {
+								if (isTwoFactor) {
+									await resendLoginOtpMutation.mutateAsync();
+								} else {
+									await resendSignupOtpMutation.mutateAsync(otpChallenge.email);
+								}
+							}}
+							onBack={() => {
+								verifyLoginOtpMutation.reset();
+								resendLoginOtpMutation.reset();
+								verifySignupOtpMutation.reset();
+								resendSignupOtpMutation.reset();
+								setOtpChallenge(null);
+							}}
+							backLabel="Back to sign in"
+						/>
+					</motion.div>
+				) : (
+					<motion.form
+						key="login-form"
+						initial={{ opacity: 0, y: 8 }}
+						animate={{ opacity: 1, y: 0 }}
+						exit={{ opacity: 0, y: -8 }}
+						transition={{ duration: 0.2, ease: "easeOut" }}
+						onSubmit={form.handleSubmit(onSubmit)}
+						noValidate
+					>
+						<FieldGroup className="gap-4">
+							<div className="mb-2 flex flex-col items-center gap-1.5 text-center">
+								<Link
+									href="/"
+									className="mb-1 flex flex-col items-center gap-2 font-medium"
+								>
+									<div className="flex size-8 items-center justify-center rounded-md">
+										<Image
+											src="/green_logo.svg"
+											alt="Assistra"
+											width={32}
+											height={32}
+											priority
+										/>
+									</div>
+									<span className="sr-only">Assistra</span>
+								</Link>
+								<h1 className="type-h1">Welcome back</h1>
+								<FieldDescription className="type-body-sm">
+									Don&apos;t have an account?{" "}
+									<Link
+										href="/signup"
+										className="underline underline-offset-4 hover:text-foreground"
+									>
+										Sign up
+									</Link>
+								</FieldDescription>
+							</div>
+
+							<Field className="gap-1.5">
+								<FieldLabel htmlFor="email" className="type-label">
+									Email
+								</FieldLabel>
+								<Input
+									id="email"
+									type="email"
+									placeholder="m@example.com"
+									autoComplete="email"
+									aria-invalid={Boolean(form.formState.errors.email)}
+									{...form.register("email")}
+								/>
+								<FieldErrorMessage
+									message={form.formState.errors.email?.message}
+								/>
+							</Field>
+
+							<Field className="gap-1.5">
+								<div className="flex items-center justify-between">
+									<FieldLabel htmlFor="password" className="type-label">
+										Password
+									</FieldLabel>
+									<Link
+										href="/forgot-password"
+										className="type-caption text-muted-foreground underline underline-offset-4 hover:text-foreground"
+									>
+										Forgot password?
+									</Link>
+								</div>
+								<div className="relative">
+									<Input
+										id="password"
+										type={showPassword ? "text" : "password"}
+										placeholder="Enter your password"
+										autoComplete="current-password"
+										className="pr-10"
+										aria-invalid={Boolean(form.formState.errors.password)}
+										{...form.register("password")}
+									/>
+									<button
+										type="button"
+										onClick={() => setShowPassword((prev) => !prev)}
+										aria-label={
+											showPassword ? "Hide password" : "Show password"
+										}
+										className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground hover:text-foreground"
+									>
+										{showPassword ? (
+											<EyeSlashIcon className="size-4" />
+										) : (
+											<EyeIcon className="size-4" />
+										)}
+									</button>
+								</div>
+								<FieldErrorMessage
+									message={form.formState.errors.password?.message}
+								/>
+							</Field>
+
+							<FieldErrorMessage message={apiError} className="text-center" />
+
+							<Field className="pt-1">
+								<Button
+									type="submit"
+									className="w-full"
+									disabled={loginMutation.isPending}
+								>
+									{loginMutation.isPending ? "Signing in..." : "Sign in"}
+								</Button>
+							</Field>
+						</FieldGroup>
+					</motion.form>
+				)}
+			</AnimatePresence>
+		</div>
+	);
+}

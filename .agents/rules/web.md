@@ -27,3 +27,4 @@ packages/ui/            ALL shadcn components, hooks, utils, global styles
 - shadcn files live ONLY in packages/ui. Never copy them into apps/web. Import as @workspace/ui/components/...
 - Enum labels live in features/<feature>/labels.ts as Record<EnumType, string>.
 - Next.js here has breaking changes: before editing Next config, layouts or routing, read apps/web/node_modules/next/dist/docs/ and follow it over memory.
+- we have our own icons so use them from the /packages/icons/

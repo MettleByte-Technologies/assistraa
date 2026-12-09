@@ -21,9 +21,9 @@ export function LandingNavbar() {
 			initial={{ opacity: 0, y: -10 }}
 			animate={{ opacity: 1, y: 0 }}
 			transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-			className="w-full bg-[#10343a]"
+			className="sticky top-0 z-50 w-full border-b border-white/10 bg-[#10343a]"
 		>
-			<div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between border-b border-white/10 px-[18px] py-[14px] md:flex-nowrap md:px-8 md:py-[18px]">
+			<div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between px-[18px] py-[14px] md:flex-nowrap md:px-8 md:py-[18px]">
 				<Link
 					href="/"
 					className="inline-flex items-center focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-[#f2cc68]"
@@ -56,14 +56,14 @@ export function LandingNavbar() {
 
 				<div className="ml-auto flex items-center gap-3 md:ml-0 md:gap-[18px]">
 					<Link
-						href="#"
+						href="/login"
 						className="text-sm font-semibold text-[#f7fbfb] transition-opacity hover:opacity-85 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-[#f2cc68]"
 					>
 						Sign in
 					</Link>
 					<motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.97 }}>
 						<Button
-							render={<ScrollLink href="#try-it" />}
+							render={<Link href="/signup" />}
 							nativeButton={false}
 							className="min-h-[44px] rounded-[9px] border-0 bg-[#f2cc68] px-5 py-2.5 text-sm font-semibold text-[#183c42] shadow-none hover:bg-[#f7d985] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-[#f2cc68] focus-visible:ring-0"
 						>

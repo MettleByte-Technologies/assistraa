@@ -1,8 +1,15 @@
-import { signupRequestSchema } from "@workspace/shared";
+import {
+	forgotPasswordSchema,
+	loginSchema,
+	resetPasswordSchema,
+	signupRequestSchema,
+	verifyTwoFactorOtpSchema,
+} from "@workspace/shared";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { emailOTP } from "better-auth/plugins/email-otp";
+import { twoFactor } from "better-auth/plugins/two-factor";
 import { env } from "../config/env";
 import type { PrismaClient } from "../generated/prisma/client";
 import { defaultMailer, type Mailer } from "./email";
@@ -13,7 +20,33 @@ const OTP_COOLDOWN_MS = 60 * 1000;
 const OTP_HOURLY_WINDOW_MS = 60 * 60 * 1000;
 const OTP_HOURLY_MAX = 5;
 
+const LOGIN_FAIL_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_FAIL_MAX = 5;
+
+const FORGOT_PASSWORD_WINDOW_MS = 60 * 60 * 1000;
+const FORGOT_PASSWORD_MAX = 3;
+
+const BLOCKED_2FA_PATHS = new Set([
+	"/two-factor/get-totp-uri",
+	"/two-factor/verify-totp",
+	"/two-factor/generate-backup-codes",
+	"/two-factor/verify-backup-code",
+	"/two-factor/disable",
+]);
+
 export interface OtpRateLimiter {
+	consume(email: string): { allowed: boolean; message?: string };
+	reset(): void;
+}
+
+export interface LoginFailureLimiter {
+	isBlocked(email: string, ip: string): boolean;
+	recordFailure(email: string, ip: string): void;
+	resetKey(email: string, ip: string): void;
+	reset(): void;
+}
+
+export interface EmailHourlyLimiter {
 	consume(email: string): { allowed: boolean; message?: string };
 	reset(): void;
 }
@@ -55,11 +88,105 @@ export function createInMemoryOtpLimiter(): OtpRateLimiter {
 	};
 }
 
+export function createInMemoryLoginFailureLimiter(): LoginFailureLimiter {
+	const failures = new Map<string, number[]>();
+
+	const makeKey = (email: string, ip: string) =>
+		`${email.trim().toLowerCase()}::${ip}`;
+
+	return {
+		isBlocked(email: string, ip: string) {
+			const key = makeKey(email, ip);
+			const now = Date.now();
+			const recent = (failures.get(key) ?? []).filter(
+				(ts) => now - ts < LOGIN_FAIL_WINDOW_MS,
+			);
+			failures.set(key, recent);
+			return recent.length >= LOGIN_FAIL_MAX;
+		},
+		recordFailure(email: string, ip: string) {
+			const key = makeKey(email, ip);
+			const now = Date.now();
+			const recent = (failures.get(key) ?? []).filter(
+				(ts) => now - ts < LOGIN_FAIL_WINDOW_MS,
+			);
+			recent.push(now);
+			failures.set(key, recent);
+		},
+		resetKey(email: string, ip: string) {
+			failures.delete(makeKey(email, ip));
+		},
+		reset() {
+			failures.clear();
+		},
+	};
+}
+
+export function createInMemoryForgotPasswordLimiter(): EmailHourlyLimiter {
+	const history = new Map<string, number[]>();
+
+	return {
+		consume(email: string) {
+			const key = email.trim().toLowerCase();
+			const now = Date.now();
+			const recent = (history.get(key) ?? []).filter(
+				(ts) => now - ts < FORGOT_PASSWORD_WINDOW_MS,
+			);
+
+			if (recent.length >= FORGOT_PASSWORD_MAX) {
+				return {
+					allowed: false,
+					message:
+						"Too many password reset requests for this email. Try again in an hour.",
+				};
+			}
+
+			recent.push(now);
+			history.set(key, recent);
+			return { allowed: true };
+		},
+		reset() {
+			history.clear();
+		},
+	};
+}
+
+function getRequestIp(headers?: Headers): string {
+	const forwarded = headers?.get("x-forwarded-for");
+	if (forwarded) {
+		const first = forwarded.split(",")[0]?.trim();
+		if (first) return first;
+	}
+	return headers?.get("x-real-ip")?.trim() || "127.0.0.1";
+}
+
+function extractCookiePair(
+	headers: Headers | undefined,
+	cookieName: string,
+): string | null {
+	if (!headers) return null;
+	const setCookies =
+		typeof headers.getSetCookie === "function"
+			? headers.getSetCookie()
+			: [headers.get("set-cookie")].filter((v): v is string => Boolean(v));
+
+	for (const entry of setCookies) {
+		const pair = entry.split(";")[0]?.trim();
+		if (pair?.startsWith(`${cookieName}=`)) {
+			return pair;
+		}
+	}
+	return null;
+}
+
 export interface CreateAuthDeps {
 	db: PrismaClient;
-	mailer: Pick<Mailer, "sendOtpEmail">;
+	mailer: Mailer;
 	otpLimiter: OtpRateLimiter;
+	loginLimiter: LoginFailureLimiter;
+	forgotPasswordLimiter: EmailHourlyLimiter;
 	trustedOrigin: string;
+	appUrl: string;
 }
 
 export function createAuth(deps: CreateAuthDeps) {
@@ -74,16 +201,34 @@ export function createAuth(deps: CreateAuthDeps) {
 					required: false,
 					input: false,
 				},
+				twoFactorEnabled: {
+					type: "boolean",
+					required: false,
+					defaultValue: true,
+					input: false,
+				},
 			},
 		},
 		emailAndPassword: {
 			enabled: true,
 			minPasswordLength: 8,
 			requireEmailVerification: true,
+			resetPasswordTokenExpiresIn: 3600,
+			revokeSessionsOnPasswordReset: true,
+			sendResetPassword: async ({ user, token }) => {
+				if (!user.emailVerified) return;
+				const base = deps.appUrl.replace(/\/+$/, "");
+				const resetUrl = `${base}/reset-password?token=${encodeURIComponent(token)}`;
+				void deps.mailer.sendPasswordResetEmail(user.email, resetUrl);
+			},
+			onPasswordReset: async ({ user }) => {
+				void deps.mailer.sendPasswordChangedEmail(user.email, user.name);
+			},
 			customSyntheticUser: ({ coreFields, additionalFields, id }) => ({
 				...coreFields,
 				...additionalFields,
 				termsAcceptedAt: null,
+				twoFactorEnabled: true,
 				id,
 			}),
 			onExistingUserSignUp: async ({ user }) => {
@@ -103,6 +248,7 @@ export function createAuth(deps: CreateAuthDeps) {
 		},
 		emailVerification: {
 			autoSignInAfterVerification: true,
+			sendOnSignIn: true,
 		},
 		trustedOrigins: [deps.trustedOrigin],
 		advanced: {
@@ -112,6 +258,10 @@ export function createAuth(deps: CreateAuthDeps) {
 		},
 		hooks: {
 			before: createAuthMiddleware(async (ctx) => {
+				if (BLOCKED_2FA_PATHS.has(ctx.path)) {
+					throw new APIError("NOT_FOUND", { message: "Not found" });
+				}
+
 				if (ctx.path === "/sign-up/email") {
 					const parsed = signupRequestSchema.safeParse(ctx.body);
 					if (!parsed.success) {
@@ -122,8 +272,76 @@ export function createAuth(deps: CreateAuthDeps) {
 					}
 				}
 
+				if (ctx.path === "/sign-in/email") {
+					const parsed = loginSchema.safeParse(ctx.body);
+					if (!parsed.success) {
+						throw new APIError("BAD_REQUEST", {
+							message:
+								parsed.error.issues[0]?.message ?? "Invalid login input.",
+						});
+					}
+					const ip = getRequestIp(ctx.headers);
+					if (deps.loginLimiter.isBlocked(parsed.data.email, ip)) {
+						throw new APIError("TOO_MANY_REQUESTS", {
+							message:
+								"Too many failed login attempts. Try again in 15 minutes.",
+						});
+					}
+				}
+
+				if (ctx.path === "/request-password-reset") {
+					const parsed = forgotPasswordSchema.safeParse(ctx.body);
+					if (!parsed.success) {
+						throw new APIError("BAD_REQUEST", {
+							message:
+								parsed.error.issues[0]?.message ?? "Invalid email address.",
+						});
+					}
+					const limit = deps.forgotPasswordLimiter.consume(parsed.data.email);
+					if (!limit.allowed) {
+						throw new APIError("TOO_MANY_REQUESTS", {
+							message: limit.message ?? "Too many requests",
+						});
+					}
+				}
+
+				if (ctx.path === "/reset-password") {
+					const body = ctx.body as
+						| { token?: unknown; newPassword?: unknown }
+						| undefined;
+					const query = ctx.query as { token?: unknown } | undefined;
+					const parsed = resetPasswordSchema.safeParse({
+						token: body?.token ?? query?.token,
+						newPassword: body?.newPassword,
+					});
+					if (!parsed.success) {
+						throw new APIError("BAD_REQUEST", {
+							message:
+								parsed.error.issues[0]?.message ??
+								"Invalid password reset input.",
+						});
+					}
+				}
+
+				if (ctx.path === "/two-factor/verify-otp") {
+					const parsed = verifyTwoFactorOtpSchema.safeParse(ctx.body);
+					if (!parsed.success) {
+						throw new APIError("BAD_REQUEST", {
+							message:
+								parsed.error.issues[0]?.message ?? "Invalid OTP code format.",
+						});
+					}
+				}
+
 				if (ctx.path === "/email-otp/send-verification-otp") {
-					const body = ctx.body as { email?: string } | undefined;
+					const body = ctx.body as
+						| { email?: string; type?: string }
+						| undefined;
+					if (body?.type === "sign-in") {
+						throw new APIError("BAD_REQUEST", {
+							message: "Use the login flow to request a login code.",
+						});
+					}
 					if (body?.email) {
 						const limit = deps.otpLimiter.consume(body.email);
 						if (!limit.allowed) {
@@ -132,6 +350,53 @@ export function createAuth(deps: CreateAuthDeps) {
 							});
 						}
 					}
+				}
+
+				if (ctx.path === "/two-factor/send-otp") {
+					const twoFactorCookie = ctx.context.createAuthCookie("two_factor");
+					const twoFactorKey = await ctx.getSignedCookie(
+						twoFactorCookie.name,
+						ctx.context.secret,
+					);
+					if (twoFactorKey) {
+						const verification =
+							await ctx.context.internalAdapter.findVerificationValue(
+								twoFactorKey,
+							);
+						if (verification?.value) {
+							const user = await ctx.context.internalAdapter.findUserById(
+								verification.value,
+							);
+							if (user?.email) {
+								const limit = deps.otpLimiter.consume(user.email);
+								if (!limit.allowed) {
+									throw new APIError("TOO_MANY_REQUESTS", {
+										message: limit.message ?? "Too many requests",
+									});
+								}
+							}
+						}
+					}
+				}
+			}),
+			after: createAuthMiddleware(async (ctx) => {
+				if (ctx.path !== "/sign-in/email") return;
+				const body = ctx.body as { email?: string } | undefined;
+				const email = body?.email;
+				const ip = getRequestIp(ctx.headers);
+				const returned = ctx.context.returned as
+					| { twoFactorRedirect?: boolean; statusCode?: number }
+					| APIError
+					| undefined;
+
+				if (returned instanceof APIError) {
+					if (email && returned.statusCode === 401) {
+						deps.loginLimiter.recordFailure(email, ip);
+					}
+					return;
+				}
+				if (email) {
+					deps.loginLimiter.resetKey(email, ip);
 				}
 			}),
 		},
@@ -142,6 +407,7 @@ export function createAuth(deps: CreateAuthDeps) {
 						data: {
 							...user,
 							termsAcceptedAt: new Date(),
+							twoFactorEnabled: true,
 						},
 					}),
 				},
@@ -157,10 +423,55 @@ export function createAuth(deps: CreateAuthDeps) {
 				overrideDefaultEmailVerification: true,
 				async sendVerificationOTP({ email, otp, type }) {
 					if (type === "email-verification") {
-						void deps.mailer.sendOtpEmail(email, otp);
+						void deps.mailer.sendOtpEmail(email, otp, "email-verification");
 					}
 				},
 			}),
+			twoFactor({
+				twoFactorCookieMaxAge: 300,
+				otpOptions: {
+					digits: 6,
+					period: 5,
+					allowedAttempts: 3,
+					storeOTP: "hashed",
+					sendOTP: async ({ user, otp }) => {
+						void deps.mailer.sendOtpEmail(user.email, otp, "sign-in");
+					},
+				},
+			}),
+			{
+				id: "auto-send-two-factor-otp",
+				hooks: {
+					after: [
+						{
+							matcher(context) {
+								return context.path === "/sign-in/email";
+							},
+							handler: createAuthMiddleware(async (ctx) => {
+								const returned = ctx.context.returned as
+									| { twoFactorRedirect?: boolean }
+									| undefined;
+								if (returned?.twoFactorRedirect !== true) return;
+								const twoFactorCookie =
+									ctx.context.createAuthCookie("two_factor");
+								const cookiePair = extractCookiePair(
+									ctx.context.responseHeaders,
+									twoFactorCookie.name,
+								);
+								if (cookiePair) {
+									try {
+										await authInstance.api.sendTwoFactorOTP({
+											headers: new Headers({ cookie: cookiePair }),
+										});
+									} catch {
+										// Respect OTP cooldown without breaking twoFactorRedirect
+									}
+								}
+							}),
+						},
+					],
+				},
+			},
 		],
 	});
 
@@ -168,10 +479,16 @@ export function createAuth(deps: CreateAuthDeps) {
 }
 
 export const defaultOtpLimiter = createInMemoryOtpLimiter();
+export const defaultLoginLimiter = createInMemoryLoginFailureLimiter();
+export const defaultForgotPasswordLimiter =
+	createInMemoryForgotPasswordLimiter();
 
 export const auth = createAuth({
 	db: prisma,
 	mailer: defaultMailer,
 	otpLimiter: defaultOtpLimiter,
+	loginLimiter: defaultLoginLimiter,
+	forgotPasswordLimiter: defaultForgotPasswordLimiter,
 	trustedOrigin: env.WEB_URL,
+	appUrl: env.APP_URL,
 });

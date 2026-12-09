@@ -1,7 +1,7 @@
 "use client";
 
 import {
-	DocumentTextIcon,
+	DocumentIcon,
 	DollarCircleIcon,
 	MessageTextIcon,
 	StatusUpIcon,
@@ -12,7 +12,7 @@ import { useCountUp } from "../motion";
 
 const SIDEBAR_ITEMS = [
 	{ label: "Review Insights", icon: StatusUpIcon, active: true },
-	{ label: "Listings", icon: DocumentTextIcon, active: false },
+	{ label: "Listings", icon: DocumentIcon, active: false },
 	{ label: "Margin", icon: DollarCircleIcon, active: false },
 	{ label: "Social", icon: MessageTextIcon, active: false },
 ];

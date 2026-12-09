@@ -5,8 +5,10 @@ import rateLimit from "express-rate-limit";
 import helmet from "helmet";
 import { pinoHttp } from "pino-http";
 import { env } from "./config/env";
+import { AppError } from "./lib/app-error";
 import { auth } from "./lib/auth";
 import { logger } from "./lib/logger";
+import { sendSuccess } from "./lib/response";
 import { errorHandler } from "./middlewares/error-handler";
 import { usersRoutes } from "./modules/users/users.routes";
 import { workspacesRoutes } from "./modules/workspaces/workspaces.routes";
@@ -42,9 +44,17 @@ const verifyIpLimiter = rateLimit({
 	legacyHeaders: false,
 });
 
-// Per-IP limits on signup and OTP verification, mounted before Better Auth
+const forgotPasswordIpLimiter = rateLimit({
+	windowMs: 60 * 60 * 1000,
+	limit: 15,
+	standardHeaders: true,
+	legacyHeaders: false,
+});
+
+// Per-IP limits on signup, OTP verification, and password reset, mounted before Better Auth
 app.post("/api/auth/sign-up/email", signupIpLimiter);
 app.post("/api/auth/email-otp/verify-email", verifyIpLimiter);
+app.post("/api/auth/request-password-reset", forgotPasswordIpLimiter);
 
 // Mount Better Auth before express.json() so auth request bodies are not pre-parsed
 app.all("/api/auth/*splat", toNodeHandler(auth));
@@ -54,7 +64,11 @@ app.use("/api/users", usersRoutes);
 app.use("/api/workspaces", workspacesRoutes);
 
 app.get("/health", (_req, res) => {
-	res.json({ status: "ok" });
+	sendSuccess(res, { status: "ok" });
+});
+
+app.use((_req, _res, next) => {
+	next(new AppError(404, "Route not found"));
 });
 
 app.use(errorHandler);

@@ -19,17 +19,19 @@ enum Role {
 }
 
 model User {
-  id              String    @id @default(uuid(7)) @db.Uuid
-  name            String
-  email           String    @unique
-  emailVerified   Boolean   @default(false)
-  image           String?
-  termsAcceptedAt DateTime?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  id               String    @id @default(uuid(7)) @db.Uuid
+  name             String
+  email            String    @unique
+  emailVerified    Boolean   @default(false)
+  twoFactorEnabled Boolean   @default(true)
+  image            String?
+  termsAcceptedAt  DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
   sessions             Session[]
   accounts             Account[]
+  twoFactors           TwoFactor[]
   profile              Profile?
   ownedOrganizations   Organization[]    @relation("OrgOwner")
   orgMemberships       Member[]
@@ -201,4 +203,19 @@ model UserNavPreference {
   updatedAt DateTime @updatedAt
 
   @@map("user_nav_preference")
+}
+
+model TwoFactor {
+  id                      String    @id @default(uuid(7)) @db.Uuid
+  secret                  String
+  backupCodes             String
+  userId                  String    @db.Uuid
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verified                Boolean   @default(true)
+  failedVerificationCount Int       @default(0)
+  lockedUntil             DateTime?
+
+  @@index([userId])
+  @@index([secret])
+  @@map("two_factor")
 }

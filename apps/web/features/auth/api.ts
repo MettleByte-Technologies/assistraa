@@ -1,0 +1,119 @@
+import type {
+	ForgotPasswordInput,
+	LoginInput,
+	ResetPasswordInput,
+	VerifyOtpInput,
+	VerifyTwoFactorOtpInput,
+} from "@workspace/shared";
+import { authClient } from "@/lib/auth-client";
+import { ApiError, http } from "@/lib/axios";
+
+export interface CurrentUser {
+	id: string;
+	name: string;
+	email: string;
+	emailVerified: boolean;
+	image: string | null;
+	onboardingCompleted: boolean;
+	profile: {
+		userId: string;
+		accountType: "INDIVIDUAL" | "ORGANIZATION";
+		firstName: string;
+		lastName: string;
+		jobRole: string;
+		industry: string;
+		orgId: string | null;
+	} | null;
+}
+
+function unwrapAuthResult<T>(result: {
+	data: T | null;
+	error: { status?: number; message?: string; code?: string } | null;
+}): T {
+	if (result.error) {
+		throw new ApiError(
+			result.error.status ?? 400,
+			result.error.message ?? "Authentication request failed",
+			result.error.code,
+		);
+	}
+	return result.data as T;
+}
+
+export async function fetchCurrentUser(): Promise<CurrentUser> {
+	const data = await http.get<{ user: CurrentUser }>("/api/users/me");
+	return data.user;
+}
+
+export async function signUpWithEmail(input: {
+	email: string;
+	password: string;
+	termsAccepted: true;
+}) {
+	const fallbackName = input.email.split("@")[0]?.trim() || "User";
+	const res = await authClient.signUp.email({
+		email: input.email,
+		password: input.password,
+		name: fallbackName,
+		termsAccepted: input.termsAccepted,
+	} as Parameters<typeof authClient.signUp.email>[0] & {
+		termsAccepted: boolean;
+	});
+	return unwrapAuthResult(res);
+}
+
+export async function verifySignupOtp(input: VerifyOtpInput) {
+	const res = await authClient.emailOtp.verifyEmail({
+		email: input.email,
+		otp: input.otp,
+	});
+	return unwrapAuthResult(res);
+}
+
+export async function resendSignupOtp(email: string) {
+	const res = await authClient.emailOtp.sendVerificationOtp({
+		email,
+		type: "email-verification",
+	});
+	return unwrapAuthResult(res);
+}
+
+export async function loginWithPassword(input: LoginInput) {
+	const res = await authClient.signIn.email({
+		email: input.email,
+		password: input.password,
+	});
+	return unwrapAuthResult(res);
+}
+
+export async function verifyLoginOtp(input: VerifyTwoFactorOtpInput) {
+	const res = await authClient.twoFactor.verifyOtp({
+		code: input.code,
+	});
+	return unwrapAuthResult(res);
+}
+
+export async function resendLoginOtp() {
+	const res = await authClient.twoFactor.sendOtp();
+	return unwrapAuthResult(res);
+}
+
+export async function requestPasswordReset(input: ForgotPasswordInput) {
+	const res = await authClient.requestPasswordReset({
+		email: input.email,
+	});
+	return unwrapAuthResult(res);
+}
+
+export async function resetPassword(input: ResetPasswordInput) {
+	const res = await authClient.resetPassword({
+		token: input.token,
+		newPassword: input.newPassword,
+	});
+	return unwrapAuthResult(res);
+}
+
+export async function logout() {
+	const res = await authClient.signOut();
+	return unwrapAuthResult(res);
+}

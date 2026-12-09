@@ -11,6 +11,8 @@ const TEMPLATE_PATH = path.resolve(
 	"../config/template/email-template.html",
 );
 
+export type OtpEmailPurpose = "email-verification" | "sign-in";
+
 export interface MailerConfig {
 	host: string;
 	port: number;
@@ -23,8 +25,14 @@ export interface MailerConfig {
 }
 
 export interface Mailer {
-	sendOtpEmail(email: string, otp: string): Promise<void>;
+	sendOtpEmail(
+		email: string,
+		otp: string,
+		purpose?: OtpEmailPurpose,
+	): Promise<void>;
 	sendWelcomeEmail(email: string, userName: string): Promise<void>;
+	sendPasswordResetEmail(email: string, resetUrl: string): Promise<void>;
+	sendPasswordChangedEmail(email: string, userName: string): Promise<void>;
 }
 
 function escapeHtml(value: string): string {
@@ -79,15 +87,33 @@ export function createMailer(
 	baseTemplate = readFileSync(TEMPLATE_PATH, "utf8"),
 ): Mailer {
 	return {
-		async sendOtpEmail(email: string, otp: string): Promise<void> {
+		async sendOtpEmail(
+			email: string,
+			otp: string,
+			purpose: OtpEmailPurpose = "email-verification",
+		): Promise<void> {
 			try {
 				const safeOtp = escapeHtml(otp);
+				const isLogin = purpose === "sign-in";
+				const subject = isLogin
+					? "Your Assistra login code"
+					: "Your Assistra verification code";
+				const headline = isLogin
+					? "Your login code"
+					: "Verify your email address";
+				const leadText = isLogin
+					? "Use the login code below to finish signing in to Assistra. It expires in <strong>5 minutes</strong>."
+					: "Use the verification code below to confirm your email address. It expires in <strong>5 minutes</strong>.";
+				const preheaderText = isLogin
+					? `Your Assistra login code is ${otp}. Expires in 5 minutes.`
+					: `Your Assistra verification code is ${otp}. Expires in 5 minutes.`;
+
 				const html = renderTemplate(baseTemplate, config, {
-					emailTitle: "Verify your Assistra email",
-					preheaderText: `Your Assistra verification code is ${otp}. Expires in 5 minutes.`,
-					headline: "Verify your email address",
+					emailTitle: subject,
+					preheaderText,
+					headline,
 					firstName: "there",
-					bodyHtml: `Use the verification code below to confirm your email address. It expires in <strong>5 minutes</strong>.<br><br>
+					bodyHtml: `${leadText}<br><br>
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px 0;">
   <tr>
     <td style="background:#E8F0F2;border:1px solid #D5E3E7;border-radius:10px;padding:16px 28px;font-family:'Outfit','Segoe UI',Helvetica,Arial,sans-serif;font-size:32px;font-weight:600;letter-spacing:8px;color:#2C7381;">
@@ -101,12 +127,17 @@ If you didn&rsquo;t request this code, you can safely ignore this email.`,
 				await transport.sendMail({
 					from: config.from,
 					to: email,
-					subject: "Your Assistra verification code",
-					text: `Your Assistra verification code is ${otp}. It expires in 5 minutes.`,
+					subject,
+					text: isLogin
+						? `Your Assistra login code is ${otp}. It expires in 5 minutes.`
+						: `Your Assistra verification code is ${otp}. It expires in 5 minutes.`,
 					html,
 				});
 			} catch (error) {
-				logger.error({ err: error, email }, "Failed to send OTP email");
+				logger.error(
+					{ err: error, email, purpose },
+					"Failed to send OTP email",
+				);
 			}
 		},
 
@@ -147,6 +178,74 @@ Want to talk with our founder for demo? <a href="${safeDemoUrl}"><strong>Book a 
 				logger.error({ err: error, email }, "Failed to send welcome email");
 			}
 		},
+
+		async sendPasswordResetEmail(
+			email: string,
+			resetUrl: string,
+		): Promise<void> {
+			try {
+				const safeUrl = escapeHtml(resetUrl);
+				const html = renderTemplate(baseTemplate, config, {
+					emailTitle: "Reset your Assistra password",
+					preheaderText:
+						"Reset your Assistra password. This link expires in 1 hour.",
+					headline: "Reset your password",
+					firstName: "there",
+					bodyHtml: `We received a request to reset your Assistra password. Click the button below to choose a new password. This link expires in <strong>1 hour</strong> and can only be used once.<br><br>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px 0;">
+  <tr>
+    <td style="background:#2C7381;border-radius:8px;padding:14px 24px;">
+      <a href="${safeUrl}" style="color:#FFFFFF;font-family:'Outfit','Segoe UI',Helvetica,Arial,sans-serif;font-size:16px;font-weight:600;text-decoration:none;display:inline-block;">Reset password</a>
+    </td>
+  </tr>
+</table>
+If you didn&rsquo;t request a password reset, you can safely ignore this email.`,
+				});
+
+				await transport.sendMail({
+					from: config.from,
+					to: email,
+					subject: "Reset your Assistra password",
+					text: `Reset your Assistra password using this link (expires in 1 hour): ${resetUrl}`,
+					html,
+				});
+			} catch (error) {
+				logger.error(
+					{ err: error, email },
+					"Failed to send password reset email",
+				);
+			}
+		},
+
+		async sendPasswordChangedEmail(
+			email: string,
+			userName: string,
+		): Promise<void> {
+			try {
+				const safeSupportEmail = escapeHtml(config.supportEmail);
+				const html = renderTemplate(baseTemplate, config, {
+					emailTitle: "Your Assistra password was changed",
+					preheaderText: "Your Assistra password was recently changed.",
+					headline: "Password changed",
+					firstName: userName || "there",
+					bodyHtml: `Your Assistra account password was just changed and all active sessions have been signed out.<br><br>
+If you made this change, no further action is needed. If you didn&rsquo;t, please contact <a href="mailto:${safeSupportEmail}">${safeSupportEmail}</a> immediately.`,
+				});
+
+				await transport.sendMail({
+					from: config.from,
+					to: email,
+					subject: "Your Assistra password was changed",
+					text: `Your Assistra password was changed. If this wasn't you, contact ${config.supportEmail}.`,
+					html,
+				});
+			} catch (error) {
+				logger.error(
+					{ err: error, email },
+					"Failed to send password changed email",
+				);
+			}
+		},
 	};
 }
 
@@ -163,3 +262,5 @@ export const defaultMailer = createMailer({
 
 export const sendOtpEmail = defaultMailer.sendOtpEmail;
 export const sendWelcomeEmail = defaultMailer.sendWelcomeEmail;
+export const sendPasswordResetEmail = defaultMailer.sendPasswordResetEmail;
+export const sendPasswordChangedEmail = defaultMailer.sendPasswordChangedEmail;

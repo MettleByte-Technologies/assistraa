@@ -411,9 +411,10 @@ describe("Auth OTP & Onboarding", () => {
 			});
 
 		expect(onboardRes.status).toBe(201);
-		expect(onboardRes.body.workspaceId).toBeTruthy();
-		expect(onboardRes.body.organizationId).toBeTruthy();
-		expect(onboardRes.body.profile.firstName).toBe("John");
+		expect(onboardRes.body.success).toBe(true);
+		expect(onboardRes.body.data.workspaceId).toBeTruthy();
+		expect(onboardRes.body.data.organizationId).toBeTruthy();
+		expect(onboardRes.body.data.profile.firstName).toBe("John");
 		expect(sentWelcomes).toEqual([
 			{ email: "onboard@example.com", userName: "John Doe" },
 		]);
@@ -429,5 +430,8 @@ describe("Auth OTP & Onboarding", () => {
 				industry: "technology",
 			});
 		expect(secondOnboard.status).toBe(409);
+		expect(secondOnboard.body.success).toBe(false);
+		expect(secondOnboard.body.error.code).toBe("CONFLICT");
+		expect(typeof secondOnboard.body.error.message).toBe("string");
 	});
 });

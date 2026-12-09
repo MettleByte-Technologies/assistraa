@@ -1,0 +1,94 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+	fetchCurrentUser,
+	loginWithPassword,
+	logout,
+	requestPasswordReset,
+	resendLoginOtp,
+	resendSignupOtp,
+	resetPassword,
+	signUpWithEmail,
+	verifyLoginOtp,
+	verifySignupOtp,
+} from "./api";
+
+export const authKeys = {
+	all: ["auth"] as const,
+	me: () => [...authKeys.all, "me"] as const,
+};
+
+export function useCurrentUser(enabled = true) {
+	return useQuery({
+		queryKey: authKeys.me(),
+		queryFn: fetchCurrentUser,
+		enabled,
+	});
+}
+
+export function useSignUpMutation() {
+	return useMutation({
+		mutationFn: signUpWithEmail,
+	});
+}
+
+export function useVerifySignupOtpMutation() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: verifySignupOtp,
+		onSuccess: () => {
+			void queryClient.invalidateQueries({ queryKey: authKeys.me() });
+		},
+	});
+}
+
+export function useResendSignupOtpMutation() {
+	return useMutation({
+		mutationFn: resendSignupOtp,
+	});
+}
+
+export function useLoginMutation() {
+	return useMutation({
+		mutationFn: loginWithPassword,
+	});
+}
+
+export function useVerifyLoginOtpMutation() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: verifyLoginOtp,
+		onSuccess: () => {
+			void queryClient.invalidateQueries({ queryKey: authKeys.me() });
+		},
+	});
+}
+
+export function useResendLoginOtpMutation() {
+	return useMutation({
+		mutationFn: resendLoginOtp,
+	});
+}
+
+export function useForgotPasswordMutation() {
+	return useMutation({
+		mutationFn: requestPasswordReset,
+	});
+}
+
+export function useResetPasswordMutation() {
+	return useMutation({
+		mutationFn: resetPassword,
+	});
+}
+
+export function useLogoutMutation() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: logout,
+		onSuccess: () => {
+			queryClient.removeQueries({ queryKey: authKeys.me() });
+		},
+	});
+}

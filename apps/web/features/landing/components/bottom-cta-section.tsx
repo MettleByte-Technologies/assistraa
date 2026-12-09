@@ -25,7 +25,7 @@ export function BottomCtaSection() {
 					<div className="flex flex-col items-stretch justify-start gap-3 sm:flex-row sm:items-center">
 						<motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.97 }}>
 							<Button
-								render={<Link href="#" />}
+								render={<Link href="/signup" />}
 								nativeButton={false}
 								className="min-h-[44px] w-full rounded-[9px] border-0 bg-[#f2cc68] px-7 py-3 text-sm font-semibold text-[#183c42] shadow-none hover:bg-[#f7d985] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-[#f2cc68] focus-visible:ring-0 sm:w-auto"
 							>

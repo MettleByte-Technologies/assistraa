@@ -129,6 +129,49 @@ const buttonSizes = [
 	{ size: "2xl", label: "2XL", height: "56px" },
 ] as const;
 
+const typographyScale = [
+	{
+		token: "type-display",
+		spec: "36–44px / 1.1 · Semibold · -0.03em",
+		sample: "Your next $200K is already in your catalog.",
+	},
+	{
+		token: "type-h1",
+		spec: "28px / 1.2 · Semibold · -0.025em",
+		sample: "Create your Assistra account",
+	},
+	{
+		token: "type-h2",
+		spec: "22px / 1.25 · Semibold · -0.02em",
+		sample: "Verify your email address",
+	},
+	{
+		token: "type-h3",
+		spec: "17px / 1.35 · Semibold · -0.015em",
+		sample: "Workspace permissions & security",
+	},
+	{
+		token: "type-body",
+		spec: "15px / 1.6 · Regular",
+		sample: "Enter your work email and password to get started in seconds.",
+	},
+	{
+		token: "type-body-sm",
+		spec: "14px / 1.55 · Regular",
+		sample: "We sent a 6-digit verification code to your inbox.",
+	},
+	{
+		token: "type-label",
+		spec: "13px / 1.4 · Medium",
+		sample: "Work email address",
+	},
+	{
+		token: "type-caption",
+		spec: "12px / 1.4 · Regular · Muted",
+		sample: "Must be at least 8 characters.",
+	},
+] as const;
+
 const matrixVariants = ["default", "secondary", "tertiary"] as const;
 const figmaStates = ["default", "hover", "focus", "disabled"] as const;
 
@@ -351,6 +394,35 @@ export default function DesignSystemPage() {
 								Very long button label that truncates cleanly
 							</span>
 						</Button>
+					</div>
+				</section>
+
+				{/* Typography */}
+				<section className="flex flex-col gap-5">
+					<div className="flex flex-col gap-1">
+						<h2 className="text-lg font-semibold">Typography</h2>
+						<p className="text-sm text-muted-foreground">
+							Semantic scale built on Poppins (--font-sans) and Geist Mono
+							(--font-mono).
+						</p>
+					</div>
+					<div className="divide-y divide-border rounded-xl border border-border bg-card">
+						{typographyScale.map((item) => (
+							<div
+								key={item.token}
+								className="flex flex-col gap-1.5 p-5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
+							>
+								<div className="flex shrink-0 flex-col gap-0.5 sm:w-64">
+									<code className="font-mono text-xs font-medium text-primary">
+										.{item.token}
+									</code>
+									<span className="font-mono text-[11px] text-muted-foreground">
+										{item.spec}
+									</span>
+								</div>
+								<p className={`${item.token} min-w-0 flex-1`}>{item.sample}</p>
+							</div>
+						))}
 					</div>
 				</section>
 			</main>

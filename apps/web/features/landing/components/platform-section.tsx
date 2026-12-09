@@ -4,7 +4,7 @@ import {
 	CalendarIcon,
 	CpuSettingIcon,
 	CupIcon,
-	DocumentTextIcon,
+	DocumentIcon,
 	EssetionalFlashIcon,
 	EssetionalSendIcon,
 	GalleryIcon,
@@ -422,7 +422,7 @@ function DistributionPanel({ active }: { active: boolean }) {
 			<div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
 				<div className="flex items-center gap-2.5 rounded-xl border border-[#E9E8E6] bg-[#F7FAFA] px-3.5 py-3">
 					<div className="flex size-[34px] flex-none items-center justify-center rounded-[10px] bg-[#EAF1F2] text-[#2C7381]">
-						<DocumentTextIcon className="size-4" />
+						<DocumentIcon className="size-4" />
 					</div>
 					<div>
 						<div className="text-xl leading-none font-bold text-[#123A40]">
