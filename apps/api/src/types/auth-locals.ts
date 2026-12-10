@@ -1,5 +1,3 @@
-import type { Role } from "../generated/prisma/enums";
-
 export interface AuthUser {
 	id: string;
 	email: string;
@@ -13,14 +11,7 @@ export interface AuthSession {
 	activeWorkspaceId: string | null;
 }
 
-export interface WorkspaceContext {
-	workspaceId: string;
-	role: Role;
-	invitePath: string;
-}
-
 export interface AuthLocals {
 	authUser: AuthUser;
 	authSession: AuthSession;
-	workspaceContext?: WorkspaceContext;
 }

@@ -9,6 +9,15 @@ const levelByEnv = {
 
 export const logger = pino({
 	level: levelByEnv[env.NODE_ENV],
+	redact: {
+		paths: [
+			"req.body.token",
+			"req.body.inviteToken",
+			"req.body.password",
+			"req.body.newPassword",
+		],
+		censor: "[REDACTED]",
+	},
 	...(env.NODE_ENV === "development"
 		? {
 				transport: {

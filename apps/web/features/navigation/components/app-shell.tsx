@@ -64,6 +64,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 								width={125}
 								height={25}
 								priority
+								className="dark:hidden"
+							/>
+							<Image
+								src="/white_logo_name.svg"
+								alt="Assistra"
+								width={125}
+								height={25}
+								priority
+								className="hidden dark:block"
 							/>
 						</Link>
 						<Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -79,7 +88,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 							>
 								<SidebarRightIcon className="size-6" />
 							</SheetTrigger>
-							<SheetContent side="left" className="w-[268px] p-0">
+							<SheetContent side="left" className="w-[16.75rem] p-0">
 								<SheetTitle className="sr-only">Navigation Menu</SheetTitle>
 								<AppSidebar
 									user={user}

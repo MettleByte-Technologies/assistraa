@@ -30,3 +30,27 @@ Open: Sidebar UI, app shell, `/goals` static page, settings UI, and nav preferen
 Files: `apps/web/features/navigation/*`, `apps/web/app/(app)/*`, `packages/ui/src/components/{popover,avatar,collapsible,tooltip,sheet}.tsx`
 Notes: 268px collapsible sidebar with 20px padding, accordion groups, `#EAF1F2` active state with yellow-accented primary icons, and bottom user profile `Popover` with Logout.
 Open: Remaining sidebar routes, settings UI, and nav preference API/DB persistence not started.
+
+
+## Sidebar Workspace Switcher [done]
+- [x] Added workspace switcher list (initials badge, name, `memberCount`, active ring + `TickCircleIcon`) at the top of the user `Popover` in `AppSidebar`
+- [x] Added `fetchWorkspaces` / `switchWorkspace` (`POST /api/workspaces/:workspaceId/switch`) and `activeWorkspaceId` on `GET /api/users/me`
+Files: `apps/web/features/navigation/components/app-sidebar.tsx`, `apps/web/features/workspaces/{api,hooks}.ts`, `apps/web/features/auth/api.ts`, `packages/ui/src/components/skeleton.tsx`
+Notes: Uses `Skeleton` for loading state and `max-h-56 overflow-y-auto` cap above navigation links and Logout.
+Open: None.
+
+
+## Workspaces & Invitations Pages [done]
+- [x] Added `/workspaces` (`WorkspacesList` with inline title edit & `AlertDialog` delete, `CreateWorkspaceDialog` gated by `canCreateWorkspace`)
+- [x] Added `/workspaces/invitations` (`InvitationsList` with `Workspace`, `Invited By`, `Role`, `Status`, and `AlertDialog`-confirmed Accept/Reject actions)
+Files: `apps/web/app/(app)/workspaces/page.tsx`, `apps/web/app/(app)/workspaces/invitations/page.tsx`, `apps/web/features/workspaces/*`, `packages/ui/src/components/{table,dialog,alert-dialog}.tsx`
+Notes: Uses `.type-*` typography, `@assistra/icons`, `shadcn` Base UI primitives, and `WorkspacesSubnav`.
+Open: Separate Invite Users page not started.
+
+
+## Reusable Data Table [done]
+- [x] Installed `@tanstack/react-table@^8` in `apps/web` and created `components/data-table/` (`DataTable`, `DataTableToolbar`, `DataTableColumnHeader`, `DataTablePagination`)
+- [x] Added Outbound SMS showcase on `/design-system` (`components/design-system/data-table-showcase.tsx`)
+Files: `apps/web/components/data-table/*`, `apps/web/components/design-system/data-table-showcase.tsx`, `apps/web/app/design-system/page.tsx`
+Notes: Supports client-side & manual server-side sorting/filtering/pagination, row selection + bulk actions, tinted header, and `StatusBadge`.
+Open: None.

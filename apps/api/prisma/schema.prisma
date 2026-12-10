@@ -18,6 +18,18 @@ enum Role {
   USER
 }
 
+enum InvitationType {
+  ORG_MEMBER
+  WORKSPACE_GUEST
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  EXPIRED
+  REVOKED
+}
+
 model User {
   id               String    @id @default(uuid(7)) @db.Uuid
   name             String
@@ -38,6 +50,9 @@ model User {
   workspaceMemberships WorkspaceMember[]
   createdWorkspaces    Workspace[]       @relation("WorkspaceCreator")
   sentInvitations      Invitation[]      @relation("InvitedBy")
+  receivedInvitation   Invitation?       @relation("InvitedUser")
+  lineageAncestors     InviteLineage[]   @relation("LineageDescendant")
+  lineageDescendants   InviteLineage[]   @relation("LineageAncestor")
 
   navPreference UserNavPreference?
 
@@ -120,14 +135,12 @@ model Profile {
   jobRole     String
   industry    String
   orgId       String?       @db.Uuid
-  org         Organization? @relation(fields: [orgId], references: [id], onDelete: SetNull)
+  org         Organization? @relation(fields: [orgId], references: [id], onDelete: Cascade)
   invitedById String?       @db.Uuid
-  invitePath  String        @default("/")
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
   @@index([orgId])
-  @@index([invitePath])
   @@map("profile")
 }
 
@@ -139,19 +152,22 @@ model Workspace {
   createdById String        @db.Uuid
   createdBy   User          @relation("WorkspaceCreator", fields: [createdById], references: [id])
   isPersonal  Boolean       @default(false)
+  deletedAt   DateTime?
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
-  members     WorkspaceMember[]
-  invitations Invitation[]
+  members              WorkspaceMember[]
+  invitationWorkspaces InvitationWorkspace[]
 
   @@index([orgId])
+  @@index([deletedAt])
   @@map("workspace")
 }
 
 model Member {
   userId    String       @db.Uuid
   orgId     String       @db.Uuid
+  role      Role         @default(USER)
   user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   createdAt DateTime     @default(now())
@@ -164,7 +180,7 @@ model Member {
 model WorkspaceMember {
   workspaceId String    @db.Uuid
   userId      String    @db.Uuid
-  role        Role
+  role        Role?
   workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt   DateTime  @default(now())
@@ -175,24 +191,53 @@ model WorkspaceMember {
 }
 
 model Invitation {
-  id          String        @id @default(uuid(7)) @db.Uuid
-  email       String
-  role        Role
-  workspaceId String        @db.Uuid
-  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  orgId       String?       @db.Uuid
-  org         Organization? @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  invitedById String        @db.Uuid
-  invitedBy   User          @relation("InvitedBy", fields: [invitedById], references: [id], onDelete: Cascade)
-  tokenHash   String        @unique
-  expiresAt   DateTime
-  acceptedAt  DateTime?
-  createdAt   DateTime      @default(now())
+  id            String           @id @default(uuid(7)) @db.Uuid
+  email         String
+  type          InvitationType
+  status        InvitationStatus @default(PENDING)
+  role          Role
+  orgId         String?          @db.Uuid
+  org           Organization?    @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  invitedById   String           @db.Uuid
+  invitedBy     User             @relation("InvitedBy", fields: [invitedById], references: [id], onDelete: Cascade)
+  invitedUserId String?          @unique @db.Uuid
+  invitedUser   User?            @relation("InvitedUser", fields: [invitedUserId], references: [id], onDelete: SetNull)
+  tokenHash     String           @unique
+  expiresAt     DateTime
+  acceptedAt    DateTime?
+  revokedAt     DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
 
-  @@index([workspaceId])
+  workspaces InvitationWorkspace[]
+
   @@index([orgId])
   @@index([email])
+  @@index([status])
   @@map("invitation")
+}
+
+model InvitationWorkspace {
+  invitationId String     @db.Uuid
+  workspaceId  String     @db.Uuid
+  invitation   Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  workspace    Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@id([invitationId, workspaceId])
+  @@index([workspaceId])
+  @@map("invitation_workspace")
+}
+
+model InviteLineage {
+  ancestorId   String   @db.Uuid
+  descendantId String   @db.Uuid
+  ancestor     User     @relation("LineageAncestor", fields: [ancestorId], references: [id], onDelete: Cascade)
+  descendant   User     @relation("LineageDescendant", fields: [descendantId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+
+  @@id([ancestorId, descendantId])
+  @@index([descendantId])
+  @@map("invite_lineage")
 }
 
 model UserNavPreference {

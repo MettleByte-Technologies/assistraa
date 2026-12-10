@@ -26,7 +26,7 @@ export const POPOVER_NAVIGATION: NavNode = {
 		},
 		{
 			key: "popover.users",
-			label: "Add users",
+			label: "Users",
 			toggleable: false,
 		},
 		{

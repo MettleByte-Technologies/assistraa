@@ -16,11 +16,13 @@ import { cn } from "@workspace/ui/lib/utils";
 import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { ROLE_LABELS } from "@/features/workspaces/labels";
 import { ApiError } from "@/lib/axios";
 import {
+	useInvitationLookupQuery,
 	useResendSignupOtpMutation,
 	useSignUpMutation,
 	useVerifySignupOtpMutation,
@@ -33,10 +35,18 @@ export function SignupForm({
 	...props
 }: React.ComponentProps<"div">) {
 	const router = useRouter();
+	const searchParams = useSearchParams();
+	const inviteToken = searchParams.get("invite");
+
 	const [pendingEmail, setPendingEmail] = useState<string | null>(null);
 	const [showPassword, setShowPassword] = useState(false);
 	const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
+	const {
+		data: inviteDetails,
+		isLoading: isLookingUpInvite,
+		error: inviteLookupError,
+	} = useInvitationLookupQuery(inviteToken);
 	const signUpMutation = useSignUpMutation();
 	const verifyOtpMutation = useVerifySignupOtpMutation();
 	const resendOtpMutation = useResendSignupOtpMutation();
@@ -53,15 +63,23 @@ export function SignupForm({
 		},
 	});
 
+	useEffect(() => {
+		if (inviteDetails?.email) {
+			form.setValue("email", inviteDetails.email, { shouldValidate: true });
+		}
+	}, [inviteDetails?.email, form]);
+
 	const onSubmit = async (values: SignupInput) => {
 		signUpMutation.reset();
+		const targetEmail = inviteDetails?.email ?? values.email;
 		try {
 			await signUpMutation.mutateAsync({
-				email: values.email,
+				email: targetEmail,
 				password: values.password,
 				termsAccepted: true,
+				...(inviteToken && inviteDetails ? { inviteToken } : {}),
 			});
-			setPendingEmail(values.email);
+			setPendingEmail(targetEmail);
 		} catch {
 			// Error handled via signUpMutation.error
 		}
@@ -159,6 +177,35 @@ export function SignupForm({
 							</div>
 
 							<Field className="gap-1.5">
+								{inviteToken && inviteDetails ? (
+									<div className="rounded-lg border border-border bg-muted/40 px-3 py-2.5 text-xs text-muted-foreground">
+										Invited by{" "}
+										<span className="font-medium text-foreground">
+											{inviteDetails.inviterName}
+										</span>
+										{inviteDetails.organizationName
+											? ` to ${inviteDetails.organizationName}`
+											: ""}{" "}
+										as{" "}
+										<span className="font-medium text-foreground">
+											{ROLE_LABELS[inviteDetails.role]}
+										</span>
+										.
+									</div>
+								) : null}
+								{inviteToken && inviteLookupError ? (
+									<div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-xs text-destructive">
+										This invitation link is invalid or has expired. You can
+										still{" "}
+										<Link
+											href="/signup"
+											className="underline underline-offset-4"
+										>
+											create a regular account
+										</Link>
+										.
+									</div>
+								) : null}
 								<FieldLabel htmlFor="email" className="type-label">
 									Email
 								</FieldLabel>
@@ -167,6 +214,10 @@ export function SignupForm({
 									type="email"
 									placeholder="m@example.com"
 									autoComplete="email"
+									readOnly={Boolean(inviteToken && inviteDetails)}
+									disabled={Boolean(
+										inviteToken && (isLookingUpInvite || inviteDetails),
+									)}
 									aria-invalid={Boolean(form.formState.errors.email)}
 									{...form.register("email")}
 								/>

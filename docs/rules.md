@@ -18,27 +18,29 @@
 - Auth: Better Auth. All ids are UUID v7 (@db.Uuid).
 - Industry and job role are stored as string slugs, validated against constants in packages/shared. No enums or tables.
 
-## Account types
+## Account types & Invitations
 
-- INDIVIDUAL: one personal workspace. Cannot create or delete workspaces. Can invite ADMIN or USER only.
-- ORGANIZATION: can manage workspaces and invite users. SUPER_ADMIN can invite any role.
-- Every user gets a personal workspace named "<initials>'s workspace" (isPersonal = true) on onboarding. It cannot be created or deleted manually.
+- `INDIVIDUAL`: no `Organization` (`orgId = null`); one personal workspace (`isPersonal = true`, `orgId = null`). Cannot create or delete workspaces. Can only invite `ADMIN` or `USER` into their own workspace (`WORKSPACE_GUEST`).
+- `ORGANIZATION`: has an `Organization` and `Member` row. Can manage workspaces and invite `ORG_MEMBER` users. `SUPER_ADMIN` can invite any role; `ADMIN` can invite `ADMIN` or `USER`.
+- Every user gets a personal workspace named `"<initials>'s workspace"` (`isPersonal = true`) on onboarding. It cannot be created or deleted manually.
+- Invitations are for **non-existing Assistra accounts only** (`409` if email already has an account). `Invitation.type` (`ORG_MEMBER` | `WORKSPACE_GUEST`) is set by the server from the inviter's account type.
+- Invite tokens are 32 random bytes, stored hashed, single-use, expire in 7 days, and link to `${APP_URL}/signup?invite=<token>`. Signup locks email to the invitation; invitees skip the account-type onboarding step.
 
-## Roles (stored on WorkspaceMember.role)
+## Roles (stored on Member.role; WorkspaceMember.role for guests)
 
-- SUPER_ADMIN, ADMIN, USER. Roles only limit workspace, organization and invite actions. Every user sees every sidebar item.
-- USER: cannot create or delete workspaces; can edit only their own.
-- ADMIN: can create, edit, delete workspaces; can invite and remove users (not SUPER_ADMIN).
-- SUPER_ADMIN: everything, including changing member roles and workspace access.
-- Nobody can change their own role. An invite cannot grant a role above the inviter's.
-- An organization must always keep at least one SUPER_ADMIN.
-- All permission checks run server-side in one can() policy module.
+- `SUPER_ADMIN`, `ADMIN`, `USER`. Org roles live on `Member.role`; `WORKSPACE_GUEST` roles in an individual's workspace live on `WorkspaceMember.role`.
+- `USER`: cannot create or delete workspaces; can edit only their own.
+- `ADMIN`: can create, edit, delete workspaces; can invite `ADMIN` or `USER` and remove visible users below `SUPER_ADMIN`.
+- `SUPER_ADMIN`: everything in the organization, including changing member roles and workspace access.
+- Individual workspace owner-only rule: only the owner of an individual workspace can invite, remove members, rename, or delete it. Guests cannot, even as `ADMIN`.
+- Nobody can change their own role. An organization must always keep at least one `SUPER_ADMIN`.
+- All permission checks run server-side in `lib/policy.ts` (`can()`) using `resolveWorkspaceRole()` in `lib/actor.ts`.
 
 ## Workspace visibility
 
-- SUPER_ADMIN: all workspaces in the organization.
-- ADMIN: workspaces they are a member of, plus personal workspaces of everyone in their invite subtree (transitive).
-- USER: workspaces they are a member of.
+- `SUPER_ADMIN` (org): all workspaces in the organization.
+- `ADMIN` (org): workspaces they are a member of, plus personal workspaces of descendants in `InviteLineage`.
+- `USER` / `INDIVIDUAL`: workspaces they are a member of (`WorkspaceMember`).
 
 ## OTP
 

@@ -14,7 +14,10 @@ export interface CurrentUser {
 	email: string;
 	emailVerified: boolean;
 	image: string | null;
+	role: "SUPER_ADMIN" | "ADMIN" | "USER" | null;
+	activeWorkspaceId: string | null;
 	onboardingCompleted: boolean;
+	hasPendingInvite?: boolean;
 	profile: {
 		userId: string;
 		accountType: "INDIVIDUAL" | "ORGANIZATION";
@@ -45,10 +48,28 @@ export async function fetchCurrentUser(): Promise<CurrentUser> {
 	return data.user;
 }
 
+export interface InvitationLookupResult {
+	email: string;
+	inviterName: string;
+	organizationName: string | null;
+	role: "SUPER_ADMIN" | "ADMIN" | "USER";
+}
+
+export async function lookupInvitation(
+	token: string,
+): Promise<InvitationLookupResult> {
+	const data = await http.post<
+		{ invitation: InvitationLookupResult },
+		{ token: string }
+	>("/api/invitations/lookup", { token });
+	return data.invitation;
+}
+
 export async function signUpWithEmail(input: {
 	email: string;
 	password: string;
 	termsAccepted: true;
+	inviteToken?: string;
 }) {
 	const fallbackName = input.email.split("@")[0]?.trim() || "User";
 	const res = await authClient.signUp.email({
@@ -56,8 +77,10 @@ export async function signUpWithEmail(input: {
 		password: input.password,
 		name: fallbackName,
 		termsAccepted: input.termsAccepted,
+		...(input.inviteToken ? { inviteToken: input.inviteToken } : {}),
 	} as Parameters<typeof authClient.signUp.email>[0] & {
 		termsAccepted: boolean;
+		inviteToken?: string;
 	});
 	return unwrapAuthResult(res);
 }

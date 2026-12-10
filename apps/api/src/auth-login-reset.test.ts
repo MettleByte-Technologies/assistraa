@@ -16,6 +16,7 @@ function createInMemoryPrisma() {
 		profile: [],
 		workspace: [],
 		workspaceMember: [],
+		invitation: [],
 	};
 
 	function matchesWhere(row: Row, where?: Row): boolean {
@@ -194,6 +195,7 @@ function createInMemoryPrisma() {
 		profile: makeModel("profile"),
 		workspace: makeModel("workspace"),
 		workspaceMember: makeModel("workspaceMember"),
+		invitation: makeModel("invitation"),
 		_tables: tables,
 		_reset() {
 			for (const key of Object.keys(tables)) {

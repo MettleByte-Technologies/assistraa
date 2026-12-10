@@ -1,10 +1,7 @@
 import { fromNodeHeaders } from "better-auth/node";
 import type { NextFunction, Request, Response } from "express";
-import type { Role } from "../generated/prisma/enums";
 import { AppError } from "../lib/app-error";
 import { auth } from "../lib/auth";
-import { buildRootInvitePath } from "../lib/policy";
-import { prisma } from "../lib/prisma";
 import type { AuthLocals } from "../types/auth-locals";
 
 export async function requireAuth(
@@ -40,61 +37,4 @@ export async function requireAuth(
 	};
 
 	next();
-}
-
-export function requireWorkspaceRole(...allowedRoles: Role[]) {
-	return async (
-		req: Request,
-		res: Response<unknown, AuthLocals>,
-		next: NextFunction,
-	): Promise<void> => {
-		const { authUser, authSession } = res.locals;
-		if (!authUser) {
-			throw new AppError(401, "Unauthorized");
-		}
-
-		const rawWorkspaceId =
-			req.params.workspaceId ??
-			req.header("x-workspace-id") ??
-			authSession.activeWorkspaceId;
-
-		const workspaceId = Array.isArray(rawWorkspaceId)
-			? rawWorkspaceId[0]
-			: rawWorkspaceId;
-
-		if (!workspaceId) {
-			throw new AppError(400, "Workspace ID is required");
-		}
-
-		const [membership, profile] = await Promise.all([
-			prisma.workspaceMember.findUnique({
-				where: {
-					workspaceId_userId: {
-						workspaceId,
-						userId: authUser.id,
-					},
-				},
-			}),
-			prisma.profile.findUnique({
-				where: { userId: authUser.id },
-				select: { invitePath: true },
-			}),
-		]);
-
-		if (!membership) {
-			throw new AppError(403, "Forbidden: not a workspace member");
-		}
-
-		if (allowedRoles.length > 0 && !allowedRoles.includes(membership.role)) {
-			throw new AppError(403, "Forbidden: insufficient role");
-		}
-
-		res.locals.workspaceContext = {
-			workspaceId,
-			role: membership.role,
-			invitePath: profile?.invitePath ?? buildRootInvitePath(authUser.id),
-		};
-
-		next();
-	};
 }

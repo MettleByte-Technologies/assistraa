@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { roleSchema } from "../workspaces/workspaces.enums";
 import { INDUSTRIES, JOB_ROLES } from "./users.constants";
 
 const industryValues = INDUSTRIES.map((item) => item.value) as [
@@ -16,22 +17,20 @@ const httpUrlSchema = z
 	.trim()
 	.min(1, "Please enter your company website URL.")
 	.pipe(
-		z
-			.url("Please enter a valid website URL (e.g., https://acme.com).")
-			.refine(
-				(val) => {
-					try {
-						const parsed = new URL(val);
-						return parsed.protocol === "http:" || parsed.protocol === "https:";
-					} catch {
-						return false;
-					}
-				},
-				{
-					message:
-						"Website URL must start with http:// or https:// (e.g., https://acme.com).",
-				},
-			),
+		z.url("Please enter a valid website URL (e.g., https://acme.com).").refine(
+			(val) => {
+				try {
+					const parsed = new URL(val);
+					return parsed.protocol === "http:" || parsed.protocol === "https:";
+				} catch {
+					return false;
+				}
+			},
+			{
+				message:
+					"Website URL must start with http:// or https:// (e.g., https://acme.com).",
+			},
+		),
 	);
 
 const baseProfileFields = {
@@ -70,4 +69,30 @@ export const onboardingSchema = z.discriminatedUnion("accountType", [
 	}),
 ]);
 
+export const invitedOnboardingSchema = z.object({
+	...baseProfileFields,
+});
+
 export type OnboardingInput = z.infer<typeof onboardingSchema>;
+export type InvitedOnboardingInput = z.infer<typeof invitedOnboardingSchema>;
+
+export const userIdParamSchema = z.object({
+	userId: z.uuid(),
+});
+
+export const listUsersQuerySchema = z.object({
+	workspaceId: z.uuid().optional(),
+});
+
+export const updateOrgUserSchema = z
+	.object({
+		role: roleSchema.optional(),
+		workspaceIds: z.array(z.uuid()).optional(),
+	})
+	.refine((val) => val.role !== undefined || val.workspaceIds !== undefined, {
+		message: "At least one field (role or workspaceIds) must be provided.",
+	});
+
+export type UserIdParam = z.infer<typeof userIdParamSchema>;
+export type ListUsersQuery = z.infer<typeof listUsersQuerySchema>;
+export type UpdateOrgUserInput = z.infer<typeof updateOrgUserSchema>;

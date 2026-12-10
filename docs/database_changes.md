@@ -12,3 +12,25 @@
 Files: `apps/api/prisma/schema.prisma`, `apps/api/prisma/migrations/20261209053557_add_two_factor/migration.sql`
 Notes: Defaulting `twoFactorEnabled` to `true` enables Email OTP for every user on login.
 Open: None.
+
+
+## Member Role & Workspace Soft Delete [done]
+- [x] Applied migration `20261210130000_member_role_and_workspace_soft_delete`: added `Member.role`, dropped `WorkspaceMember.role`, made `Profile.orgId` / `Workspace.orgId` / `Invitation.orgId` non-null, added `Workspace.deletedAt`
+Files: `apps/api/prisma/schema.prisma`, `apps/api/prisma/migrations/20261210130000_member_role_and_workspace_soft_delete/migration.sql`
+Notes: Backfilled `INDIVIDUAL` users with internal orgs (`SUPER_ADMIN`), org owners as `SUPER_ADMIN`, and other members from highest `WorkspaceMember.role` (default `USER`).
+Open: None.
+
+
+## Invitation Rejected Timestamp [done]
+- [x] Added `rejectedAt DateTime?` to `Invitation` in `apps/api/prisma/schema.prisma`
+- [x] Applied migration `20261210143000_add_invitation_rejected_at` and regenerated Prisma client
+Files: `apps/api/prisma/schema.prisma`, `apps/api/prisma/migrations/20261210143000_add_invitation_rejected_at/migration.sql`
+Notes: Enables `PENDING` / `ACCEPTED` / `REJECTED` status derivation for received invitations.
+Open: None.
+
+## Invite Flow Overhaul [done]
+- [x] Applied migration `20261210184500_invite_flow_overhaul`: added `InvitationType` (`ORG_MEMBER`, `WORKSPACE_GUEST`), `InvitationStatus` (`PENDING`, `ACCEPTED`, `EXPIRED`, `REVOKED`), `InvitationWorkspace`, `InviteLineage`, `WorkspaceMember.role`, and nullable `orgId` on `Profile`/`Workspace`/`Invitation`
+- [x] Migrated `INDIVIDUAL` users off internal orgs (`orgId = NULL`, `WorkspaceMember.role = 'SUPER_ADMIN'`), backfilled `InviteLineage` from `Profile.invitePath`, marked existing invitations `EXPIRED`, and dropped `Profile.invitePath` / `Invitation.workspaceId` / `Invitation.rejectedAt`
+Files: `apps/api/prisma/schema.prisma`, `apps/api/prisma/migrations/20261210184500_invite_flow_overhaul/migration.sql`
+Notes: All IDs remain UUID v7 (`@db.Uuid`).
+Open: None.

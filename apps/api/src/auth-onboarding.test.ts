@@ -1,6 +1,7 @@
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { generateUuidV7 } from "./lib/uuid";
+import { hashInviteToken } from "./modules/invitations/invitations.service";
 
 type Row = Record<string, unknown>;
 
@@ -15,6 +16,7 @@ function createInMemoryPrisma() {
 		profile: [],
 		workspace: [],
 		workspaceMember: [],
+		invitation: [],
 	};
 
 	function matchesWhere(row: Row, where?: Row): boolean {
@@ -145,6 +147,16 @@ function createInMemoryPrisma() {
 				store[idx] = updated;
 				return { ...updated };
 			},
+			async updateMany(args: { where?: Row; data: Row }) {
+				let count = 0;
+				for (let i = 0; i < store.length; i++) {
+					if (matchesWhere(store[i]!, args.where)) {
+						store[i] = { ...store[i], ...args.data, updatedAt: new Date() };
+						count++;
+					}
+				}
+				return { count };
+			},
 			async delete(args: { where: Row }) {
 				const idx = store.findIndex((r) => matchesWhere(r, args.where));
 				if (idx === -1) {
@@ -181,6 +193,7 @@ function createInMemoryPrisma() {
 		profile: makeModel("profile"),
 		workspace: makeModel("workspace"),
 		workspaceMember: makeModel("workspaceMember"),
+		invitation: makeModel("invitation"),
 		_tables: tables,
 		_reset() {
 			for (const key of Object.keys(tables)) {
@@ -433,5 +446,63 @@ describe("Auth OTP & Onboarding", () => {
 		expect(secondOnboard.body.success).toBe(false);
 		expect(secondOnboard.body.error.code).toBe("CONFLICT");
 		expect(typeof secondOnboard.body.error.message).toBe("string");
+	});
+
+	it("signup with inviteToken ignores a different email in the body and links invitedUserId", async () => {
+		const rawToken = "invite-token-override-test";
+		const invId = generateUuidV7();
+		const tables = mockPrisma._tables as Record<string, Row[]>;
+		tables.invitation?.push({
+			id: invId,
+			email: "locked@acme.com",
+			type: "ORG_MEMBER",
+			status: "PENDING",
+			role: "ADMIN",
+			orgId: generateUuidV7(),
+			invitedById: generateUuidV7(),
+			invitedUserId: null,
+			tokenHash: hashInviteToken(rawToken),
+			expiresAt: new Date(Date.now() + 86_400_000),
+			acceptedAt: null,
+			revokedAt: null,
+			createdAt: new Date(),
+			updatedAt: new Date(),
+		});
+
+		const res = await request(app).post("/api/auth/sign-up/email").send({
+			email: "attacker@evil.com",
+			inviteToken: rawToken,
+			password: "Password123!",
+			name: "Locked User",
+			termsAccepted: true,
+		});
+
+		expect(res.status).toBe(200);
+		expect(tables.user?.[0]?.email).toBe("locked@acme.com");
+		expect(tables.invitation?.[0]?.invitedUserId).toBe(tables.user?.[0]?.id);
+	});
+
+	it("normal signup without inviteToken voids any PENDING invite for that email as EXPIRED", async () => {
+		const tables = mockPrisma._tables as Record<string, Row[]>;
+		tables.invitation?.push({
+			id: generateUuidV7(),
+			email: "voidme@acme.com",
+			type: "ORG_MEMBER",
+			status: "PENDING",
+			role: "USER",
+			orgId: generateUuidV7(),
+			invitedById: generateUuidV7(),
+			invitedUserId: null,
+			tokenHash: hashInviteToken("void-token"),
+			expiresAt: new Date(Date.now() + 86_400_000),
+			acceptedAt: null,
+			revokedAt: null,
+			createdAt: new Date(),
+			updatedAt: new Date(),
+		});
+
+		const res = await signupUser("voidme@acme.com");
+		expect(res.status).toBe(200);
+		expect(tables.invitation?.[0]?.status).toBe("EXPIRED");
 	});
 });

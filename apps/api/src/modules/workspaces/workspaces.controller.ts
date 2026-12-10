@@ -1,27 +1,43 @@
 import {
-	acceptInvitationSchema,
 	createWorkspaceSchema,
 	inviteMemberSchema,
+	updateWorkspaceSchema,
+	workspaceIdParamSchema,
 } from "@workspace/shared";
 import type { Request, Response } from "express";
-import { AppError } from "../../lib/app-error";
+import { defaultMailer } from "../../lib/email";
 import { prisma } from "../../lib/prisma";
 import { sendSuccess } from "../../lib/response";
 import type { AuthLocals } from "../../types/auth-locals";
+import { createWorkspaceInvitation } from "../invitations/invitations.service";
 import {
-	acceptWorkspaceInvitation,
 	createWorkspace,
-	createWorkspaceInvitation,
+	deleteWorkspace,
+	getWorkspaceById,
 	listUserWorkspaces,
 	listWorkspaceMembers,
+	switchActiveWorkspace,
+	updateWorkspace,
 } from "./workspaces.service";
 
 export async function listWorkspacesController(
 	_req: Request,
 	res: Response<unknown, AuthLocals>,
 ): Promise<void> {
-	const workspaces = await listUserWorkspaces(prisma, res.locals.authUser.id);
-	sendSuccess(res, { workspaces });
+	const result = await listUserWorkspaces(prisma, res.locals.authUser.id);
+	sendSuccess(res, result);
+}
+
+export async function getWorkspaceController(
+	req: Request,
+	res: Response<unknown, AuthLocals>,
+): Promise<void> {
+	const { workspaceId } = workspaceIdParamSchema.parse(req.params);
+	const workspace = await getWorkspaceById(prisma, {
+		userId: res.locals.authUser.id,
+		workspaceId,
+	});
+	sendSuccess(res, { workspace });
 }
 
 export async function createWorkspaceController(
@@ -37,16 +53,53 @@ export async function createWorkspaceController(
 	sendSuccess(res, { workspace }, 201);
 }
 
-export async function listMembersController(
-	_req: Request,
+export async function updateWorkspaceController(
+	req: Request,
 	res: Response<unknown, AuthLocals>,
 ): Promise<void> {
-	if (!res.locals.workspaceContext) {
-		throw new AppError(400, "Workspace context is required");
-	}
+	const { workspaceId } = workspaceIdParamSchema.parse(req.params);
+	const input = updateWorkspaceSchema.parse(req.body);
+	const workspace = await updateWorkspace(prisma, {
+		userId: res.locals.authUser.id,
+		workspaceId,
+		input,
+	});
+	sendSuccess(res, { workspace });
+}
+
+export async function deleteWorkspaceController(
+	req: Request,
+	res: Response<unknown, AuthLocals>,
+): Promise<void> {
+	const { workspaceId } = workspaceIdParamSchema.parse(req.params);
+	const result = await deleteWorkspace(prisma, {
+		userId: res.locals.authUser.id,
+		workspaceId,
+	});
+	sendSuccess(res, result);
+}
+
+export async function switchWorkspaceController(
+	req: Request,
+	res: Response<unknown, AuthLocals>,
+): Promise<void> {
+	const { workspaceId } = workspaceIdParamSchema.parse(req.params);
+	const result = await switchActiveWorkspace(prisma, {
+		userId: res.locals.authUser.id,
+		authSessionId: res.locals.authSession.id,
+		workspaceId,
+	});
+	sendSuccess(res, result);
+}
+
+export async function listMembersController(
+	req: Request,
+	res: Response<unknown, AuthLocals>,
+): Promise<void> {
+	const { workspaceId } = workspaceIdParamSchema.parse(req.params);
 	const members = await listWorkspaceMembers(prisma, {
 		userId: res.locals.authUser.id,
-		workspaceContext: res.locals.workspaceContext,
+		workspaceId,
 	});
 	sendSuccess(res, { members });
 }
@@ -55,27 +108,15 @@ export async function createInvitationController(
 	req: Request,
 	res: Response<unknown, AuthLocals>,
 ): Promise<void> {
-	if (!res.locals.workspaceContext) {
-		throw new AppError(400, "Workspace context is required");
-	}
+	const { workspaceId } = workspaceIdParamSchema.parse(req.params);
 	const input = inviteMemberSchema.parse(req.body);
-	const result = await createWorkspaceInvitation(prisma, {
-		userId: res.locals.authUser.id,
-		workspaceContext: res.locals.workspaceContext,
-		input,
-	});
+	const result = await createWorkspaceInvitation(
+		{ db: prisma, mailer: defaultMailer },
+		{
+			userId: res.locals.authUser.id,
+			workspaceId,
+			input,
+		},
+	);
 	sendSuccess(res, result, 201);
-}
-
-export async function acceptInvitationController(
-	req: Request,
-	res: Response<unknown, AuthLocals>,
-): Promise<void> {
-	const input = acceptInvitationSchema.parse(req.body);
-	const result = await acceptWorkspaceInvitation(prisma, {
-		authUser: res.locals.authUser,
-		authSessionId: res.locals.authSession.id,
-		input,
-	});
-	sendSuccess(res, result);
 }

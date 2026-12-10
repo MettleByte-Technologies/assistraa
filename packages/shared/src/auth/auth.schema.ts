@@ -2,27 +2,29 @@ import { z } from "zod";
 
 const emailSchema = z.email("Please enter a valid email address.");
 
-export const signupRequestSchema = z.object({
-	email: emailSchema,
-	password: z
-		.string()
-		.min(8, "Password must be at least 8 characters long."),
-	name: z
-		.string()
-		.trim()
-		.min(1, "Please enter your name.")
-		.max(100, "Name must be 100 characters or fewer."),
-	termsAccepted: z.literal(true, {
-		error: "You must accept the terms of service to sign up.",
-	}),
-});
+export const signupRequestSchema = z
+	.object({
+		email: emailSchema.optional(),
+		inviteToken: z.string().min(1).optional(),
+		password: z.string().min(8, "Password must be at least 8 characters long."),
+		name: z
+			.string()
+			.trim()
+			.min(1, "Please enter your name.")
+			.max(100, "Name must be 100 characters or fewer."),
+		termsAccepted: z.literal(true, {
+			error: "You must accept the terms of service to sign up.",
+		}),
+	})
+	.refine((data) => Boolean(data.inviteToken) || Boolean(data.email), {
+		message: "Please enter a valid email address.",
+		path: ["email"],
+	});
 
 export const signupSchema = z
 	.object({
 		email: emailSchema,
-		password: z
-			.string()
-			.min(8, "Password must be at least 8 characters long."),
+		password: z.string().min(8, "Password must be at least 8 characters long."),
 		confirmPassword: z.string().min(1, "Please confirm your password."),
 		termsAccepted: z.literal(true, {
 			error: "You must accept the terms of service to sign up.",

@@ -10,6 +10,7 @@ import { auth } from "./lib/auth";
 import { logger } from "./lib/logger";
 import { sendSuccess } from "./lib/response";
 import { errorHandler } from "./middlewares/error-handler";
+import { invitationsRoutes } from "./modules/invitations/invitations.routes";
 import { usersRoutes } from "./modules/users/users.routes";
 import { workspacesRoutes } from "./modules/workspaces/workspaces.routes";
 
@@ -62,6 +63,7 @@ app.use(express.json());
 
 app.use("/api/users", usersRoutes);
 app.use("/api/workspaces", workspacesRoutes);
+app.use("/api/invitations", invitationsRoutes);
 
 app.get("/health", (_req, res) => {
 	sendSuccess(res, { status: "ok" });

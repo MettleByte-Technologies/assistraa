@@ -5,6 +5,7 @@ import {
 	fetchCurrentUser,
 	loginWithPassword,
 	logout,
+	lookupInvitation,
 	requestPasswordReset,
 	resendLoginOtp,
 	resendSignupOtp,
@@ -17,7 +18,18 @@ import {
 export const authKeys = {
 	all: ["auth"] as const,
 	me: () => [...authKeys.all, "me"] as const,
+	inviteLookup: (token: string | null) =>
+		[...authKeys.all, "invite-lookup", token] as const,
 };
+
+export function useInvitationLookupQuery(token: string | null) {
+	return useQuery({
+		queryKey: authKeys.inviteLookup(token),
+		queryFn: () => lookupInvitation(token ?? ""),
+		enabled: Boolean(token),
+		retry: false,
+	});
+}
 
 export function useCurrentUser(enabled = true) {
 	return useQuery({

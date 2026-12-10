@@ -12,6 +12,7 @@ import { emailOTP } from "better-auth/plugins/email-otp";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import { env } from "../config/env";
 import type { PrismaClient } from "../generated/prisma/client";
+import { hashInviteToken } from "../modules/invitations/invitations.service";
 import { defaultMailer, type Mailer } from "./email";
 import { prisma } from "./prisma";
 import { generateUuidV7 } from "./uuid";
@@ -270,6 +271,39 @@ export function createAuth(deps: CreateAuthDeps) {
 								parsed.error.issues[0]?.message ?? "Invalid signup input.",
 						});
 					}
+					if (parsed.data.inviteToken) {
+						const tokenHash = hashInviteToken(parsed.data.inviteToken);
+						const invitation = await deps.db.invitation.findUnique({
+							where: { tokenHash },
+							select: {
+								id: true,
+								email: true,
+								status: true,
+								expiresAt: true,
+								acceptedAt: true,
+								revokedAt: true,
+							},
+						});
+						if (
+							!invitation ||
+							invitation.status !== "PENDING" ||
+							invitation.expiresAt <= new Date() ||
+							invitation.acceptedAt !== null ||
+							invitation.revokedAt !== null
+						) {
+							throw new APIError("BAD_REQUEST", {
+								message: "Invalid or expired invitation.",
+							});
+						}
+						return {
+							context: {
+								body: {
+									...(ctx.body as Record<string, unknown>),
+									email: invitation.email,
+								},
+							},
+						};
+					}
 				}
 
 				if (ctx.path === "/sign-in/email") {
@@ -380,6 +414,35 @@ export function createAuth(deps: CreateAuthDeps) {
 				}
 			}),
 			after: createAuthMiddleware(async (ctx) => {
+				if (ctx.path === "/sign-up/email") {
+					const returned = ctx.context.returned as
+						| { user?: { id?: string } }
+						| APIError
+						| undefined;
+					if (returned instanceof APIError) return;
+					const body = ctx.body as
+						| { email?: string; inviteToken?: string }
+						| undefined;
+					if (body?.inviteToken && returned?.user?.id) {
+						await deps.db.invitation.updateMany({
+							where: {
+								tokenHash: hashInviteToken(body.inviteToken),
+								status: "PENDING",
+							},
+							data: { invitedUserId: returned.user.id },
+						});
+					} else if (!body?.inviteToken && body?.email) {
+						await deps.db.invitation.updateMany({
+							where: {
+								email: body.email.trim().toLowerCase(),
+								status: "PENDING",
+							},
+							data: { status: "EXPIRED" },
+						});
+					}
+					return;
+				}
+
 				if (ctx.path !== "/sign-in/email") return;
 				const body = ctx.body as { email?: string } | undefined;
 				const email = body?.email;

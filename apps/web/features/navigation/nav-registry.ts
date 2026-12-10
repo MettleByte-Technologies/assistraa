@@ -1,27 +1,26 @@
 import {
 	Book1Icon,
 	Box1Icon,
-	BuildingIcon,
-	Buildings2Icon,
 	ClipboardTextIcon,
 	CodeIcon,
-	CpuChargeIcon,
-	CpuSettingIcon,
 	CupIcon,
 	DesigntoolsIcon,
-	DocumentFavoriteIcon,
 	DocumentIcon,
+	FingerScanIcon,
 	GraphIcon,
+	Home2Icon,
+	HomeHashtagIcon,
 	Icon3dcubeIcon,
-	ImageIcon,
-	InfoCircleIcon,
 	LampChargeIcon,
 	LikeTagIcon,
+	MessageText1Icon,
 	MessageTextIcon,
+	Setting2Icon,
 	TagIcon,
 	TaskSquareIcon,
 	UserAddIcon,
 	UserIcon,
+	VideoPlayIcon,
 } from "@assistra/icons";
 import type { ComponentType, SVGProps } from "react";
 
@@ -55,7 +54,7 @@ export const NAV_META: Record<string, NavMeta> = {
 	},
 	"ecommerce.warehouse": {
 		href: "/warehouse",
-		icon: BuildingIcon,
+		icon: HomeHashtagIcon,
 	},
 	"ecommerce.inventory": {
 		href: "/inventory",
@@ -95,11 +94,11 @@ export const NAV_META: Record<string, NavMeta> = {
 	},
 	"platform.photo-studio": {
 		href: "/photo-studio",
-		icon: DocumentFavoriteIcon,
+		icon: VideoPlayIcon,
 	},
 	"platform.photo-studio.brand-assets": {
 		href: "/photo-studio/brand-assets",
-		icon: ImageIcon,
+		icon: Icon3dcubeIcon,
 	},
 	"support.user-guides": {
 		href: "/user-guides",
@@ -107,15 +106,15 @@ export const NAV_META: Record<string, NavMeta> = {
 	},
 	"support.help-desks": {
 		href: "/help-desks",
-		icon: InfoCircleIcon,
+		icon: MessageText1Icon,
 	},
 	"popover.workspaces": {
-		href: "/workspaces",
-		icon: Buildings2Icon,
+		href: "/workspace",
+		icon: Home2Icon,
 	},
 	"popover.context-intelligence": {
 		href: "/context-intelligence",
-		icon: CpuChargeIcon,
+		icon: FingerScanIcon,
 	},
 	"popover.users": {
 		href: "/users",
@@ -123,7 +122,7 @@ export const NAV_META: Record<string, NavMeta> = {
 	},
 	"popover.settings": {
 		href: "/settings",
-		icon: CpuSettingIcon,
+		icon: Setting2Icon,
 	},
 	"popover.profile": {
 		href: "/profile",

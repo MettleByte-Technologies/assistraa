@@ -1,14 +1,14 @@
 import { type Router as ExpressRouter, Router } from "express";
+import { requireAuth } from "../../middlewares/require-auth";
 import {
-	requireAuth,
-	requireWorkspaceRole,
-} from "../../middlewares/require-auth";
-import {
-	acceptInvitationController,
 	createInvitationController,
 	createWorkspaceController,
+	deleteWorkspaceController,
+	getWorkspaceController,
 	listMembersController,
 	listWorkspacesController,
+	switchWorkspaceController,
+	updateWorkspaceController,
 } from "./workspaces.controller";
 
 export const workspacesRoutes: ExpressRouter = Router();
@@ -17,14 +17,9 @@ workspacesRoutes.use(requireAuth);
 
 workspacesRoutes.get("/", listWorkspacesController);
 workspacesRoutes.post("/", createWorkspaceController);
-workspacesRoutes.get(
-	"/:workspaceId/members",
-	requireWorkspaceRole("SUPER_ADMIN", "ADMIN", "USER"),
-	listMembersController,
-);
-workspacesRoutes.post(
-	"/:workspaceId/invitations",
-	requireWorkspaceRole("SUPER_ADMIN", "ADMIN"),
-	createInvitationController,
-);
-workspacesRoutes.post("/invitations/accept", acceptInvitationController);
+workspacesRoutes.get("/:workspaceId", getWorkspaceController);
+workspacesRoutes.patch("/:workspaceId", updateWorkspaceController);
+workspacesRoutes.delete("/:workspaceId", deleteWorkspaceController);
+workspacesRoutes.post("/:workspaceId/switch", switchWorkspaceController);
+workspacesRoutes.get("/:workspaceId/members", listMembersController);
+workspacesRoutes.post("/:workspaceId/invitations", createInvitationController);

@@ -1,12 +1,28 @@
+import type { Role } from "@workspace/shared";
 import { describe, expect, it } from "vitest";
+import { AppError } from "./app-error";
 import {
-	buildChildInvitePath,
-	buildRootInvitePath,
+	type Action,
+	type Actor,
+	assertCan,
 	can,
-	canInviteRole,
-	getVisibleProfileFilter,
+	invitableRoles,
+	type Target,
+	visibleProfilesWhere,
+	visibleWorkspacesWhere,
 } from "./policy";
 import { generateUuidV7 } from "./uuid";
+
+function makeActor(overrides: Partial<Actor> = {}): Actor {
+	const userId = overrides.userId ?? "user-1";
+	return {
+		userId,
+		role: "SUPER_ADMIN",
+		accountType: "ORGANIZATION",
+		orgId: "org-1",
+		...overrides,
+	};
+}
 
 describe("generateUuidV7", () => {
 	it("generates valid RFC 9562 UUIDv7 strings", () => {
@@ -24,32 +40,582 @@ describe("generateUuidV7", () => {
 	});
 });
 
-describe("invite-path & RBAC helpers", () => {
-	it("builds root and child invite paths", () => {
-		const root = buildRootInvitePath("user-a");
-		expect(root).toBe("/user-a/");
-		const childB = buildChildInvitePath(root, "user-b");
-		expect(childB).toBe("/user-a/user-b/");
-		const childC = buildChildInvitePath(childB, "user-c");
-		expect(childC).toBe("/user-a/user-b/user-c/");
+describe("RBAC permission matrix (can / assertCan)", () => {
+	interface MatrixCase {
+		label: string;
+		actor: Partial<Actor>;
+		action: Action;
+		target?: Target;
+		expected: boolean;
+	}
+
+	const cases: MatrixCase[] = [
+		// workspace:create
+		{
+			label: "ORG SUPER_ADMIN can create workspace",
+			actor: { role: "SUPER_ADMIN", accountType: "ORGANIZATION" },
+			action: "workspace:create",
+			expected: true,
+		},
+		{
+			label: "ORG ADMIN can create workspace",
+			actor: { role: "ADMIN", accountType: "ORGANIZATION" },
+			action: "workspace:create",
+			expected: true,
+		},
+		{
+			label: "ORG USER cannot create workspace",
+			actor: { role: "USER", accountType: "ORGANIZATION" },
+			action: "workspace:create",
+			expected: false,
+		},
+		{
+			label: "INDIVIDUAL cannot create workspace even with SUPER_ADMIN role",
+			actor: { role: "SUPER_ADMIN", accountType: "INDIVIDUAL" },
+			action: "workspace:create",
+			expected: false,
+		},
+
+		// workspace:edit
+		{
+			label: "ORG SUPER_ADMIN can edit any org workspace",
+			actor: { role: "SUPER_ADMIN", accountType: "ORGANIZATION" },
+			action: "workspace:edit",
+			target: { workspaceOwnerId: "other-user" },
+			expected: true,
+		},
+		{
+			label: "ORG ADMIN can edit any org workspace",
+			actor: { role: "ADMIN", accountType: "ORGANIZATION" },
+			action: "workspace:edit",
+			target: { workspaceOwnerId: "other-user" },
+			expected: true,
+		},
+		{
+			label: "ORG USER can edit own workspace",
+			actor: { userId: "u1", role: "USER", accountType: "ORGANIZATION" },
+			action: "workspace:edit",
+			target: { workspaceOwnerId: "u1" },
+			expected: true,
+		},
+		{
+			label: "ORG USER cannot edit someone else's workspace",
+			actor: { userId: "u1", role: "USER", accountType: "ORGANIZATION" },
+			action: "workspace:edit",
+			target: { workspaceOwnerId: "u2" },
+			expected: false,
+		},
+		{
+			label: "INDIVIDUAL can edit own personal workspace",
+			actor: {
+				userId: "ind-1",
+				role: "SUPER_ADMIN",
+				accountType: "INDIVIDUAL",
+			},
+			action: "workspace:edit",
+			target: { workspaceOwnerId: "ind-1", workspaceIsPersonal: true },
+			expected: true,
+		},
+		{
+			label: "INDIVIDUAL cannot edit another user's workspace",
+			actor: {
+				userId: "ind-1",
+				role: "SUPER_ADMIN",
+				accountType: "INDIVIDUAL",
+			},
+			action: "workspace:edit",
+			target: { workspaceOwnerId: "other-user" },
+			expected: false,
+		},
+
+		// workspace:delete
+		{
+			label: "ORG SUPER_ADMIN can delete non-personal workspace",
+			actor: { role: "SUPER_ADMIN", accountType: "ORGANIZATION" },
+			action: "workspace:delete",
+			target: { workspaceIsPersonal: false },
+			expected: true,
+		},
+		{
+			label: "ORG ADMIN can delete non-personal workspace",
+			actor: { role: "ADMIN", accountType: "ORGANIZATION" },
+			action: "workspace:delete",
+			target: { workspaceIsPersonal: false },
+			expected: true,
+		},
+		{
+			label: "ORG SUPER_ADMIN cannot delete personal workspace",
+			actor: { role: "SUPER_ADMIN", accountType: "ORGANIZATION" },
+			action: "workspace:delete",
+			target: { workspaceIsPersonal: true },
+			expected: false,
+		},
+		{
+			label: "ORG USER cannot delete workspace",
+			actor: { role: "USER", accountType: "ORGANIZATION" },
+			action: "workspace:delete",
+			target: { workspaceIsPersonal: false },
+			expected: false,
+		},
+		{
+			label: "INDIVIDUAL cannot delete workspace",
+			actor: { role: "SUPER_ADMIN", accountType: "INDIVIDUAL" },
+			action: "workspace:delete",
+			target: { workspaceIsPersonal: false },
+			expected: false,
+		},
+
+		// member:invite
+		{
+			label: "ORG SUPER_ADMIN can invite SUPER_ADMIN",
+			actor: { role: "SUPER_ADMIN", accountType: "ORGANIZATION" },
+			action: "member:invite",
+			target: { newRole: "SUPER_ADMIN" },
+			expected: true,
+		},
+		{
+			label: "ORG ADMIN can invite ADMIN and USER",
+			actor: { role: "ADMIN", accountType: "ORGANIZATION" },
+			action: "member:invite",
+			target: { newRole: "ADMIN" },
+			expected: true,
+		},
+		{
+			label: "ORG ADMIN cannot invite SUPER_ADMIN",
+			actor: { role: "ADMIN", accountType: "ORGANIZATION" },
+			action: "member:invite",
+			target: { newRole: "SUPER_ADMIN" },
+			expected: false,
+		},
+		{
+			label: "ORG USER cannot invite",
+			actor: { role: "USER", accountType: "ORGANIZATION" },
+			action: "member:invite",
+			target: { newRole: "USER" },
+			expected: false,
+		},
+
+		// member:remove
+		{
+			label: "ORG ADMIN can remove USER",
+			actor: { role: "ADMIN", accountType: "ORGANIZATION" },
+			action: "member:remove",
+			target: { memberId: "u2", memberRole: "USER", orgSuperAdminCount: 1 },
+			expected: true,
+		},
+		{
+			label: "ORG ADMIN cannot remove SUPER_ADMIN",
+			actor: { role: "ADMIN", accountType: "ORGANIZATION" },
+			action: "member:remove",
+			target: {
+				memberId: "sa1",
+				memberRole: "SUPER_ADMIN",
+				orgSuperAdminCount: 2,
+			},
+			expected: false,
+		},
+		{
+			label: "ORG SUPER_ADMIN cannot remove last SUPER_ADMIN",
+			actor: {
+				userId: "sa1",
+				role: "SUPER_ADMIN",
+				accountType: "ORGANIZATION",
+			},
+			action: "member:remove",
+			target: {
+				memberId: "sa1",
+				memberRole: "SUPER_ADMIN",
+				orgSuperAdminCount: 1,
+			},
+			expected: false,
+		},
+		{
+			label: "ORG SUPER_ADMIN can remove another SUPER_ADMIN when >= 2 exist",
+			actor: {
+				userId: "sa1",
+				role: "SUPER_ADMIN",
+				accountType: "ORGANIZATION",
+			},
+			action: "member:remove",
+			target: {
+				memberId: "sa2",
+				memberRole: "SUPER_ADMIN",
+				orgSuperAdminCount: 2,
+			},
+			expected: true,
+		},
+
+		// member:change-role
+		{
+			label: "ORG SUPER_ADMIN cannot change own role",
+			actor: {
+				userId: "sa1",
+				role: "SUPER_ADMIN",
+				accountType: "ORGANIZATION",
+			},
+			action: "member:change-role",
+			target: {
+				memberId: "sa1",
+				memberRole: "SUPER_ADMIN",
+				newRole: "ADMIN",
+				orgSuperAdminCount: 2,
+			},
+			expected: false,
+		},
+		{
+			label: "ORG SUPER_ADMIN cannot demote last SUPER_ADMIN",
+			actor: {
+				userId: "sa1",
+				role: "SUPER_ADMIN",
+				accountType: "ORGANIZATION",
+			},
+			action: "member:change-role",
+			target: {
+				memberId: "sa2",
+				memberRole: "SUPER_ADMIN",
+				newRole: "ADMIN",
+				orgSuperAdminCount: 1,
+			},
+			expected: false,
+		},
+		{
+			label: "ORG SUPER_ADMIN can demote SUPER_ADMIN when >= 2 exist",
+			actor: {
+				userId: "sa1",
+				role: "SUPER_ADMIN",
+				accountType: "ORGANIZATION",
+			},
+			action: "member:change-role",
+			target: {
+				memberId: "sa2",
+				memberRole: "SUPER_ADMIN",
+				newRole: "ADMIN",
+				orgSuperAdminCount: 2,
+			},
+			expected: true,
+		},
+		{
+			label: "ORG ADMIN cannot change member role",
+			actor: { userId: "a1", role: "ADMIN", accountType: "ORGANIZATION" },
+			action: "member:change-role",
+			target: { memberId: "u1", memberRole: "USER", newRole: "ADMIN" },
+			expected: false,
+		},
+		{
+			label: "INDIVIDUAL owner can change invitee role to ADMIN or USER",
+			actor: {
+				userId: "ind-1",
+				role: "SUPER_ADMIN",
+				accountType: "INDIVIDUAL",
+			},
+			action: "member:change-role",
+			target: { memberId: "u1", memberRole: "USER", newRole: "ADMIN" },
+			expected: true,
+		},
+		{
+			label: "INDIVIDUAL owner cannot promote invitee to SUPER_ADMIN",
+			actor: {
+				userId: "ind-1",
+				role: "SUPER_ADMIN",
+				accountType: "INDIVIDUAL",
+			},
+			action: "member:change-role",
+			target: { memberId: "u1", memberRole: "ADMIN", newRole: "SUPER_ADMIN" },
+			expected: false,
+		},
+		{
+			label: "ORG SUPER_ADMIN cannot remove self",
+			actor: {
+				userId: "sa1",
+				role: "SUPER_ADMIN",
+				accountType: "ORGANIZATION",
+			},
+			action: "member:remove",
+			target: {
+				memberId: "sa1",
+				memberRole: "SUPER_ADMIN",
+				orgSuperAdminCount: 2,
+			},
+			expected: false,
+		},
+		{
+			label: "ORG SUPER_ADMIN can list members",
+			actor: { role: "SUPER_ADMIN", accountType: "ORGANIZATION" },
+			action: "member:list",
+			expected: true,
+		},
+		{
+			label: "ORG ADMIN can list members",
+			actor: { role: "ADMIN", accountType: "ORGANIZATION" },
+			action: "member:list",
+			expected: true,
+		},
+		{
+			label: "ORG USER cannot list members",
+			actor: { role: "USER", accountType: "ORGANIZATION" },
+			action: "member:list",
+			expected: false,
+		},
+		{
+			label: "ORG SUPER_ADMIN can manage any invitation",
+			actor: {
+				userId: "sa1",
+				role: "SUPER_ADMIN",
+				accountType: "ORGANIZATION",
+			},
+			action: "invitation:manage",
+			target: { invitedById: "other-admin" },
+			expected: true,
+		},
+		{
+			label: "ORG ADMIN can manage own invitation",
+			actor: { userId: "a1", role: "ADMIN", accountType: "ORGANIZATION" },
+			action: "invitation:manage",
+			target: { invitedById: "a1" },
+			expected: true,
+		},
+		{
+			label: "ORG ADMIN cannot manage another user's invitation",
+			actor: { userId: "a1", role: "ADMIN", accountType: "ORGANIZATION" },
+			action: "invitation:manage",
+			target: { invitedById: "a2" },
+			expected: false,
+		},
+		{
+			label: "ORG ADMIN can manage workspaces for USER",
+			actor: { userId: "a1", role: "ADMIN", accountType: "ORGANIZATION" },
+			action: "member:manage-workspaces",
+			target: { memberId: "u1", memberRole: "USER" },
+			expected: true,
+		},
+		{
+			label: "ORG ADMIN cannot manage workspaces for SUPER_ADMIN",
+			actor: { userId: "a1", role: "ADMIN", accountType: "ORGANIZATION" },
+			action: "member:manage-workspaces",
+			target: { memberId: "sa1", memberRole: "SUPER_ADMIN" },
+			expected: false,
+		},
+		{
+			label: "INDIVIDUAL owner can invite ADMIN to own workspace",
+			actor: {
+				userId: "ind-1",
+				role: "SUPER_ADMIN",
+				accountType: "INDIVIDUAL",
+				orgId: null,
+			},
+			action: "member:invite",
+			target: {
+				workspaceOrgId: null,
+				workspaceOwnerId: "ind-1",
+				newRole: "ADMIN",
+			},
+			expected: true,
+		},
+		{
+			label: "INDIVIDUAL guest cannot invite even as ADMIN",
+			actor: {
+				userId: "guest-1",
+				role: "SUPER_ADMIN",
+				accountType: "INDIVIDUAL",
+				orgId: null,
+			},
+			action: "member:invite",
+			target: {
+				workspaceOrgId: null,
+				workspaceOwnerId: "ind-1",
+				resolvedRole: "ADMIN",
+				newRole: "USER",
+			},
+			expected: false,
+		},
+		{
+			label: "INDIVIDUAL guest cannot remove members even as ADMIN",
+			actor: {
+				userId: "guest-1",
+				role: "SUPER_ADMIN",
+				accountType: "INDIVIDUAL",
+				orgId: null,
+			},
+			action: "member:remove",
+			target: {
+				workspaceOrgId: null,
+				workspaceOwnerId: "ind-1",
+				resolvedRole: "ADMIN",
+				memberId: "u2",
+				memberRole: "USER",
+			},
+			expected: false,
+		},
+		{
+			label: "INDIVIDUAL guest cannot rename owner workspace even as ADMIN",
+			actor: {
+				userId: "guest-1",
+				role: "SUPER_ADMIN",
+				accountType: "INDIVIDUAL",
+				orgId: null,
+			},
+			action: "workspace:edit",
+			target: {
+				workspaceOrgId: null,
+				workspaceOwnerId: "ind-1",
+				resolvedRole: "ADMIN",
+			},
+			expected: false,
+		},
+		{
+			label: "INDIVIDUAL owner can remove member from own workspace",
+			actor: {
+				userId: "ind-1",
+				role: "SUPER_ADMIN",
+				accountType: "INDIVIDUAL",
+				orgId: null,
+			},
+			action: "member:remove",
+			target: {
+				workspaceOrgId: null,
+				workspaceOwnerId: "ind-1",
+				memberId: "guest-1",
+				memberRole: "ADMIN",
+			},
+			expected: true,
+		},
+	];
+
+	it.each(cases)("$label", ({ actor, action, target, expected }) => {
+		const fullActor = makeActor(actor);
+		expect(can(fullActor, action, target)).toBe(expected);
+		if (expected) {
+			expect(() => assertCan(fullActor, action, target)).not.toThrow();
+		} else {
+			expect(() => assertCan(fullActor, action, target)).toThrow(AppError);
+		}
+	});
+});
+
+describe("invitableRoles", () => {
+	it.each<{ actor: Partial<Actor>; expected: Role[] }>([
+		{
+			actor: { accountType: "INDIVIDUAL", role: "SUPER_ADMIN" },
+			expected: ["ADMIN", "USER"],
+		},
+		{
+			actor: { accountType: "ORGANIZATION", role: "SUPER_ADMIN" },
+			expected: ["SUPER_ADMIN", "ADMIN", "USER"],
+		},
+		{
+			actor: { accountType: "ORGANIZATION", role: "ADMIN" },
+			expected: ["ADMIN", "USER"],
+		},
+		{
+			actor: { accountType: "ORGANIZATION", role: "USER" },
+			expected: [],
+		},
+	])(
+		"returns $expected for $actor.accountType / $actor.role",
+		({ actor, expected }) => {
+			expect(invitableRoles(makeActor(actor))).toEqual(expected);
+		},
+	);
+});
+
+describe("visibility filters", () => {
+	it("computes visibleWorkspacesWhere by role and orgId null", () => {
+		expect(
+			visibleWorkspacesWhere(
+				makeActor({ role: "SUPER_ADMIN", orgId: "org-1" }),
+			),
+		).toEqual({
+			deletedAt: null,
+			orgId: "org-1",
+		});
+
+		expect(
+			visibleWorkspacesWhere(
+				makeActor({
+					userId: "admin-a",
+					role: "ADMIN",
+					orgId: "org-1",
+				}),
+			),
+		).toEqual({
+			deletedAt: null,
+			orgId: "org-1",
+			OR: [
+				{ members: { some: { userId: "admin-a" } } },
+				{
+					isPersonal: true,
+					createdBy: {
+						lineageAncestors: {
+							some: { ancestorId: "admin-a" },
+						},
+					},
+				},
+			],
+		});
+
+		expect(
+			visibleWorkspacesWhere(
+				makeActor({ userId: "u-1", role: "USER", orgId: "org-1" }),
+			),
+		).toEqual({
+			deletedAt: null,
+			orgId: "org-1",
+			members: { some: { userId: "u-1" } },
+		});
+
+		expect(
+			visibleWorkspacesWhere(
+				makeActor({
+					userId: "ind-1",
+					accountType: "INDIVIDUAL",
+					orgId: null,
+				}),
+			),
+		).toEqual({
+			deletedAt: null,
+			members: { some: { userId: "ind-1" } },
+		});
 	});
 
-	it("computes visibility filters by role", () => {
-		expect(getVisibleProfileFilter("SUPER_ADMIN", "a", "/a/")).toEqual({});
-		expect(getVisibleProfileFilter("ADMIN", "b", "/a/b/")).toEqual({
-			invitePath: { startsWith: "/a/b/" },
+	it("computes visibleProfilesWhere by role and InviteLineage", () => {
+		expect(
+			visibleProfilesWhere(makeActor({ role: "SUPER_ADMIN", orgId: "org-1" })),
+		).toEqual({
+			orgId: "org-1",
 		});
-		expect(getVisibleProfileFilter("USER", "c", "/a/b/c/")).toEqual({
-			userId: "c",
+		expect(
+			visibleProfilesWhere(
+				makeActor({ userId: "admin-a", role: "ADMIN", orgId: "org-1" }),
+			),
+		).toEqual({
+			orgId: "org-1",
+			OR: [
+				{ userId: "admin-a" },
+				{
+					user: {
+						lineageAncestors: {
+							some: { ancestorId: "admin-a" },
+						},
+					},
+				},
+			],
 		});
-	});
-
-	it("enforces invitation role hierarchy", () => {
-		expect(canInviteRole("SUPER_ADMIN", "ADMIN")).toBe(true);
-		expect(canInviteRole("SUPER_ADMIN", "USER")).toBe(true);
-		expect(canInviteRole("SUPER_ADMIN", "SUPER_ADMIN")).toBe(false);
-		expect(canInviteRole("ADMIN", "USER")).toBe(true);
-		expect(canInviteRole("ADMIN", "ADMIN")).toBe(false);
-		expect(canInviteRole("USER", "USER")).toBe(false);
+		expect(
+			visibleProfilesWhere(
+				makeActor({
+					userId: "ind-1",
+					role: "SUPER_ADMIN",
+					accountType: "INDIVIDUAL",
+					orgId: null,
+				}),
+			),
+		).toEqual({
+			userId: "ind-1",
+		});
+		expect(
+			visibleProfilesWhere(makeActor({ userId: "u-1", role: "USER" })),
+		).toEqual({
+			userId: "u-1",
+		});
 	});
 });

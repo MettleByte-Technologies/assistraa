@@ -1,0 +1,316 @@
+"use client";
+
+import {
+	type ColumnDef,
+	type ColumnFiltersState,
+	flexRender,
+	getCoreRowModel,
+	getFilteredRowModel,
+	getPaginationRowModel,
+	getSortedRowModel,
+	type PaginationState,
+	type RowSelectionState,
+	type SortingState,
+	useReactTable,
+} from "@tanstack/react-table";
+import { Checkbox } from "@workspace/ui/components/checkbox";
+import { Skeleton } from "@workspace/ui/components/skeleton";
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "@workspace/ui/components/table";
+import { cn } from "@workspace/ui/lib/utils";
+import { type ReactNode, useMemo, useState } from "react";
+import { DataTablePagination } from "./data-table-pagination";
+import { DataTableToolbar } from "./data-table-toolbar";
+
+export interface DataTableSearchConfig {
+	placeholder?: string;
+	columnId?: string;
+	value?: string;
+	onChange?: (value: string) => void;
+}
+
+export interface DataTablePaginationConfig {
+	pageSize?: number;
+	pageSizeOptions?: readonly number[];
+	pageIndex?: number;
+	pageCount?: number;
+	totalRows?: number;
+	onPageChange?: (pageIndex: number) => void;
+	onPageSizeChange?: (pageSize: number) => void;
+}
+
+export interface DataTableProps<TData> {
+	columns: ColumnDef<TData, unknown>[];
+	data: TData[];
+	isLoading?: boolean;
+	getRowId?: (row: TData, index: number) => string;
+	search?: DataTableSearchConfig;
+	toolbarLeft?: ReactNode;
+	toolbarRight?: ReactNode;
+	enableRowSelection?: boolean;
+	bulkActions?: (
+		selectedRows: TData[],
+		clearSelection: () => void,
+	) => ReactNode;
+	pagination?: DataTablePaginationConfig;
+	emptyMessage?: string;
+	emptySlot?: ReactNode;
+	onRowClick?: (row: TData) => void;
+	className?: string;
+}
+
+export function DataTable<TData>({
+	columns,
+	data,
+	isLoading = false,
+	getRowId,
+	search,
+	toolbarLeft,
+	toolbarRight,
+	enableRowSelection = false,
+	bulkActions,
+	pagination,
+	emptyMessage = "No results found.",
+	emptySlot,
+	onRowClick,
+	className,
+}: DataTableProps<TData>) {
+	const [sorting, setSorting] = useState<SortingState>([]);
+	const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+	const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+	const [internalSearch, setInternalSearch] = useState("");
+	const [internalPagination, setInternalPagination] = useState<PaginationState>(
+		{
+			pageIndex: 0,
+			pageSize: pagination?.pageSize ?? 10,
+		},
+	);
+
+	const isManualPagination = Boolean(pagination?.onPageChange);
+	const isManualSearch = Boolean(search?.onChange);
+
+	const effectiveColumns = useMemo<ColumnDef<TData, unknown>[]>(() => {
+		if (!enableRowSelection) return columns;
+		const selectColumn: ColumnDef<TData, unknown> = {
+			id: "__select__",
+			header: ({ table }) => (
+				<Checkbox
+					checked={table.getIsAllPageRowsSelected()}
+					indeterminate={
+						table.getIsSomePageRowsSelected() &&
+						!table.getIsAllPageRowsSelected()
+					}
+					onCheckedChange={(checked) =>
+						table.toggleAllPageRowsSelected(Boolean(checked))
+					}
+					aria-label="Select all rows"
+				/>
+			),
+			cell: ({ row }) => (
+				<Checkbox
+					checked={row.getIsSelected()}
+					onClick={(e) => e.stopPropagation()}
+					onCheckedChange={(checked) => row.toggleSelected(Boolean(checked))}
+					aria-label="Select row"
+				/>
+			),
+			enableSorting: false,
+			enableHiding: false,
+		};
+		return [selectColumn, ...columns];
+	}, [columns, enableRowSelection]);
+
+	const activePagination: PaginationState = isManualPagination
+		? {
+				pageIndex: pagination?.pageIndex ?? 0,
+				pageSize: pagination?.pageSize ?? 10,
+			}
+		: internalPagination;
+
+	const skeletonColumnKeys = useMemo(
+		() => effectiveColumns.map((col, i) => col.id ?? `sk-col-${i}`),
+		[effectiveColumns],
+	);
+
+	const table = useReactTable({
+		data,
+		columns: effectiveColumns,
+		getRowId,
+		state: {
+			sorting,
+			columnFilters,
+			rowSelection,
+			...(pagination ? { pagination: activePagination } : {}),
+		},
+		onSortingChange: setSorting,
+		onColumnFiltersChange: setColumnFilters,
+		onRowSelectionChange: setRowSelection,
+		...(pagination && !isManualPagination
+			? { onPaginationChange: setInternalPagination }
+			: {}),
+		manualPagination: isManualPagination,
+		manualFiltering: isManualSearch,
+		pageCount: isManualPagination ? (pagination?.pageCount ?? 1) : undefined,
+		getCoreRowModel: getCoreRowModel(),
+		getSortedRowModel: getSortedRowModel(),
+		...(isManualSearch ? {} : { getFilteredRowModel: getFilteredRowModel() }),
+		...(pagination && !isManualPagination
+			? { getPaginationRowModel: getPaginationRowModel() }
+			: {}),
+	});
+
+	const searchValue = isManualSearch ? (search?.value ?? "") : internalSearch;
+
+	const handleSearchChange = (value: string) => {
+		if (isManualSearch) {
+			search?.onChange?.(value);
+			return;
+		}
+		setInternalSearch(value);
+		if (search?.columnId) {
+			table.getColumn(search.columnId)?.setFilterValue(value);
+		} else {
+			table.setGlobalFilter(value);
+		}
+		if (pagination && !isManualPagination) {
+			setInternalPagination((prev) => ({ ...prev, pageIndex: 0 }));
+		}
+	};
+
+	const selectedRows = table
+		.getFilteredSelectedRowModel()
+		.rows.map((r) => r.original);
+	const clearSelection = () => setRowSelection({});
+
+	const resolvedPageCount = isManualPagination
+		? (pagination?.pageCount ?? 1)
+		: table.getPageCount();
+
+	const handlePageChange = (nextPageIndex: number) => {
+		if (isManualPagination) {
+			pagination?.onPageChange?.(nextPageIndex);
+		} else {
+			table.setPageIndex(nextPageIndex);
+		}
+	};
+
+	const handlePageSizeChange = (nextPageSize: number) => {
+		if (pagination?.onPageSizeChange) {
+			pagination.onPageSizeChange(nextPageSize);
+		} else if (!isManualPagination) {
+			setInternalPagination({ pageIndex: 0, pageSize: nextPageSize });
+		}
+	};
+
+	const resolvedTotalRows = isManualPagination
+		? pagination?.totalRows
+		: table.getFilteredRowModel().rows.length;
+
+	return (
+		<div
+			className={cn(
+				"overflow-hidden rounded-[14px] border border-border bg-card",
+				className,
+			)}
+		>
+			<DataTableToolbar
+				showSearch={Boolean(search)}
+				searchValue={searchValue}
+				onSearchChange={handleSearchChange}
+				searchPlaceholder={search?.placeholder}
+				toolbarLeft={toolbarLeft}
+				toolbarRight={toolbarRight}
+				selectedCount={selectedRows.length}
+				bulkActions={
+					bulkActions ? bulkActions(selectedRows, clearSelection) : null
+				}
+				pageSize={pagination ? activePagination.pageSize : undefined}
+				pageSizeOptions={pagination?.pageSizeOptions}
+				totalRows={pagination ? resolvedTotalRows : undefined}
+				onPageSizeChange={pagination ? handlePageSizeChange : undefined}
+			/>
+
+			<Table>
+				<TableHeader>
+					{table.getHeaderGroups().map((headerGroup) => (
+						<TableRow
+							key={headerGroup.id}
+							className="border-y border-border bg-muted/50 hover:bg-muted/50"
+						>
+							{headerGroup.headers.map((header) => (
+								<TableHead
+									key={header.id}
+									className="h-11 px-4 text-xs font-medium text-muted-foreground"
+								>
+									{header.isPlaceholder
+										? null
+										: flexRender(
+												header.column.columnDef.header,
+												header.getContext(),
+											)}
+								</TableHead>
+							))}
+						</TableRow>
+					))}
+				</TableHeader>
+				<TableBody>
+					{isLoading ? (
+						["sk-1", "sk-2", "sk-3", "sk-4", "sk-5"].map((rowKey) => (
+							<TableRow key={rowKey}>
+								{skeletonColumnKeys.map((colKey) => (
+									<TableCell key={`${rowKey}-${colKey}`} className="px-4 py-3">
+										<Skeleton className="h-5 w-full max-w-[140px]" />
+									</TableCell>
+								))}
+							</TableRow>
+						))
+					) : table.getRowModel().rows.length === 0 ? (
+						<TableRow className="hover:bg-transparent">
+							<TableCell
+								colSpan={effectiveColumns.length}
+								className="px-4 py-12 text-center text-sm text-muted-foreground"
+							>
+								{emptySlot ?? emptyMessage}
+							</TableCell>
+						</TableRow>
+					) : (
+						table.getRowModel().rows.map((row) => (
+							<TableRow
+								key={row.id}
+								data-state={row.getIsSelected() ? "selected" : undefined}
+								onClick={
+									onRowClick ? () => onRowClick(row.original) : undefined
+								}
+								className={cn(
+									"border-b border-border/70 transition-colors last:border-b-0 hover:bg-muted/40 data-[state=selected]:bg-primary/5",
+									onRowClick && "cursor-pointer",
+								)}
+							>
+								{row.getVisibleCells().map((cell) => (
+									<TableCell key={cell.id} className="px-4 py-3 text-[13px]">
+										{flexRender(cell.column.columnDef.cell, cell.getContext())}
+									</TableCell>
+								))}
+							</TableRow>
+						))
+					)}
+				</TableBody>
+			</Table>
+
+			{pagination ? (
+				<DataTablePagination
+					pageIndex={activePagination.pageIndex}
+					pageCount={resolvedPageCount}
+					onPageChange={handlePageChange}
+					totalRows={pagination.totalRows}
+				/>
+			) : null}
+		</div>
+	);
+}

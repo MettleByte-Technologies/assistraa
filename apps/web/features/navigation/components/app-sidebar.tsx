@@ -6,6 +6,7 @@ import {
 	LogoutIcon,
 	SidebarLeftIcon,
 	SidebarRightIcon,
+	TickCircleIcon,
 } from "@assistra/icons";
 import {
 	getVisibleNavTree,
@@ -20,15 +21,12 @@ import {
 } from "@workspace/ui/components/avatar";
 import { Button } from "@workspace/ui/components/button";
 import {
-	Collapsible,
-	CollapsibleTrigger,
-} from "@workspace/ui/components/collapsible";
-import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
 } from "@workspace/ui/components/popover";
 import { Separator } from "@workspace/ui/components/separator";
+import { Skeleton } from "@workspace/ui/components/skeleton";
 import {
 	Tooltip,
 	TooltipContent,
@@ -43,6 +41,10 @@ import { useState } from "react";
 import type { CurrentUser } from "@/features/auth/api";
 import { useLogoutMutation } from "@/features/auth/hooks";
 import { NAV_META } from "@/features/navigation/nav-registry";
+import {
+	useSwitchWorkspaceMutation,
+	useWorkspacesQuery,
+} from "@/features/workspaces/hooks";
 
 interface AppSidebarProps {
 	user: CurrentUser;
@@ -66,6 +68,14 @@ function getDisplayName(user: CurrentUser): string {
 		.join(" ")
 		.trim();
 	return full || user.name || user.email;
+}
+
+function getWorkspaceInitials(name: string): string {
+	const words = name.trim().split(/\s+/).filter(Boolean);
+	if (words.length >= 2) {
+		return `${words[0]?.[0] ?? ""}${words[1]?.[0] ?? ""}`.toUpperCase();
+	}
+	return name.trim().slice(0, 2).toUpperCase() || "WS";
 }
 
 function isRouteActive(pathname: string, href?: string): boolean {
@@ -97,36 +107,108 @@ function NavItemLink({
 	const active = isRouteActive(pathname, meta?.href);
 	const [open, setOpen] = useState(childActive || active);
 
-	const linkContent = (
-		<Link
-			href={href}
-			onClick={onNavigate}
-			aria-current={active ? "page" : undefined}
-			className={cn(
-				"flex h-[45px] items-center rounded-[10px] p-3 text-[16px] font-medium transition-colors",
-				collapsed ? "justify-center" : "gap-3",
-				isNested && !collapsed && "pl-6 text-[15px]",
-				active
-					? "bg-[#EAF1F2] text-primary"
-					: "text-neutral-600 hover:bg-muted/60 hover:text-foreground",
-			)}
-		>
-			{Icon ? (
-				<Icon
-					className={cn(
-						"size-6 shrink-0",
-						active && "text-primary [&_path]:fill-[#FAC858]/40",
-					)}
-				/>
-			) : null}
-			{!collapsed ? <span className="truncate">{node.label}</span> : null}
-		</Link>
-	);
-
 	if (collapsed) {
+		if (hasChildren && node.children) {
+			return (
+				<Popover>
+					<PopoverTrigger
+						render={
+							<button
+								type="button"
+								aria-label={node.label}
+								className={cn(
+									"flex h-11 w-full items-center justify-center rounded-lg px-3 transition-colors",
+									active || childActive
+										? "bg-sidebar-accent text-sidebar-accent-foreground"
+										: "text-sidebar-foreground/75 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground",
+								)}
+							/>
+						}
+					>
+						{Icon ? (
+							<Icon
+								className={cn(
+									"size-6 shrink-0",
+									(active || childActive) &&
+										"text-sidebar-primary [&_path]:fill-secondary",
+								)}
+							/>
+						) : null}
+					</PopoverTrigger>
+					<PopoverContent
+						side="right"
+						align="start"
+						sideOffset={8}
+						className="w-52 gap-1 p-1.5"
+					>
+						<Link
+							href={href}
+							onClick={onNavigate}
+							aria-current={active ? "page" : undefined}
+							className={cn(
+								"flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors",
+								active
+									? "bg-sidebar-accent text-sidebar-accent-foreground"
+									: "text-popover-foreground/80 hover:bg-accent/50 hover:text-popover-foreground",
+							)}
+						>
+							{Icon ? <Icon className="size-4 shrink-0" /> : null}
+							<span className="truncate">{node.label}</span>
+						</Link>
+						<Separator className="my-1" />
+						{node.children.map((child) => {
+							const childMeta = NAV_META[child.key];
+							const ChildIcon = childMeta?.icon;
+							const isChildActive = isRouteActive(pathname, childMeta?.href);
+							return (
+								<Link
+									key={child.key}
+									href={childMeta?.href ?? "#"}
+									onClick={onNavigate}
+									aria-current={isChildActive ? "page" : undefined}
+									className={cn(
+										"flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors",
+										isChildActive
+											? "bg-sidebar-accent text-sidebar-accent-foreground"
+											: "text-popover-foreground/75 hover:bg-accent/50 hover:text-popover-foreground",
+									)}
+								>
+									{ChildIcon ? <ChildIcon className="size-4 shrink-0" /> : null}
+									<span className="truncate">{child.label}</span>
+								</Link>
+							);
+						})}
+					</PopoverContent>
+				</Popover>
+			);
+		}
+
 		return (
 			<Tooltip>
-				<TooltipTrigger render={linkContent} />
+				<TooltipTrigger
+					render={
+						<Link
+							href={href}
+							onClick={onNavigate}
+							aria-current={active ? "page" : undefined}
+							className={cn(
+								"flex h-11 items-center justify-center rounded-lg px-3 transition-colors",
+								active
+									? "bg-sidebar-accent text-sidebar-accent-foreground"
+									: "text-sidebar-foreground/75 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground",
+							)}
+						/>
+					}
+				>
+					{Icon ? (
+						<Icon
+							className={cn(
+								"size-6 shrink-0",
+								active && "text-sidebar-primary [&_path]:fill-secondary",
+							)}
+						/>
+					) : null}
+				</TooltipTrigger>
 				<TooltipContent side="right">{node.label}</TooltipContent>
 			</Tooltip>
 		);
@@ -134,27 +216,48 @@ function NavItemLink({
 
 	if (hasChildren && node.children) {
 		return (
-			<Collapsible open={open} onOpenChange={setOpen}>
-				<div className="flex items-center gap-1">
-					<div className="min-w-0 flex-1">{linkContent}</div>
-					<CollapsibleTrigger
-						render={
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon-sm"
-								aria-label={`Toggle ${node.label}`}
-								className="shrink-0 text-neutral-500"
+			<div>
+				<div
+					className={cn(
+						"flex h-11 items-center justify-between gap-2 rounded-lg px-3 transition-colors",
+						active
+							? "bg-sidebar-accent text-sidebar-accent-foreground"
+							: childActive
+								? "text-sidebar-foreground hover:bg-sidebar-accent/50"
+								: "text-sidebar-foreground/75 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground",
+					)}
+				>
+					<Link
+						href={href}
+						onClick={onNavigate}
+						aria-current={active ? "page" : undefined}
+						className="flex min-w-0 flex-1 items-center gap-3 py-2 text-base font-medium"
+					>
+						{Icon ? (
+							<Icon
+								className={cn(
+									"size-6 shrink-0",
+									active && "text-sidebar-primary [&_path]:fill-secondary",
+								)}
 							/>
-						}
+						) : null}
+						<span className="truncate">{node.label}</span>
+					</Link>
+					<button
+						type="button"
+						aria-expanded={open}
+						aria-label={`Toggle ${node.label}`}
+						onClick={() => setOpen((prev) => !prev)}
+						className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
 					>
 						{open ? (
 							<ArrowUp1Icon className="size-4" />
 						) : (
 							<ArrowDownIcon className="size-4" />
 						)}
-					</CollapsibleTrigger>
+					</button>
 				</div>
+
 				<AnimatePresence initial={false}>
 					{open ? (
 						<motion.div
@@ -164,7 +267,7 @@ function NavItemLink({
 							transition={{ duration: 0.2, ease: "easeInOut" }}
 							className="overflow-hidden"
 						>
-							<div className="mt-2 flex flex-col gap-2 pl-4">
+							<div className="mt-1.5 ml-5 flex flex-col gap-1 border-l border-sidebar-border pl-3">
 								{node.children.map((child) => (
 									<NavItemLink
 										key={child.key}
@@ -178,11 +281,34 @@ function NavItemLink({
 						</motion.div>
 					) : null}
 				</AnimatePresence>
-			</Collapsible>
+			</div>
 		);
 	}
 
-	return linkContent;
+	return (
+		<Link
+			href={href}
+			onClick={onNavigate}
+			aria-current={active ? "page" : undefined}
+			className={cn(
+				"flex items-center gap-3 rounded-lg px-3 font-medium transition-colors",
+				isNested ? "h-10 text-[0.9375rem]" : "h-11 text-base",
+				active
+					? "bg-sidebar-accent text-sidebar-accent-foreground"
+					: "text-sidebar-foreground/75 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground",
+			)}
+		>
+			{Icon ? (
+				<Icon
+					className={cn(
+						isNested ? "size-5 shrink-0" : "size-6 shrink-0",
+						active && "text-sidebar-primary [&_path]:fill-secondary",
+					)}
+				/>
+			) : null}
+			<span className="truncate">{node.label}</span>
+		</Link>
+	);
 }
 
 function NavGroup({
@@ -199,7 +325,7 @@ function NavGroup({
 
 	if (collapsed) {
 		return (
-			<div className="flex flex-col gap-5">
+			<div className="flex flex-col gap-1.5">
 				{children.map((item) => (
 					<NavItemLink
 						key={item.key}
@@ -220,13 +346,13 @@ function NavGroup({
 				onClick={() => setOpen((prev) => !prev)}
 				className="flex w-full items-center justify-between text-left outline-none"
 			>
-				<span className="text-[13px] font-semibold uppercase tracking-wide text-neutral-500">
+				<span className="text-[0.8125rem] font-semibold uppercase tracking-wide text-muted-foreground">
 					{group.label}
 				</span>
 				{open ? (
-					<ArrowUp1Icon className="size-4 shrink-0 text-neutral-500" />
+					<ArrowUp1Icon className="size-4 shrink-0 text-muted-foreground" />
 				) : (
-					<ArrowDownIcon className="size-4 shrink-0 text-neutral-500" />
+					<ArrowDownIcon className="size-4 shrink-0 text-muted-foreground" />
 				)}
 			</button>
 			<AnimatePresence initial={false}>
@@ -238,7 +364,7 @@ function NavGroup({
 						transition={{ duration: 0.2, ease: "easeInOut" }}
 						className="overflow-hidden"
 					>
-						<div className="mt-[18px] flex flex-col gap-5">
+						<div className="mt-3 flex flex-col gap-1.5">
 							{children.map((item) => (
 								<NavItemLink
 									key={item.key}
@@ -264,18 +390,39 @@ export function AppSidebar({
 }: AppSidebarProps) {
 	const router = useRouter();
 	const logoutMutation = useLogoutMutation();
+	const [popoverOpen, setPopoverOpen] = useState(false);
+	const { data: workspacesData, isLoading: isWorkspacesLoading } =
+		useWorkspacesQuery();
+	const workspaces = workspacesData?.workspaces;
+	const switchWorkspaceMutation = useSwitchWorkspaceMutation();
 	const accountType = user.profile?.accountType;
 
 	const sidebarNodes = getVisibleNavTree([], accountType, SIDEBAR_NAVIGATION);
 	const popoverGroup = getVisibleNavTree([], accountType, [
 		POPOVER_NAVIGATION,
 	])[0];
-	const popoverItems = popoverGroup?.children ?? [];
+	const popoverItems = (popoverGroup?.children ?? []).filter(
+		(item) => item.key !== "popover.users" || user.role !== "USER",
+	);
 
 	const displayName = getDisplayName(user);
 	const initials = getInitials(user);
+	const activeWorkspaceId = user.activeWorkspaceId ?? workspaces?.[0]?.id;
+
+	const handleSwitchWorkspace = async (workspaceId: string) => {
+		if (
+			workspaceId === activeWorkspaceId ||
+			switchWorkspaceMutation.isPending
+		) {
+			setPopoverOpen(false);
+			return;
+		}
+		await switchWorkspaceMutation.mutateAsync(workspaceId);
+		setPopoverOpen(false);
+	};
 
 	const handleLogout = async () => {
+		setPopoverOpen(false);
 		await logoutMutation.mutateAsync();
 		router.replace("/login");
 	};
@@ -284,14 +431,14 @@ export function AppSidebar({
 		<aside
 			className={cn(
 				"flex h-full shrink-0 flex-col border-r border-sidebar-border bg-sidebar p-5 transition-[width] duration-200",
-				collapsed ? "w-[85px]" : "w-[268px]",
+				collapsed ? "w-[5.25rem]" : "w-[16.75rem]",
 				className,
 			)}
 		>
 			{/* Header Section */}
 			<div
 				className={cn(
-					"flex items-center",
+					"flex shrink-0 items-center",
 					collapsed ? "justify-center" : "justify-between",
 				)}
 			>
@@ -303,6 +450,15 @@ export function AppSidebar({
 							width={125}
 							height={25}
 							priority
+							className="dark:hidden"
+						/>
+						<Image
+							src="/white_logo_name.svg"
+							alt="Assistra"
+							width={125}
+							height={25}
+							priority
+							className="hidden dark:block"
 						/>
 					</Link>
 				) : null}
@@ -314,7 +470,7 @@ export function AppSidebar({
 						size="icon-sm"
 						onClick={onToggleCollapse}
 						aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-						className="text-neutral-600 hover:text-foreground"
+						className="text-sidebar-foreground/75 hover:text-sidebar-foreground"
 					>
 						{collapsed ? (
 							<SidebarRightIcon className="size-6" />
@@ -328,7 +484,7 @@ export function AppSidebar({
 			{/* Navigation Section */}
 			<nav
 				aria-label="Sidebar navigation"
-				className="mt-5 flex flex-1 flex-col gap-6 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+				className="mt-5 flex flex-1 flex-col gap-5 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
 			>
 				{sidebarNodes.map((node) =>
 					node.children && node.children.length > 0 ? (
@@ -350,14 +506,14 @@ export function AppSidebar({
 			</nav>
 
 			{/* Bottom User Profile Popover */}
-			<div className="mt-3 pt-2">
-				<Popover>
+			<div className="mt-3 shrink-0 pt-2">
+				<Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
 					<PopoverTrigger
 						render={
 							<button
 								type="button"
 								className={cn(
-									"flex w-full items-center rounded-[10px] p-2 text-left transition-colors hover:bg-muted/60",
+									"flex w-full items-center rounded-lg p-2 text-left transition-colors hover:bg-sidebar-accent/50",
 									collapsed ? "justify-center" : "gap-3",
 								)}
 							/>
@@ -367,11 +523,13 @@ export function AppSidebar({
 							{user.image ? (
 								<AvatarImage src={user.image} alt={displayName} />
 							) : null}
-							<AvatarFallback>{initials}</AvatarFallback>
+							<AvatarFallback className="bg-primary/10 font-medium text-primary">
+								{initials}
+							</AvatarFallback>
 						</Avatar>
 						{!collapsed ? (
 							<div className="min-w-0 flex-1">
-								<p className="truncate text-sm font-medium text-foreground">
+								<p className="truncate text-sm font-medium text-sidebar-foreground">
 									{displayName}
 								</p>
 								<p className="truncate text-xs text-muted-foreground">
@@ -384,15 +542,70 @@ export function AppSidebar({
 						side={collapsed ? "right" : "top"}
 						align="start"
 						sideOffset={8}
-						className="w-60 gap-2 p-2"
+						className="w-72 gap-2 p-2"
 					>
-						<div className="px-2 py-1.5">
-							<p className="truncate text-sm font-medium text-foreground">
-								{displayName}
-							</p>
-							<p className="truncate text-xs text-muted-foreground">
-								{user.email}
-							</p>
+						{/* Workspace Switcher List */}
+						<div className="flex max-h-56 flex-col gap-1 overflow-y-auto">
+							{isWorkspacesLoading ? (
+								<div className="flex flex-col gap-1.5 p-1">
+									<div className="flex items-center gap-3 px-1 py-1">
+										<Skeleton className="size-9 shrink-0 rounded-lg" />
+										<div className="flex flex-1 flex-col gap-1.5">
+											<Skeleton className="h-3.5 w-28" />
+											<Skeleton className="h-3 w-16" />
+										</div>
+									</div>
+									<div className="flex items-center gap-3 px-1 py-1">
+										<Skeleton className="size-9 shrink-0 rounded-lg" />
+										<div className="flex flex-1 flex-col gap-1.5">
+											<Skeleton className="h-3.5 w-24" />
+											<Skeleton className="h-3 w-14" />
+										</div>
+									</div>
+								</div>
+							) : (
+								(workspaces ?? []).map((ws) => {
+									const isActive = ws.id === activeWorkspaceId;
+									return (
+										<button
+											key={ws.id}
+											type="button"
+											onClick={() => void handleSwitchWorkspace(ws.id)}
+											disabled={switchWorkspaceMutation.isPending}
+											className={cn(
+												"flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left transition-colors",
+												isActive
+													? "bg-accent/60 text-accent-foreground"
+													: "text-popover-foreground hover:bg-accent/50",
+											)}
+										>
+											<Avatar
+												className={cn(
+													"size-9 shrink-0 rounded-lg",
+													isActive &&
+														"ring-2 ring-primary ring-offset-1 ring-offset-popover",
+												)}
+											>
+												<AvatarFallback className="rounded-lg bg-muted text-xs font-semibold text-foreground">
+													{getWorkspaceInitials(ws.name)}
+												</AvatarFallback>
+											</Avatar>
+											<div className="min-w-0 flex-1">
+												<p className="truncate text-sm font-medium">
+													{ws.name}
+												</p>
+												<p className="truncate text-xs text-muted-foreground">
+													{ws.memberCount}{" "}
+													{ws.memberCount === 1 ? "member" : "members"}
+												</p>
+											</div>
+											{isActive ? (
+												<TickCircleIcon className="size-5 shrink-0 text-primary" />
+											) : null}
+										</button>
+									);
+								})
+							)}
 						</div>
 						<Separator />
 						<div className="flex flex-col gap-1">
@@ -403,8 +616,11 @@ export function AppSidebar({
 									<Link
 										key={item.key}
 										href={meta?.href ?? "#"}
-										onClick={onNavigate}
-										className="flex items-center gap-3 rounded-lg px-2 py-2 text-sm font-medium text-neutral-700 transition-colors hover:bg-muted/70 hover:text-foreground"
+										onClick={() => {
+											setPopoverOpen(false);
+											onNavigate?.();
+										}}
+										className="flex items-center gap-3 rounded-lg px-2 py-2 text-sm font-medium text-popover-foreground/80 transition-colors hover:bg-accent/50 hover:text-popover-foreground"
 									>
 										{Icon ? <Icon className="size-5 shrink-0" /> : null}
 										<span className="truncate">{item.label}</span>

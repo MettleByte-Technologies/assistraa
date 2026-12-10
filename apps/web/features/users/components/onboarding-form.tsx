@@ -9,6 +9,8 @@ import {
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
 	INDUSTRIES,
+	type InvitedOnboardingInput,
+	invitedOnboardingSchema,
 	JOB_ROLES,
 	type OnboardingInput,
 	onboardingSchema,
@@ -37,6 +39,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { FieldErrorMessage } from "@/features/auth/components/auth-motion";
+import { useCurrentUser } from "@/features/auth/hooks";
 import { ApiError } from "@/lib/axios";
 import { useOnboardingMutation } from "../hooks";
 
@@ -72,12 +75,18 @@ export function OnboardingForm({
 	...props
 }: React.ComponentProps<"div">) {
 	const router = useRouter();
+	const { data: currentUser } = useCurrentUser();
+	const isInviteMode = Boolean(currentUser?.hasPendingInvite);
 	const [step, setStep] = useState<1 | 2>(1);
 	const onboardingMutation = useOnboardingMutation();
 
+	const activeSchema = isInviteMode
+		? invitedOnboardingSchema
+		: onboardingSchema;
+
 	const form = useForm<OnboardingFormValues>({
 		resolver: zodResolver(
-			onboardingSchema as unknown as Parameters<typeof zodResolver>[0],
+			activeSchema as unknown as Parameters<typeof zodResolver>[0],
 		) as never,
 		mode: "onBlur",
 		reValidateMode: "onChange",
@@ -92,6 +101,7 @@ export function OnboardingForm({
 		},
 	});
 
+	const effectiveStep = isInviteMode ? 2 : step;
 	const accountType = form.watch("accountType");
 
 	const handleContinueToStep2 = () => {
@@ -103,8 +113,14 @@ export function OnboardingForm({
 
 	const onSubmit = async (values: OnboardingFormValues) => {
 		onboardingMutation.reset();
-		const payload: OnboardingInput =
-			values.accountType === "ORGANIZATION"
+		const payload: OnboardingInput | InvitedOnboardingInput = isInviteMode
+			? {
+					firstName: values.firstName,
+					lastName: values.lastName,
+					jobRole: values.jobRole as OnboardingInput["jobRole"],
+					industry: values.industry as OnboardingInput["industry"],
+				}
+			: values.accountType === "ORGANIZATION"
 				? {
 						accountType: "ORGANIZATION",
 						firstName: values.firstName,
@@ -150,27 +166,29 @@ export function OnboardingForm({
 					/>
 				</Link>
 
-				<div className="flex w-full flex-col gap-1.5">
-					<div className="flex items-center justify-between text-muted-foreground">
-						<span className="type-caption">Step {step} of 2</span>
-						<span className="type-caption">
-							{step === 1 ? "Account type" : "Your details"}
-						</span>
+				{!isInviteMode ? (
+					<div className="flex w-full flex-col gap-1.5">
+						<div className="flex items-center justify-between text-muted-foreground">
+							<span className="type-caption">Step {effectiveStep} of 2</span>
+							<span className="type-caption">
+								{effectiveStep === 1 ? "Account type" : "Your details"}
+							</span>
+						</div>
+						<div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+							<motion.div
+								className="h-full rounded-full bg-primary"
+								initial={false}
+								animate={{ width: effectiveStep === 1 ? "50%" : "100%" }}
+								transition={{ duration: 0.25, ease: "easeOut" }}
+							/>
+						</div>
 					</div>
-					<div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-						<motion.div
-							className="h-full rounded-full bg-primary"
-							initial={false}
-							animate={{ width: step === 1 ? "50%" : "100%" }}
-							transition={{ duration: 0.25, ease: "easeOut" }}
-						/>
-					</div>
-				</div>
+				) : null}
 			</div>
 
 			<form onSubmit={form.handleSubmit(onSubmit)} noValidate>
 				<AnimatePresence mode="wait" initial={false}>
-					{step === 1 ? (
+					{effectiveStep === 1 ? (
 						<motion.div
 							key="step-1"
 							initial={{ opacity: 0, x: -12 }}
@@ -261,9 +279,11 @@ export function OnboardingForm({
 								<div className="mb-1 flex flex-col items-start gap-1.5 text-left">
 									<h1 className="type-h1">Tell us about yourself</h1>
 									<FieldDescription className="type-body-sm">
-										{accountType === "ORGANIZATION"
-											? "We'll set up your profile, organization, and workspace."
-											: "We'll personalize your workspace based on your role."}
+										{isInviteMode
+											? "Complete your profile to accept your workspace invitation."
+											: accountType === "ORGANIZATION"
+												? "We'll set up your profile, organization, and workspace."
+												: "We'll personalize your workspace based on your role."}
 									</FieldDescription>
 								</div>
 
@@ -392,7 +412,7 @@ export function OnboardingForm({
 									/>
 								</Field>
 
-								{accountType === "ORGANIZATION" ? (
+								{!isInviteMode && accountType === "ORGANIZATION" ? (
 									<div className="grid grid-cols-1 gap-4 pt-1 sm:grid-cols-2">
 										<Field className="gap-1.5">
 											<FieldLabel
@@ -444,21 +464,25 @@ export function OnboardingForm({
 									</div>
 								) : null}
 
-								<FieldErrorMessage
-									message={apiError}
-									className="text-center"
-								/>
+								<FieldErrorMessage message={apiError} className="text-center" />
 
-								<div className="flex items-center justify-between gap-3 pt-1">
-									<Button
-										type="button"
-										variant="outline"
-										onClick={() => setStep(1)}
-										disabled={onboardingMutation.isPending}
-									>
-										<ArrowLeftIcon data-icon="inline-start" />
-										Back
-									</Button>
+								<div
+									className={cn(
+										"flex items-center gap-3 pt-1",
+										isInviteMode ? "justify-end" : "justify-between",
+									)}
+								>
+									{!isInviteMode ? (
+										<Button
+											type="button"
+											variant="outline"
+											onClick={() => setStep(1)}
+											disabled={onboardingMutation.isPending}
+										>
+											<ArrowLeftIcon data-icon="inline-start" />
+											Back
+										</Button>
+									) : null}
 									<Button type="submit" disabled={onboardingMutation.isPending}>
 										{onboardingMutation.isPending
 											? "Setting up..."

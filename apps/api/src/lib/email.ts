@@ -24,6 +24,13 @@ export interface MailerConfig {
 	demoBookingUrl: string;
 }
 
+export interface WorkspaceInvitationEmailPayload {
+	inviterName: string;
+	workspaceName: string;
+	role: string;
+	actionUrl: string;
+}
+
 export interface Mailer {
 	sendOtpEmail(
 		email: string,
@@ -33,6 +40,10 @@ export interface Mailer {
 	sendWelcomeEmail(email: string, userName: string): Promise<void>;
 	sendPasswordResetEmail(email: string, resetUrl: string): Promise<void>;
 	sendPasswordChangedEmail(email: string, userName: string): Promise<void>;
+	sendWorkspaceInvitationEmail(
+		email: string,
+		payload: WorkspaceInvitationEmailPayload,
+	): Promise<void>;
 }
 
 function escapeHtml(value: string): string {
@@ -246,6 +257,47 @@ If you made this change, no further action is needed. If you didn&rsquo;t, pleas
 				);
 			}
 		},
+
+		async sendWorkspaceInvitationEmail(
+			email: string,
+			payload: WorkspaceInvitationEmailPayload,
+		): Promise<void> {
+			try {
+				const safeInviter = escapeHtml(payload.inviterName);
+				const safeWorkspace = escapeHtml(payload.workspaceName);
+				const safeRole = escapeHtml(payload.role);
+				const safeUrl = escapeHtml(payload.actionUrl);
+				const subject = `You're invited to ${payload.workspaceName} on Assistra`;
+				const html = renderTemplate(baseTemplate, config, {
+					emailTitle: subject,
+					preheaderText: `${payload.inviterName} invited you to join ${payload.workspaceName} as ${payload.role}.`,
+					headline: "Workspace invitation",
+					firstName: "there",
+					bodyHtml: `<strong>${safeInviter}</strong> invited you to join the <strong>${safeWorkspace}</strong> workspace as <strong>${safeRole}</strong>.<br><br>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px 0;">
+  <tr>
+    <td style="background:#2C7381;border-radius:8px;padding:12px 24px;">
+      <a href="${safeUrl}" style="color:#FFFFFF;text-decoration:none;font-weight:600;font-size:15px;">View invitation</a>
+    </td>
+  </tr>
+</table>
+If you do not have an Assistra account yet, sign up with this email address to see and accept the invitation.`,
+				});
+
+				await transport.sendMail({
+					from: config.from,
+					to: email,
+					subject,
+					text: `${payload.inviterName} invited you to join ${payload.workspaceName} as ${payload.role}. View invitation: ${payload.actionUrl}`,
+					html,
+				});
+			} catch (error) {
+				logger.error(
+					{ err: error, email },
+					"Failed to send workspace invitation email",
+				);
+			}
+		},
 	};
 }
 
@@ -264,3 +316,5 @@ export const sendOtpEmail = defaultMailer.sendOtpEmail;
 export const sendWelcomeEmail = defaultMailer.sendWelcomeEmail;
 export const sendPasswordResetEmail = defaultMailer.sendPasswordResetEmail;
 export const sendPasswordChangedEmail = defaultMailer.sendPasswordChangedEmail;
+export const sendWorkspaceInvitationEmail =
+	defaultMailer.sendWorkspaceInvitationEmail;

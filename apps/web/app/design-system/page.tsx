@@ -10,6 +10,7 @@ import {
 } from "@tabler/icons-react";
 import { Button } from "@workspace/ui/components/button";
 import Link from "next/link";
+import { DataTableShowcase } from "@/components/design-system/data-table-showcase";
 import {
 	previewState,
 	StateMatrix,
@@ -424,6 +425,18 @@ export default function DesignSystemPage() {
 							</div>
 						))}
 					</div>
+				</section>
+
+				{/* Reusable Data Table */}
+				<section className="flex flex-col gap-5">
+					<div className="flex flex-col gap-1">
+						<h2 className="text-lg font-semibold">Data Table</h2>
+						<p className="text-sm text-muted-foreground">
+							Reusable @tanstack/react-table system with tinted header, row
+							selection, bulk actions, sorting, search, and pagination.
+						</p>
+					</div>
+					<DataTableShowcase />
 				</section>
 			</main>
 		</div>
