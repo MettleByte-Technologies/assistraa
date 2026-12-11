@@ -1,5 +1,7 @@
 import type { Role } from "@workspace/shared";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import type { PrismaClient } from "../generated/prisma/client";
+import { getAccessibleWorkspace } from "./actor";
 import { AppError } from "./app-error";
 import {
 	type Action,
@@ -479,6 +481,127 @@ describe("RBAC permission matrix (can / assertCan)", () => {
 			},
 			expected: true,
 		},
+		// catalog:read & catalog:write
+		{
+			label: "ORG SUPER_ADMIN can read catalog",
+			actor: { role: "SUPER_ADMIN", accountType: "ORGANIZATION" },
+			action: "catalog:read",
+			expected: true,
+		},
+		{
+			label: "ORG SUPER_ADMIN can write catalog",
+			actor: { role: "SUPER_ADMIN", accountType: "ORGANIZATION" },
+			action: "catalog:write",
+			expected: true,
+		},
+		{
+			label: "ORG ADMIN can read catalog",
+			actor: { role: "ADMIN", accountType: "ORGANIZATION" },
+			action: "catalog:read",
+			expected: true,
+		},
+		{
+			label: "ORG ADMIN can write catalog",
+			actor: { role: "ADMIN", accountType: "ORGANIZATION" },
+			action: "catalog:write",
+			expected: true,
+		},
+		{
+			label: "ORG USER can read catalog",
+			actor: { role: "USER", accountType: "ORGANIZATION" },
+			action: "catalog:read",
+			expected: true,
+		},
+		{
+			label: "ORG USER can write catalog",
+			actor: { role: "USER", accountType: "ORGANIZATION" },
+			action: "catalog:write",
+			expected: true,
+		},
+		{
+			label: "INDIVIDUAL owner can read catalog",
+			actor: {
+				userId: "ind-1",
+				role: "SUPER_ADMIN",
+				accountType: "INDIVIDUAL",
+				orgId: null,
+			},
+			action: "catalog:read",
+			expected: true,
+		},
+		{
+			label: "INDIVIDUAL owner can write catalog",
+			actor: {
+				userId: "ind-1",
+				role: "SUPER_ADMIN",
+				accountType: "INDIVIDUAL",
+				orgId: null,
+			},
+			action: "catalog:write",
+			expected: true,
+		},
+		{
+			label: "Workspace guest USER can read catalog",
+			actor: {
+				userId: "guest-1",
+				role: "SUPER_ADMIN",
+				accountType: "INDIVIDUAL",
+				orgId: null,
+			},
+			action: "catalog:read",
+			target: {
+				workspaceOrgId: null,
+				workspaceOwnerId: "ind-1",
+				resolvedRole: "USER",
+			},
+			expected: true,
+		},
+		{
+			label: "Workspace guest USER can write catalog",
+			actor: {
+				userId: "guest-1",
+				role: "SUPER_ADMIN",
+				accountType: "INDIVIDUAL",
+				orgId: null,
+			},
+			action: "catalog:write",
+			target: {
+				workspaceOrgId: null,
+				workspaceOwnerId: "ind-1",
+				resolvedRole: "USER",
+			},
+			expected: true,
+		},
+		{
+			label: "Workspace guest ADMIN can write catalog",
+			actor: {
+				userId: "guest-1",
+				role: "SUPER_ADMIN",
+				accountType: "INDIVIDUAL",
+				orgId: null,
+			},
+			action: "catalog:write",
+			target: {
+				workspaceOrgId: null,
+				workspaceOwnerId: "ind-1",
+				resolvedRole: "ADMIN",
+			},
+			expected: true,
+		},
+		{
+			label: "Unresolved workspace role cannot read catalog",
+			actor: { role: "USER", accountType: "ORGANIZATION" },
+			action: "catalog:read",
+			target: { resolvedRole: null },
+			expected: false,
+		},
+		{
+			label: "Unresolved workspace role cannot write catalog",
+			actor: { role: "USER", accountType: "ORGANIZATION" },
+			action: "catalog:write",
+			target: { resolvedRole: null },
+			expected: false,
+		},
 	];
 
 	it.each(cases)("$label", ({ actor, action, target, expected }) => {
@@ -617,5 +740,36 @@ describe("visibility filters", () => {
 		).toEqual({
 			userId: "u-1",
 		});
+	});
+});
+
+describe("getAccessibleWorkspace", () => {
+	it("returns workspace when visibleWorkspacesWhere matches", async () => {
+		const actor = makeActor({ userId: "u-1", role: "USER", orgId: "org-1" });
+		const workspace = { id: "ws-1", name: "Main", deletedAt: null };
+		const findFirst = vi.fn().mockResolvedValue(workspace);
+		const db = { workspace: { findFirst } } as unknown as PrismaClient;
+
+		const result = await getAccessibleWorkspace(db, actor, "ws-1");
+
+		expect(result).toBe(workspace);
+		expect(findFirst).toHaveBeenCalledWith({
+			where: {
+				AND: [{ id: "ws-1" }, visibleWorkspacesWhere(actor)],
+			},
+		});
+	});
+
+	it("throws AppError(404) when workspace is hidden or deleted", async () => {
+		const actor = makeActor({ userId: "u-1", role: "USER", orgId: "org-1" });
+		const findFirst = vi.fn().mockResolvedValue(null);
+		const db = { workspace: { findFirst } } as unknown as PrismaClient;
+
+		await expect(
+			getAccessibleWorkspace(db, actor, "ws-hidden"),
+		).rejects.toThrow(AppError);
+		await expect(
+			getAccessibleWorkspace(db, actor, "ws-hidden"),
+		).rejects.toMatchObject({ status: 404 });
 	});
 });

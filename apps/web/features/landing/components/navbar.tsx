@@ -4,6 +4,7 @@ import { Button } from "@workspace/ui/components/button";
 import { motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
+import { useUser } from "@/providers/user-provider";
 import { ScrollLink } from "../motion";
 
 const NAV_LINKS = [
@@ -16,6 +17,9 @@ const NAV_LINKS = [
 ];
 
 export function LandingNavbar() {
+	const { user } = useUser();
+	const dashboardHref = user?.onboardingCompleted ? "/goals" : "/onboarding";
+
 	return (
 		<motion.header
 			initial={{ opacity: 0, y: -10 }}
@@ -55,21 +59,35 @@ export function LandingNavbar() {
 				</nav>
 
 				<div className="ml-auto flex items-center gap-3 md:ml-0 md:gap-[18px]">
-					<Link
-						href="/login"
-						className="text-sm font-semibold text-[#f7fbfb] transition-opacity hover:opacity-85 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-[#f2cc68]"
-					>
-						Sign in
-					</Link>
-					<motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.97 }}>
-						<Button
-							render={<Link href="/signup" />}
-							nativeButton={false}
-							className="min-h-[44px] rounded-[9px] border-0 bg-[#f2cc68] px-5 py-2.5 text-sm font-semibold text-[#183c42] shadow-none hover:bg-[#f7d985] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-[#f2cc68] focus-visible:ring-0"
-						>
-							Start Free
-						</Button>
-					</motion.div>
+					{user ? (
+						<motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.97 }}>
+							<Button
+								render={<Link href={dashboardHref} />}
+								nativeButton={false}
+								className="min-h-[44px] rounded-[9px] border-0 bg-[#f2cc68] px-5 py-2.5 text-sm font-semibold text-[#183c42] shadow-none hover:bg-[#f7d985] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-[#f2cc68] focus-visible:ring-0"
+							>
+								Go to Dashboard
+							</Button>
+						</motion.div>
+					) : (
+						<>
+							<Link
+								href="/login"
+								className="text-sm font-semibold text-[#f7fbfb] transition-opacity hover:opacity-85 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-[#f2cc68]"
+							>
+								Sign in
+							</Link>
+							<motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.97 }}>
+								<Button
+									render={<Link href="/signup" />}
+									nativeButton={false}
+									className="min-h-[44px] rounded-[9px] border-0 bg-[#f2cc68] px-5 py-2.5 text-sm font-semibold text-[#183c42] shadow-none hover:bg-[#f7d985] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-[#f2cc68] focus-visible:ring-0"
+								>
+									Start Free
+								</Button>
+							</motion.div>
+						</>
+					)}
 				</div>
 			</div>
 		</motion.header>

@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import { DM_Sans, Geist_Mono, Poppins } from "next/font/google";
 
 import "@workspace/ui/globals.css";
+import { Toaster } from "@workspace/ui/components/toast";
 import { cn } from "@workspace/ui/lib/utils";
 import { ThemeProvider } from "@/components/theme-provider";
 import { QueryProvider } from "@/providers/query-provider";
+import { UserProvider } from "@/providers/user-provider";
 
 const poppins = Poppins({
 	subsets: ["latin"],
@@ -50,7 +52,11 @@ export default function RootLayout({
 		>
 			<body>
 				<ThemeProvider>
-					<QueryProvider>{children}</QueryProvider>
+					<QueryProvider>
+						<Toaster>
+							<UserProvider>{children}</UserProvider>
+						</Toaster>
+					</QueryProvider>
 				</ThemeProvider>
 			</body>
 		</html>

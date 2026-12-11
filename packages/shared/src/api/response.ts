@@ -7,6 +7,7 @@ export interface ApiErrorBody {
 	code: string;
 	message: string;
 	issues?: ApiErrorIssue[];
+	details?: Record<string, unknown>;
 }
 
 export interface ApiSuccessResponse<T> {

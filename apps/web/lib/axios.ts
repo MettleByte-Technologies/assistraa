@@ -14,6 +14,7 @@ export class ApiError extends Error {
 		message: string,
 		public readonly code?: string,
 		public readonly issues?: ApiErrorIssue[],
+		public readonly details?: Record<string, unknown>,
 	) {
 		super(message);
 		this.name = "ApiError";
@@ -70,6 +71,7 @@ export function toApiError(error: unknown): ApiError {
 				payload.error.message,
 				payload.error.code,
 				payload.error.issues,
+				payload.error.details,
 			);
 		}
 

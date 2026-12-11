@@ -1,6 +1,7 @@
 "use client";
 
 import { SidebarRightIcon } from "@assistra/icons";
+import { useIsMutating } from "@tanstack/react-query";
 import { Button } from "@workspace/ui/components/button";
 import {
 	Sheet,
@@ -9,11 +10,13 @@ import {
 	SheetTrigger,
 } from "@workspace/ui/components/sheet";
 import { TooltipProvider } from "@workspace/ui/components/tooltip";
+import { motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useCurrentUser } from "@/features/auth/hooks";
+import { SWITCH_WORKSPACE_MUTATION_KEY } from "@/features/workspaces/hooks";
 import { AppSidebar } from "./app-sidebar";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -21,6 +24,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 	const { data: user, isLoading, isError } = useCurrentUser();
 	const [collapsed, setCollapsed] = useState(false);
 	const [mobileOpen, setMobileOpen] = useState(false);
+	const isSwitchingWorkspace =
+		useIsMutating({ mutationKey: SWITCH_WORKSPACE_MUTATION_KEY }) > 0;
 
 	useEffect(() => {
 		if (isLoading) return;
@@ -54,7 +59,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 				</div>
 
 				{/* Main Column */}
-				<div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+				<div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
+					{isSwitchingWorkspace ? (
+						<div
+							role="progressbar"
+							aria-label="Switching workspace"
+							className="pointer-events-none absolute inset-x-0 top-0 z-50 h-0.5 overflow-hidden bg-primary/15"
+						>
+							<motion.div
+								className="h-full w-1/3 rounded-full bg-primary"
+								initial={{ x: "-100%" }}
+								animate={{ x: "400%" }}
+								transition={{
+									repeat: Number.POSITIVE_INFINITY,
+									duration: 1,
+									ease: "easeInOut",
+								}}
+							/>
+						</div>
+					) : null}
 					{/* Mobile Header */}
 					<header className="flex items-center justify-between border-b border-border bg-background px-5 py-3 md:hidden">
 						<Link href="/goals" className="flex items-center">

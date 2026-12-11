@@ -210,6 +210,20 @@ export function createAuth(deps: CreateAuthDeps) {
 				},
 			},
 		},
+		session: {
+			additionalFields: {
+				activeOrganizationId: {
+					type: "string",
+					required: false,
+					input: false,
+				},
+				activeWorkspaceId: {
+					type: "string",
+					required: false,
+					input: false,
+				},
+			},
+		},
 		emailAndPassword: {
 			enabled: true,
 			minPasswordLength: 8,

@@ -55,3 +55,27 @@ Open: None.
 Files: `apps/api/src/lib/actor.ts`, `apps/api/src/lib/policy.ts`, `apps/api/src/lib/auth.ts`, `apps/api/src/lib/logger.ts`, `apps/api/src/modules/invitations/*`, `apps/api/src/modules/users/*`, `apps/api/src/modules/workspaces/*`, `packages/shared/src/*`
 Notes: Flagged for human review: token handling, signup email override, onboarding transaction, role caps.
 Open: None.
+
+## Ecommerce foundations [done]
+- [x] Added `packages/shared` ecommerce enums/constants (`SALES_CHANNELS`, `CHANNEL_FEE_PERCENTS`, `FULFILLMENT_TYPES`, `STOCK_STATUS_RANGES`), channel/fulfillment Zod refinement, `getStockStatuses`, `parseMoneyToCents`, `formatCents`, `calculateVariantCosts`, and `calculateInventoryValue` with Vitest unit tests
+- [x] Added `getAccessibleWorkspace(db, actor, workspaceId)` in `apps/api/src/lib/actor.ts` (`404` via `visibleWorkspacesWhere`, filters `deletedAt`)
+- [x] Added `catalog:read` and `catalog:write` to `apps/api/src/lib/policy.ts` and `rbac.test.ts` (allowed for all workspace-visible roles including guests)
+Files: `packages/shared/src/ecommerce/*`, `apps/api/src/lib/actor.ts`, `apps/api/src/lib/policy.ts`, `apps/api/src/lib/rbac.test.ts`, `docs/domain-rules.md`
+Notes: No endpoints, tables, or Prisma models added in Phase 0.
+Open: SKU uniqueness among non-deleted rows, warehouse deletion with stock, lookup deletion rules, Product/Variant schema.
+
+## Catalog lookups [done]
+- [x] Added `GET` & `POST` `/api/workspaces/:workspaceId/brands`, `/product-categories`, `/variant-types` (`requireAuth`, `getAccessibleWorkspace`, `resolveWorkspaceRole`, `catalog:read`/`write`)
+- [x] Shared lookup helper in `apps/api/src/modules/catalog/catalog-lookup.ts`: escapes LIKE wildcards (`%`, `_`, `\`) for Prisma 7 `contains`, normalizes `name`/`nameKey`, catches `P2002` -> `409` with `error.details = { id, name }`
+- [x] Added `AppError.details` / `ApiErrorBody.details` (omitted on `500`s) and `60/min` per-user `POST` rate limit (in-memory store)
+Files: `packages/shared/src/ecommerce/ecommerce.schema.ts`, `packages/shared/src/api/response.ts`, `apps/api/src/modules/{catalog,brands,product-categories,variant-types}/*`
+Notes: No rename/delete endpoints in Phase 1; rate limit store is in memory.
+Open: Lookup deletion rules, Product/Variant integration.
+
+## Warehouses [done]
+- [x] Added `GET/POST /api/workspaces/:workspaceId/warehouses` and `GET/PATCH/DELETE /:id` (`requireAuth`, `getAccessibleWorkspace`, `resolveWorkspaceRole`, `catalog:read`/`write`)
+- [x] Added shared `paginationQuerySchema` / `Paginated<T>`, `WAREHOUSE_STATUSES`, `COUNTRIES` (`US`), and `createWarehouseSchema` / `updateWarehouseSchema` (`null` or `""` clears optional fields on `PATCH`)
+- [x] Soft delete via `deletedAt` with `TODO(PHASE-5)` stock check; catches `P2002`/`23505` -> `409` with `error.details = { id, name }`; `60/min` per-user rate limit on writes (in-memory store)
+Files: `packages/shared/src/api/pagination.ts`, `packages/shared/src/warehouses/*`, `apps/api/src/modules/warehouses/*`, `apps/api/src/lib/enum-checks.ts`
+Notes: `s2Code` required on create (meaning unknown, confirm with client); list ordered by `name asc, id asc`.
+Open: Phase 5 stock check before warehouse deletion.

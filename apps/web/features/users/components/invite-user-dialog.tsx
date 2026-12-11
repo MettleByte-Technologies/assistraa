@@ -33,12 +33,11 @@ import {
 } from "@workspace/ui/components/select";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { useCurrentUser } from "@/features/auth/hooks";
 import type { UserWorkspaceRef } from "@/features/users/api";
 import { useCreateInvitationsMutation } from "@/features/workspaces/hooks";
 import { ROLE_LABELS } from "@/features/workspaces/labels";
 import { ApiError } from "@/lib/axios";
-import { WorkspaceMultiSelect } from "./workspace-multi-select";
+import { WorkspaceSelectGrid } from "./workspace-select-grid";
 
 interface InviteUserDialogProps {
 	invitableRoles: Role[];
@@ -53,19 +52,13 @@ export function InviteUserDialog({
 }: InviteUserDialogProps) {
 	const [open, setOpen] = useState(false);
 	const [submitError, setSubmitError] = useState<string | null>(null);
-	const { data: currentUser } = useCurrentUser();
 	const inviteMutation = useCreateInvitationsMutation();
 
-	const nonPersonalWorkspaces =
-		currentUser?.profile?.accountType === "INDIVIDUAL"
-			? workspaces
-			: workspaces.filter((ws) => !ws.isPersonal);
 	const defaultRole: Role = invitableRoles.includes("USER")
 		? "USER"
 		: (invitableRoles[0] ?? "USER");
 	const defaultWorkspaceIds =
-		activeWorkspaceId &&
-		nonPersonalWorkspaces.some((ws) => ws.id === activeWorkspaceId)
+		activeWorkspaceId && workspaces.some((ws) => ws.id === activeWorkspaceId)
 			? [activeWorkspaceId]
 			: [];
 
@@ -116,16 +109,14 @@ export function InviteUserDialog({
 					<Button
 						type="button"
 						className="rounded-full px-5"
-						disabled={
-							invitableRoles.length === 0 || nonPersonalWorkspaces.length === 0
-						}
+						disabled={invitableRoles.length === 0 || workspaces.length === 0}
 					>
 						<AddIcon data-icon="inline-start" />
 						Invite User
 					</Button>
 				}
 			/>
-			<DialogContent>
+			<DialogContent className="sm:max-w-lg">
 				<DialogHeader>
 					<DialogTitle>Invite User</DialogTitle>
 					<DialogDescription>
@@ -194,13 +185,11 @@ export function InviteUserDialog({
 								control={form.control}
 								name="workspaceIds"
 								render={({ field }) => (
-									<WorkspaceMultiSelect
+									<WorkspaceSelectGrid
 										id="invite-workspaces"
-										workspaces={nonPersonalWorkspaces}
+										workspaces={workspaces}
 										value={field.value}
 										onChange={field.onChange}
-										invalid={Boolean(workspacesError)}
-										placeholder="Select one or more workspaces"
 									/>
 								)}
 							/>

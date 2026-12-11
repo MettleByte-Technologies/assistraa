@@ -100,13 +100,6 @@ export async function createBatchWorkspaceInvitations(
 		throw new AppError(404, "Workspace not found");
 	}
 
-	if (
-		actor.accountType === "ORGANIZATION" &&
-		workspaces.some((ws) => ws.isPersonal)
-	) {
-		throw new AppError(400, "Cannot invite members to a personal workspace");
-	}
-
 	for (const ws of workspaces) {
 		const resolvedRole = await resolveWorkspaceRole(db, actor, ws);
 		assertCan(actor, "member:invite", {

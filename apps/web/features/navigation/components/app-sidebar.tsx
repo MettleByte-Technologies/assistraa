@@ -8,6 +8,7 @@ import {
 	SidebarRightIcon,
 	TickCircleIcon,
 } from "@assistra/icons";
+import { IconLoader2 } from "@tabler/icons-react";
 import {
 	getVisibleNavTree,
 	type NavNode,
@@ -391,6 +392,9 @@ export function AppSidebar({
 	const router = useRouter();
 	const logoutMutation = useLogoutMutation();
 	const [popoverOpen, setPopoverOpen] = useState(false);
+	const [switchingWorkspaceId, setSwitchingWorkspaceId] = useState<
+		string | null
+	>(null);
 	const { data: workspacesData, isLoading: isWorkspacesLoading } =
 		useWorkspacesQuery();
 	const workspaces = workspacesData?.workspaces;
@@ -417,8 +421,13 @@ export function AppSidebar({
 			setPopoverOpen(false);
 			return;
 		}
-		await switchWorkspaceMutation.mutateAsync(workspaceId);
-		setPopoverOpen(false);
+		setSwitchingWorkspaceId(workspaceId);
+		try {
+			await switchWorkspaceMutation.mutateAsync(workspaceId);
+			setPopoverOpen(false);
+		} finally {
+			setSwitchingWorkspaceId(null);
+		}
 	};
 
 	const handleLogout = async () => {
@@ -566,23 +575,26 @@ export function AppSidebar({
 							) : (
 								(workspaces ?? []).map((ws) => {
 									const isActive = ws.id === activeWorkspaceId;
+									const isSwitchingThis = switchingWorkspaceId === ws.id;
+									const isAnySwitching = switchWorkspaceMutation.isPending;
 									return (
 										<button
 											key={ws.id}
 											type="button"
 											onClick={() => void handleSwitchWorkspace(ws.id)}
-											disabled={switchWorkspaceMutation.isPending}
+											disabled={isAnySwitching}
 											className={cn(
-												"flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left transition-colors",
-												isActive
+												"flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left transition-all",
+												isActive || isSwitchingThis
 													? "bg-accent/60 text-accent-foreground"
 													: "text-popover-foreground hover:bg-accent/50",
+												isAnySwitching && !isSwitchingThis && "opacity-55",
 											)}
 										>
 											<Avatar
 												className={cn(
 													"size-9 shrink-0 rounded-lg",
-													isActive &&
+													(isActive || isSwitchingThis) &&
 														"ring-2 ring-primary ring-offset-1 ring-offset-popover",
 												)}
 											>
@@ -595,11 +607,14 @@ export function AppSidebar({
 													{ws.name}
 												</p>
 												<p className="truncate text-xs text-muted-foreground">
-													{ws.memberCount}{" "}
-													{ws.memberCount === 1 ? "member" : "members"}
+													{isSwitchingThis
+														? "Switching workspace..."
+														: `${ws.memberCount} ${ws.memberCount === 1 ? "member" : "members"}`}
 												</p>
 											</div>
-											{isActive ? (
+											{isSwitchingThis ? (
+												<IconLoader2 className="size-4 shrink-0 animate-spin text-primary" />
+											) : isActive ? (
 												<TickCircleIcon className="size-5 shrink-0 text-primary" />
 											) : null}
 										</button>

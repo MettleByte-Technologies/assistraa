@@ -47,11 +47,12 @@ export async function listUsersController(
 	req: Request,
 	res: Response<unknown, AuthLocals>,
 ): Promise<void> {
-	const { workspaceId } = listUsersQuerySchema.parse(req.query);
+	const { workspaceId, ...listOptions } = listUsersQuerySchema.parse(req.query);
 	const result = await listWorkspaceUsers(prisma, {
 		userId: res.locals.authUser.id,
 		activeWorkspaceId: res.locals.authSession.activeWorkspaceId,
 		workspaceId,
+		...listOptions,
 	});
 	sendSuccess(res, result);
 }

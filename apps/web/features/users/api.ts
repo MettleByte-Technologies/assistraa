@@ -61,6 +61,19 @@ export interface WorkspaceUsersResponse {
 	canInvite: boolean;
 	invitableRoles: Role[];
 	editableWorkspaces: UserWorkspaceRef[];
+	page: number;
+	pageSize: number;
+	totalRows: number;
+	rowOrder: Array<{ kind: "user" | "invitation"; id: string }>;
+}
+
+export interface WorkspaceUsersQuery {
+	workspaceId?: string | null;
+	search?: string;
+	sortBy?: "user" | "role" | "status";
+	sortOrder?: "asc" | "desc";
+	page?: number;
+	pageSize?: number;
 }
 
 export async function submitOnboarding(
@@ -73,11 +86,15 @@ export async function submitOnboarding(
 }
 
 export async function fetchWorkspaceUsers(
-	workspaceId?: string | null,
+	options: WorkspaceUsersQuery = {},
 ): Promise<WorkspaceUsersResponse> {
-	const query = workspaceId
-		? `?workspaceId=${encodeURIComponent(workspaceId)}`
-		: "";
+	const params = new URLSearchParams();
+	for (const [key, value] of Object.entries(options)) {
+		if (value !== undefined && value !== null && value !== "") {
+			params.set(key, String(value));
+		}
+	}
+	const query = params.size ? `?${params.toString()}` : "";
 	return http.get<WorkspaceUsersResponse>(`/api/users${query}`);
 }
 

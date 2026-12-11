@@ -1,7 +1,7 @@
 import type { Role } from "@workspace/shared";
 import type { PrismaClient } from "../generated/prisma/client";
 import { AppError } from "./app-error";
-import type { Actor } from "./policy";
+import { type Actor, visibleWorkspacesWhere } from "./policy";
 
 export async function loadActor(
 	db: PrismaClient,
@@ -79,4 +79,26 @@ export async function resolveWorkspaceRole(
 	});
 
 	return membership?.role ?? null;
+}
+
+/**
+ * Returns the workspace if visible to the actor (non-deleted),
+ * otherwise throws AppError(404) to hide inaccessible workspaces.
+ */
+export async function getAccessibleWorkspace(
+	db: PrismaClient,
+	actor: Actor,
+	workspaceId: string,
+) {
+	const workspace = await db.workspace.findFirst({
+		where: {
+			AND: [{ id: workspaceId }, visibleWorkspacesWhere(actor)],
+		},
+	});
+
+	if (!workspace) {
+		throw new AppError(404, "Workspace not found");
+	}
+
+	return workspace;
 }

@@ -54,3 +54,11 @@ Open: Separate Invite Users page not started.
 Files: `apps/web/components/data-table/*`, `apps/web/components/design-system/data-table-showcase.tsx`, `apps/web/app/design-system/page.tsx`
 Notes: Supports client-side & manual server-side sorting/filtering/pagination, row selection + bulk actions, tinted header, and `StatusBadge`.
 Open: None.
+
+## Warehouses [done]
+- [x] Added `/warehouse` screen (`DataTable`, `StatusBadge`, `DropdownMenu` actions, `?page=` URL sync, loading/empty/error-retry states)
+- [x] Added `WarehouseFormDialog` (shared create/edit `react-hook-form` + `@workspace/shared` schemas, dirty close guard, `409` field mapping), `WarehouseViewDialog`, and `WarehouseDeleteDialog` (`AlertDialog`, `404` -> already deleted)
+- [x] Mounted `Toaster` in `app/layout.tsx` and added `ApiError.details` in `lib/axios.ts`
+Files: `apps/web/app/(app)/warehouse/page.tsx`, `apps/web/features/warehouses/*`, `apps/web/lib/axios.ts`, `apps/web/app/layout.tsx`
+Notes: Reusable patterns for Products/Margin/Inventory: `features/<feature>/{api,hooks,errors,labels}.ts`, typed error mapping, `DataTable` manual pagination + `?page=`, shared form dialog.
+Open: Automated web tests not configured (manual checklist used).

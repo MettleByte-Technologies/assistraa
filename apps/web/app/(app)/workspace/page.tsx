@@ -4,7 +4,6 @@ import { PageHeader } from "@/components/page-header";
 import { useCurrentUser } from "@/features/auth/hooks";
 import { CreateWorkspaceDialog } from "@/features/workspaces/components/create-workspace-dialog";
 import { WorkspacesList } from "@/features/workspaces/components/workspaces-list";
-import { WorkspacesTabs } from "@/features/workspaces/components/workspaces-tabs";
 import { useWorkspacesQuery } from "@/features/workspaces/hooks";
 
 export default function WorkspacePage() {
@@ -16,7 +15,7 @@ export default function WorkspacePage() {
 			<PageHeader title="Workspaces" />
 			<div className="flex flex-col gap-5">
 				<div className="flex flex-wrap items-center justify-between gap-4">
-					<WorkspacesTabs />
+					<h2 className="type-h2 text-foreground">Manage workspaces</h2>
 					{data?.canCreateWorkspace ? <CreateWorkspaceDialog /> : null}
 				</div>
 				<WorkspacesList

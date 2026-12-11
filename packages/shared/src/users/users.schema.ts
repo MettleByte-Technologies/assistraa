@@ -82,6 +82,11 @@ export const userIdParamSchema = z.object({
 
 export const listUsersQuerySchema = z.object({
 	workspaceId: z.uuid().optional(),
+	search: z.string().trim().max(200).optional(),
+	sortBy: z.enum(["user", "role", "status"]).default("user"),
+	sortOrder: z.enum(["asc", "desc"]).default("asc"),
+	page: z.coerce.number().int().min(1).default(1),
+	pageSize: z.coerce.number().int().min(1).max(100).default(10),
 });
 
 export const updateOrgUserSchema = z

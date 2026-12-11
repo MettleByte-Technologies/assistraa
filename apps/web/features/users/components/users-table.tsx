@@ -2,7 +2,7 @@
 
 import { EditIcon, RefreshIcon, TrashIcon, UserAddIcon } from "@assistra/icons";
 import { IconLock } from "@tabler/icons-react";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef, SortingState } from "@tanstack/react-table";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -28,7 +28,7 @@ import {
 	EmptyMedia,
 	EmptyTitle,
 } from "@workspace/ui/components/empty";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { DataTable, DataTableColumnHeader } from "@/components/data-table";
 import { RoleBadge } from "@/components/role-badge";
 import { StatusBadge } from "@/components/status-badge";
@@ -71,14 +71,38 @@ function getInitials(name: string, email: string): string {
 
 export function UsersTable() {
 	const { data: currentUser } = useCurrentUser();
-	const activeWorkspaceId = currentUser?.activeWorkspaceId ?? null;
+	const { data: workspacesData, isLoading: isWorkspacesLoading } =
+		useWorkspacesQuery(Boolean(currentUser));
+	const activeWorkspaceId =
+		currentUser?.activeWorkspaceId ??
+		workspacesData?.workspaces?.[0]?.id ??
+		null;
+	const [search, setSearch] = useState("");
+	const deferredSearch = useDeferredValue(search);
+	const [pageIndex, setPageIndex] = useState(0);
+	const [pageSize, setPageSize] = useState(10);
+	const [sorting, setSorting] = useState<SortingState>([
+		{ id: "user", desc: false },
+	]);
+	const sort = sorting[0];
 
 	const {
 		data: usersData,
-		isLoading,
+		isLoading: isUsersLoading,
+		isFetching: isUsersFetching,
 		error: usersError,
-	} = useWorkspaceUsersQuery(activeWorkspaceId, Boolean(currentUser));
-	const { data: workspacesData } = useWorkspacesQuery(Boolean(currentUser));
+	} = useWorkspaceUsersQuery(
+		{
+			workspaceId: activeWorkspaceId,
+			search: deferredSearch,
+			sortBy: sort?.id === "role" || sort?.id === "status" ? sort.id : "user",
+			sortOrder: sort?.desc ? "desc" : "asc",
+			page: pageIndex + 1,
+			pageSize,
+		},
+		Boolean(currentUser) && !isWorkspacesLoading,
+	);
+	const isLoading = isWorkspacesLoading || isUsersLoading;
 
 	const [editingUser, setEditingUser] = useState<OrgUserItem | null>(null);
 	const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
@@ -104,7 +128,18 @@ export function UsersTable() {
 				invitation,
 			}),
 		);
-		return [...memberRows, ...invitationRows];
+		const byKey = new Map([
+			...memberRows.map((row) => [row.id, row] as const),
+			...invitationRows.map((row) => [row.id, row] as const),
+		]);
+		if (!usersData.rowOrder) return [...memberRows, ...invitationRows];
+		return usersData.rowOrder
+			.map((item) =>
+				byKey.get(
+					`${item.kind === "user" ? "member" : "invitation"}:${item.id}`,
+				),
+			)
+			.filter((row): row is UserTableRow => Boolean(row));
 	}, [usersData]);
 
 	const handleResend = useCallback(
@@ -355,14 +390,34 @@ export function UsersTable() {
 		);
 	}
 
+	if (usersError) {
+		return (
+			<Empty className="rounded-2xl border border-solid border-border bg-card">
+				<EmptyHeader>
+					<EmptyMedia variant="icon">
+						<UserAddIcon />
+					</EmptyMedia>
+					<EmptyTitle>Unable to load users</EmptyTitle>
+					<EmptyDescription>
+						{usersError instanceof ApiError
+							? usersError.message
+							: "Please try refreshing the page."}
+					</EmptyDescription>
+				</EmptyHeader>
+			</Empty>
+		);
+	}
+
 	const isMutatingDelete =
 		deleteUserMutation.isPending || revokeInvitationMutation.isPending;
 
-	const assignableWorkspaces = (workspacesData?.workspaces ?? []).map((ws) => ({
-		id: ws.id,
-		name: ws.name,
-		isPersonal: ws.isPersonal,
-	}));
+	const assignableWorkspaces =
+		usersData?.editableWorkspaces ??
+		(workspacesData?.workspaces ?? []).map((ws) => ({
+			id: ws.id,
+			name: ws.name,
+			isPersonal: ws.isPersonal,
+		}));
 
 	return (
 		<>
@@ -407,12 +462,35 @@ export function UsersTable() {
 						columns={columns}
 						data={rows}
 						isLoading={isLoading}
+						isFetching={isUsersFetching && !isLoading}
 						getRowId={(row) => row.id}
 						search={{
 							placeholder: "Search by name or email...",
 							columnId: "user",
+							value: search,
+							onChange: (value) => {
+								setSearch(value);
+								setPageIndex(0);
+							},
 						}}
-						pagination={{ pageSize: 10 }}
+						sorting={{
+							value: sorting,
+							onChange: (value) => {
+								setSorting(value);
+								setPageIndex(0);
+							},
+						}}
+						pagination={{
+							pageSize,
+							pageIndex,
+							pageCount: Math.ceil((usersData?.totalRows ?? 0) / pageSize),
+							totalRows: usersData?.totalRows ?? 0,
+							onPageChange: setPageIndex,
+							onPageSizeChange: (value) => {
+								setPageSize(value);
+								setPageIndex(0);
+							},
+						}}
 						emptyMessage="No matching users found."
 					/>
 				</>

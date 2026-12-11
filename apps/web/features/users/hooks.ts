@@ -1,6 +1,11 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+	keepPreviousData,
+	useMutation,
+	useQuery,
+	useQueryClient,
+} from "@tanstack/react-query";
 import { authKeys } from "@/features/auth/hooks";
 import { workspaceKeys } from "@/features/workspaces/hooks";
 import {
@@ -11,21 +16,22 @@ import {
 	submitOnboarding,
 	updateOrgUser,
 } from "./api";
+import type { WorkspaceUsersQuery } from "./api";
 
 export const userKeys = {
 	all: ["users"] as const,
-	list: (workspaceId: string | null) =>
-		[...userKeys.all, "list", workspaceId] as const,
+	list: (params: WorkspaceUsersQuery) => [...userKeys.all, "list", params] as const,
 };
 
 export function useWorkspaceUsersQuery(
-	workspaceId: string | null,
+	params: WorkspaceUsersQuery,
 	enabled = true,
 ) {
 	return useQuery({
-		queryKey: userKeys.list(workspaceId),
-		queryFn: () => fetchWorkspaceUsers(workspaceId),
+		queryKey: userKeys.list(params),
+		queryFn: () => fetchWorkspaceUsers(params),
 		enabled,
+		placeholderData: keepPreviousData,
 	});
 }
 

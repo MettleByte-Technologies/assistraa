@@ -34,3 +34,19 @@ Open: None.
 Files: `apps/api/prisma/schema.prisma`, `apps/api/prisma/migrations/20261210184500_invite_flow_overhaul/migration.sql`
 Notes: All IDs remain UUID v7 (`@db.Uuid`).
 Open: None.
+
+## Catalog Lookups [done]
+- [x] Added `Brand` (`brand`), `ProductCategory` (`product_category`), and `VariantType` (`variant_type`) models (`id` UUID v7, `workspaceId` FK Cascade, `name`, `nameKey`, `createdById` FK `User`, `createdAt`)
+- [x] Enforced `@@unique([workspaceId, nameKey])` (lowercase normalized name) and `@@index([workspaceId, name])`; no `deletedAt` in Phase 1
+- [x] Applied migration `20261211102323_add_catalog_lookups` and regenerated Prisma client
+Files: `apps/api/prisma/schema.prisma`, `apps/api/prisma/migrations/20261211102323_add_catalog_lookups/migration.sql`
+Notes: Migration also dropped leftover default on `invitation.updatedAt`.
+Open: Lookup deletion rules in later phase.
+
+## Warehouses [done]
+- [x] Added `WarehouseStatus` enum (`ACTIVE`, `INACTIVE`) and `Warehouse` (`warehouse`) model (`id` UUID v7, `workspaceId` FK Cascade, `s2Code`, address/contact fields, `deletedAt?`)
+- [x] Added indexes `(workspaceId, deletedAt)` and `(workspaceId, status)`, plus raw SQL partial unique index `warehouse_workspaceId_nameKey_active_key` on `("workspaceId", "nameKey") WHERE "deletedAt" IS NULL`
+- [x] Applied migration `20261211111550_add_warehouse` and regenerated Prisma client
+Files: `apps/api/prisma/schema.prisma`, `apps/api/prisma/migrations/20261211111550_add_warehouse/migration.sql`
+Notes: Prisma 7 does not support partial `WHERE` predicates in `schema.prisma`; always create future migrations with `--create-only` and remove any generated `DROP INDEX "warehouse_workspaceId_nameKey_active_key"` before applying.
+Open: None.

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { CurrentUser } from "@/features/auth/api";
 import { authKeys } from "@/features/auth/hooks";
 import {
 	createBatchInvitations,
@@ -57,13 +58,23 @@ export function useDeleteWorkspaceMutation() {
 	});
 }
 
+export const SWITCH_WORKSPACE_MUTATION_KEY = ["switch-workspace"] as const;
+
 export function useSwitchWorkspaceMutation() {
 	const queryClient = useQueryClient();
 	return useMutation({
+		mutationKey: SWITCH_WORKSPACE_MUTATION_KEY,
 		mutationFn: switchWorkspace,
-		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: authKeys.me() });
-			void queryClient.invalidateQueries({ queryKey: workspaceKeys.all });
+		onSuccess: async ({ activeWorkspaceId }) => {
+			queryClient.setQueryData<CurrentUser>(authKeys.me(), (currentUser) =>
+				currentUser ? { ...currentUser, activeWorkspaceId } : currentUser,
+			);
+
+			await Promise.all([
+				queryClient.invalidateQueries({ queryKey: authKeys.me() }),
+				queryClient.invalidateQueries({ queryKey: workspaceKeys.all }),
+				queryClient.invalidateQueries({ queryKey: ["users"] }),
+			]);
 		},
 	});
 }

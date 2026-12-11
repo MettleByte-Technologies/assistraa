@@ -45,10 +45,16 @@ export interface DataTablePaginationConfig {
 	onPageSizeChange?: (pageSize: number) => void;
 }
 
+export interface DataTableSortingConfig {
+	value: SortingState;
+	onChange: (sorting: SortingState) => void;
+}
+
 export interface DataTableProps<TData> {
 	columns: ColumnDef<TData, unknown>[];
 	data: TData[];
 	isLoading?: boolean;
+	isFetching?: boolean;
 	getRowId?: (row: TData, index: number) => string;
 	search?: DataTableSearchConfig;
 	toolbarLeft?: ReactNode;
@@ -59,6 +65,7 @@ export interface DataTableProps<TData> {
 		clearSelection: () => void,
 	) => ReactNode;
 	pagination?: DataTablePaginationConfig;
+	sorting?: DataTableSortingConfig;
 	emptyMessage?: string;
 	emptySlot?: ReactNode;
 	onRowClick?: (row: TData) => void;
@@ -69,6 +76,7 @@ export function DataTable<TData>({
 	columns,
 	data,
 	isLoading = false,
+	isFetching = false,
 	getRowId,
 	search,
 	toolbarLeft,
@@ -76,12 +84,14 @@ export function DataTable<TData>({
 	enableRowSelection = false,
 	bulkActions,
 	pagination,
+	sorting: controlledSorting,
 	emptyMessage = "No results found.",
 	emptySlot,
 	onRowClick,
 	className,
 }: DataTableProps<TData>) {
-	const [sorting, setSorting] = useState<SortingState>([]);
+	const [internalSorting, setInternalSorting] = useState<SortingState>([]);
+	const sorting = controlledSorting?.value ?? internalSorting;
 	const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
 	const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
 	const [internalSearch, setInternalSearch] = useState("");
@@ -148,17 +158,23 @@ export function DataTable<TData>({
 			rowSelection,
 			...(pagination ? { pagination: activePagination } : {}),
 		},
-		onSortingChange: setSorting,
+		onSortingChange: controlledSorting
+			? (updater) =>
+					controlledSorting.onChange(
+						typeof updater === "function" ? updater(sorting) : updater,
+					)
+			: setInternalSorting,
 		onColumnFiltersChange: setColumnFilters,
 		onRowSelectionChange: setRowSelection,
 		...(pagination && !isManualPagination
 			? { onPaginationChange: setInternalPagination }
 			: {}),
 		manualPagination: isManualPagination,
+		manualSorting: Boolean(controlledSorting),
 		manualFiltering: isManualSearch,
 		pageCount: isManualPagination ? (pagination?.pageCount ?? 1) : undefined,
 		getCoreRowModel: getCoreRowModel(),
-		getSortedRowModel: getSortedRowModel(),
+		...(!controlledSorting ? { getSortedRowModel: getSortedRowModel() } : {}),
 		...(isManualSearch ? {} : { getFilteredRowModel: getFilteredRowModel() }),
 		...(pagination && !isManualPagination
 			? { getPaginationRowModel: getPaginationRowModel() }
@@ -212,6 +228,9 @@ export function DataTable<TData>({
 		? pagination?.totalRows
 		: table.getFilteredRowModel().rows.length;
 
+	const showInitialSkeleton = isLoading && data.length === 0;
+	const showRefetchIndicator = isFetching && data.length > 0;
+
 	return (
 		<div
 			className={cn(
@@ -259,8 +278,13 @@ export function DataTable<TData>({
 						</TableRow>
 					))}
 				</TableHeader>
-				<TableBody>
-					{isLoading ? (
+				<TableBody
+					className={cn(
+						"transition-opacity duration-150",
+						showRefetchIndicator && "opacity-70",
+					)}
+				>
+					{showInitialSkeleton ? (
 						["sk-1", "sk-2", "sk-3", "sk-4", "sk-5"].map((rowKey) => (
 							<TableRow key={rowKey}>
 								{skeletonColumnKeys.map((colKey) => (

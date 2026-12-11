@@ -15,6 +15,7 @@ export class AppError extends Error {
 		public readonly status: number,
 		message: string,
 		code?: string,
+		public readonly details?: Record<string, unknown>,
 	) {
 		super(message);
 		this.name = "AppError";

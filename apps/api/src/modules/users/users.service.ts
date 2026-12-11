@@ -2,6 +2,7 @@ import {
 	invitedOnboardingSchema,
 	onboardingSchema,
 	type Role,
+	type ListUsersQuery,
 	type UpdateOrgUserInput,
 } from "@workspace/shared";
 import type { PrismaClient } from "../../generated/prisma/client";
@@ -346,7 +347,6 @@ async function getAssignableWorkspaces(db: PrismaClient, actor: Actor) {
 			where: {
 				deletedAt: null,
 				orgId: actor.orgId,
-				isPersonal: false,
 			},
 			select: { id: true, name: true, isPersonal: true },
 			orderBy: { createdAt: "asc" },
@@ -357,12 +357,55 @@ async function getAssignableWorkspaces(db: PrismaClient, actor: Actor) {
 		where: {
 			deletedAt: null,
 			orgId: actor.orgId,
-			...(actor.accountType === "ORGANIZATION" ? { isPersonal: false } : {}),
 			members: { some: { userId: actor.userId } },
 		},
 		select: { id: true, name: true, isPersonal: true },
 		orderBy: { createdAt: "asc" },
 	});
+}
+
+function paginateUserRows<
+	TUser extends { id: string; name: string; email: string; role: string; status: string },
+	TInvitation extends { id: string; email: string; role: string; status: string },
+>(
+	users: TUser[],
+	invitations: TInvitation[],
+	params: {
+		search?: string;
+		sortBy?: ListUsersQuery["sortBy"];
+		sortOrder?: ListUsersQuery["sortOrder"];
+		page?: number;
+		pageSize?: number;
+	},
+) {
+	const search = params.search?.toLocaleLowerCase();
+	const rows = [
+		...users
+			.filter((user) => !search || `${user.name} ${user.email}`.toLocaleLowerCase().includes(search))
+			.map((value) => ({ kind: "user" as const, value })),
+		...invitations
+			.filter((invitation) => !search || invitation.email.toLocaleLowerCase().includes(search))
+			.map((value) => ({ kind: "invitation" as const, value })),
+	];
+	const fieldValue = (row: (typeof rows)[number]) => {
+		if (params.sortBy === "role") return row.value.role;
+		if (params.sortBy === "status") return row.value.status;
+		return row.kind === "user" ? row.value.name : row.value.email;
+	};
+	rows.sort((a, b) => {
+		const result = fieldValue(a).localeCompare(fieldValue(b), undefined, { sensitivity: "base" });
+		return (params.sortOrder === "desc" ? -result : result) || a.kind.localeCompare(b.kind);
+	});
+	const pageIndex = params.page ?? 1;
+	const pageSize = params.pageSize ?? 10;
+	const start = (pageIndex - 1) * pageSize;
+	const page = rows.slice(start, start + pageSize);
+	return {
+		users: page.filter((row) => row.kind === "user").map((row) => row.value as TUser),
+		invitations: page.filter((row) => row.kind === "invitation").map((row) => row.value as TInvitation),
+		rowOrder: page.map((row) => ({ kind: row.kind, id: row.value.id })),
+		totalRows: rows.length,
+	};
 }
 
 export async function listWorkspaceUsers(
@@ -371,19 +414,37 @@ export async function listWorkspaceUsers(
 		userId: string;
 		activeWorkspaceId: string | null;
 		workspaceId?: string;
+		search?: string;
+		sortBy?: ListUsersQuery["sortBy"];
+		sortOrder?: ListUsersQuery["sortOrder"];
+		page?: number;
+		pageSize?: number;
 	},
 ) {
 	const actor = await loadActor(db, params.userId);
 	assertCan(actor, "member:list");
 
-	const targetWorkspaceId = params.workspaceId ?? params.activeWorkspaceId;
+	let targetWorkspaceId = params.workspaceId ?? params.activeWorkspaceId;
 	const assignableWorkspaces = await getAssignableWorkspaces(db, actor);
 	const allowedRoles = invitableRoles(actor);
+
+	if (!targetWorkspaceId) {
+		const fallbackWorkspace = await db.workspace.findFirst({
+			where: visibleWorkspacesWhere(actor),
+			orderBy: [{ isPersonal: "desc" }, { createdAt: "asc" }],
+			select: { id: true },
+		});
+		targetWorkspaceId = fallbackWorkspace?.id ?? null;
+	}
 
 	if (!targetWorkspaceId) {
 		return {
 			users: [],
 			invitations: [],
+			rowOrder: [],
+			page: params.page,
+			pageSize: params.pageSize,
+			totalRows: 0,
 			canInvite: can(actor, "member:invite"),
 			invitableRoles: allowedRoles,
 			editableWorkspaces: assignableWorkspaces,
@@ -489,9 +550,13 @@ export async function listWorkspaceUsers(
 			};
 		});
 
+		const pageResult = paginateUserRows(mappedUsers, mappedInvitations, params);
 		return {
-			users: mappedUsers,
-			invitations: mappedInvitations,
+			users: pageResult.users,
+			invitations: pageResult.invitations,
+			page: params.page,
+			pageSize: params.pageSize,
+			totalRows: pageResult.totalRows,
 			canInvite: can(actor, "member:invite", {
 				workspaceOrgId: workspace.orgId,
 				workspaceOwnerId: workspace.createdById,
@@ -621,9 +686,13 @@ export async function listWorkspaceUsers(
 		};
 	});
 
+	const pageResult = paginateUserRows(mappedUsers, mappedInvitations, params);
 	return {
-		users: mappedUsers,
-		invitations: mappedInvitations,
+		users: pageResult.users,
+		invitations: pageResult.invitations,
+		page: params.page,
+		pageSize: params.pageSize,
+		totalRows: pageResult.totalRows,
 		canInvite: can(actor, "member:invite"),
 		invitableRoles: allowedRoles,
 		editableWorkspaces: assignableWorkspaces,

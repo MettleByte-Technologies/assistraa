@@ -7,6 +7,7 @@
 - If context is missing, ask. Do not assume.
 - Prefer production-ready solutions over quick hacks.
 - Read this file and only the relevant change file before starting a task.
+- Ecommerce requirements reference: `docs/ECommerce_Except_PO_and_Reports.md`.
 - After finishing a module, update only that module's section in
   docs/backend_changes.md, frontend_changes.md or database_changes.md
   (10 lines max: endpoints/files, decisions, open items).

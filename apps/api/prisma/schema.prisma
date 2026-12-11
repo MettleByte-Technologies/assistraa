@@ -30,6 +30,11 @@ enum InvitationStatus {
   REVOKED
 }
 
+enum WarehouseStatus {
+  ACTIVE
+  INACTIVE
+}
+
 model User {
   id               String    @id @default(uuid(7)) @db.Uuid
   name             String
@@ -55,6 +60,11 @@ model User {
   lineageDescendants   InviteLineage[]   @relation("LineageAncestor")
 
   navPreference UserNavPreference?
+
+  createdBrands            Brand[]           @relation("BrandCreator")
+  createdProductCategories ProductCategory[] @relation("ProductCategoryCreator")
+  createdVariantTypes      VariantType[]     @relation("VariantTypeCreator")
+  createdWarehouses        Warehouse[]       @relation("WarehouseCreator")
 
   @@map("user")
 }
@@ -158,6 +168,10 @@ model Workspace {
 
   members              WorkspaceMember[]
   invitationWorkspaces InvitationWorkspace[]
+  brands               Brand[]
+  productCategories    ProductCategory[]
+  variantTypes         VariantType[]
+  warehouses           Warehouse[]
 
   @@index([orgId])
   @@index([deletedAt])
@@ -263,4 +277,78 @@ model TwoFactor {
   @@index([userId])
   @@index([secret])
   @@map("two_factor")
+}
+
+model Brand {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  workspaceId String    @db.Uuid
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name        String
+  nameKey     String
+  createdById String    @db.Uuid
+  createdBy   User      @relation("BrandCreator", fields: [createdById], references: [id])
+  createdAt   DateTime  @default(now())
+
+  @@unique([workspaceId, nameKey])
+  @@index([workspaceId, name])
+  @@map("brand")
+}
+
+model ProductCategory {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  workspaceId String    @db.Uuid
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name        String
+  nameKey     String
+  createdById String    @db.Uuid
+  createdBy   User      @relation("ProductCategoryCreator", fields: [createdById], references: [id])
+  createdAt   DateTime  @default(now())
+
+  @@unique([workspaceId, nameKey])
+  @@index([workspaceId, name])
+  @@map("product_category")
+}
+
+model VariantType {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  workspaceId String    @db.Uuid
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name        String
+  nameKey     String
+  createdById String    @db.Uuid
+  createdBy   User      @relation("VariantTypeCreator", fields: [createdById], references: [id])
+  createdAt   DateTime  @default(now())
+
+  @@unique([workspaceId, nameKey])
+  @@index([workspaceId, name])
+  @@map("variant_type")
+}
+
+model Warehouse {
+  id            String          @id @default(uuid(7)) @db.Uuid
+  workspaceId   String          @db.Uuid
+  workspace     Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name          String
+  nameKey       String
+  s2Code        String
+  email         String?
+  phone         String?
+  contactPerson String?
+  address1      String
+  address2      String?
+  address3      String?
+  pinCode       String
+  city          String
+  state         String
+  country       String
+  status        WarehouseStatus @default(ACTIVE)
+  createdById   String          @db.Uuid
+  createdBy     User            @relation("WarehouseCreator", fields: [createdById], references: [id])
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  deletedAt     DateTime?
+
+  @@index([workspaceId, deletedAt])
+  @@index([workspaceId, status])
+  @@map("warehouse")
 }
