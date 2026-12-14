@@ -1,0 +1,15 @@
+Brand name => Select option with search option and add new 
+on add new add new row in the select options with input focuses and some check icon.
+
+Product category => same like the product brand
+
+Product name = normal input
+UPC => text number only input
+ASIN = Normal input
+Fulfillment => select input
+Add multiple links
+Describe your product = text area
+Product image user have option to generate with ai for that user can give the prompt (optional)
+
+
+

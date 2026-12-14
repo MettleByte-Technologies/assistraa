@@ -43,6 +43,40 @@ export function errorHandler(
 		return;
 	}
 
+	if (
+		typeof err === "object" &&
+		err !== null &&
+		(("type" in err && err.type === "entity.too.large") ||
+			("status" in err && err.status === 413))
+	) {
+		const body: ApiErrorResponse = {
+			success: false,
+			error: {
+				code: "PAYLOAD_TOO_LARGE",
+				message: "Request body too large",
+			},
+		};
+		res.status(413).json(body);
+		return;
+	}
+
+	if (
+		err instanceof SyntaxError &&
+		"status" in err &&
+		err.status === 400 &&
+		"body" in err
+	) {
+		const body: ApiErrorResponse = {
+			success: false,
+			error: {
+				code: "VALIDATION_ERROR",
+				message: "Invalid JSON body",
+			},
+		};
+		res.status(400).json(body);
+		return;
+	}
+
 	logger.error({ err }, "Unhandled request error");
 	const body: ApiErrorResponse = {
 		success: false,

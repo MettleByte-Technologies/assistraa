@@ -1,0 +1,6 @@
+Bugs and Changes that needed asap in the invite flow
+1. While user invite the another user then user can see only one workspace but the user have two workspace so it should show the two workspace include own workspace that auto created.
+2. When i invite the other user it should be appear in the users list table - but its not appearing currently.
+3. When invited user get the email go to singup the email should be auto filled (not changeable) after signup the user redirect to the onboard i am confused to do the onboarding where i ask for the account type and then step 2 with company details.
+
+like what happen if i have individual account and ivite one amdin user and what happen if i have organization account and i invite the super admin user

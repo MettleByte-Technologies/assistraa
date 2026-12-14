@@ -25,7 +25,13 @@ export function DataTableColumnHeader<TData, TValue>({
 	return (
 		<button
 			type="button"
-			onClick={() => column.toggleSorting(sorted === "asc")}
+			onClick={() => {
+				if (sorted === "desc") {
+					column.clearSorting();
+				} else {
+					column.toggleSorting(sorted === "asc");
+				}
+			}}
 			className={cn(
 				"inline-flex items-center gap-1.5 font-medium text-muted-foreground transition-colors hover:text-foreground",
 				className,

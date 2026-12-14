@@ -50,3 +50,27 @@ Open: Lookup deletion rules in later phase.
 Files: `apps/api/prisma/schema.prisma`, `apps/api/prisma/migrations/20261211111550_add_warehouse/migration.sql`
 Notes: Prisma 7 does not support partial `WHERE` predicates in `schema.prisma`; always create future migrations with `--create-only` and remove any generated `DROP INDEX "warehouse_workspaceId_nameKey_active_key"` before applying.
 Open: None.
+
+## Products & Variants [done]
+- [x] Added `SalesChannel` (`AMAZON`, `SHOPIFY`, `WALMART`) and `FulfillmentType` (`DROPSHIP`, `FBA`, `WFS`) enums, `Product` (`product`) and `Variant` (`variant`) models (`id` UUID v7, `productCategoryId`, `upc`, `variantTypeId` required)
+- [x] Added indexes on `product` `(workspaceId, deletedAt)`, `(workspaceId, brandId)`, `(workspaceId, fulfillment)` and `variant` `(productId)`, `(workspaceId, deletedAt)`, plus partial unique index `variant_workspaceId_skuKey_active_key` on `("workspaceId", "skuKey") WHERE "deletedAt" IS NULL`
+- [x] Applied migration `20261211125938_add_products_and_variants` and regenerated Prisma client
+Files: `apps/api/prisma/schema.prisma`, `apps/api/prisma/migrations/20261211125938_add_products_and_variants/migration.sql`, `apps/api/src/lib/enum-checks.ts`
+Notes: Keep `--create-only` safeguard for `variant_workspaceId_skuKey_active_key`. Deleting a `Brand`, `ProductCategory`, or `VariantType` in a later phase must check for referencing `Product`/`Variant` rows (`onDelete: Restrict`).
+Open: None.
+
+## Media Storage [done]
+- [x] Added `MediaAsset` (`media_asset`) model (`id` UUID v7, `workspaceId` FK Cascade, `provider`, `storageKey`, `providerFileId?`, `mimeType`, `sizeBytes`, `width?`, `height?`, `createdById` FK User, `deletedAt?`) with index `(workspaceId, deletedAt)`
+- [x] Added nullable `imageAssetId` (`onDelete: SetNull`) to `Product` and `Variant`
+- [x] Applied migration `20261214070747_add_media_asset` and regenerated Prisma client
+Files: `apps/api/prisma/schema.prisma`, `apps/api/prisma/migrations/20261214070747_add_media_asset/migration.sql`
+Notes: Stores `provider`, `storageKey`, and `providerFileId` instead of full URLs so providers can coexist or migrate without breaking existing rows.
+Open: None.
+
+## Product FAQs & Content [done]
+- [x] Added `ProductFaq` (`product_faq`: `id`, `productId` FK Cascade, `question`, `answer`, `position`, index `(productId, position)`)
+- [x] Added `ProductContent` (`product_content`: `productId` PK & FK Cascade, `title?`, `subtitle?`, `about?`, `description?`, `aplusContent?`, `keywords String[]`, `updatedAt`)
+- [x] Applied migrations `20261214094451_add_product_faq` and `20261214101000_add_product_content` and regenerated Prisma client
+Files: `apps/api/prisma/schema.prisma`, `apps/api/prisma/migrations/20261214094451_add_product_faq/migration.sql`, `apps/api/prisma/migrations/20261214101000_add_product_content/migration.sql`
+Notes: `Product.description` (Step 1 plain-text brief) is separate from `ProductContent.description` (Step 2 sanitized HTML).
+Open: None.

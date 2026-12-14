@@ -262,19 +262,30 @@ export function DataTable<TData>({
 							key={headerGroup.id}
 							className="border-y border-border bg-muted/50 hover:bg-muted/50"
 						>
-							{headerGroup.headers.map((header) => (
-								<TableHead
-									key={header.id}
-									className="h-11 px-4 text-xs font-medium text-muted-foreground"
-								>
-									{header.isPlaceholder
-										? null
-										: flexRender(
-												header.column.columnDef.header,
-												header.getContext(),
-											)}
-								</TableHead>
-							))}
+							{headerGroup.headers.map((header) => {
+								const sorted = header.column.getIsSorted();
+								const ariaSort = header.column.getCanSort()
+									? sorted === "asc"
+										? "ascending"
+										: sorted === "desc"
+											? "descending"
+											: "none"
+									: undefined;
+								return (
+									<TableHead
+										key={header.id}
+										aria-sort={ariaSort}
+										className="h-11 px-4 text-xs font-medium text-muted-foreground"
+									>
+										{header.isPlaceholder
+											? null
+											: flexRender(
+													header.column.columnDef.header,
+													header.getContext(),
+												)}
+									</TableHead>
+								);
+							})}
 						</TableRow>
 					))}
 				</TableHeader>

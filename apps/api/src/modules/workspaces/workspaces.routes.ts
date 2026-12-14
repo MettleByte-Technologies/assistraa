@@ -1,7 +1,10 @@
 import { type Router as ExpressRouter, Router } from "express";
+import type { ImageStorageRegistry } from "../../lib/storage/storage-registry";
 import { requireAuth } from "../../middlewares/require-auth";
 import { brandsRoutes } from "../brands/brands.routes";
+import { createMediaRoutes } from "../media/media.routes";
 import { productCategoriesRoutes } from "../product-categories/product-categories.routes";
+import { createProductsRoutes } from "../products/products.routes";
 import { variantTypesRoutes } from "../variant-types/variant-types.routes";
 import { warehousesRoutes } from "../warehouses/warehouses.routes";
 import {
@@ -15,22 +18,37 @@ import {
 	updateWorkspaceController,
 } from "./workspaces.controller";
 
-export const workspacesRoutes: ExpressRouter = Router();
+export function createWorkspacesRoutes(deps?: {
+	imageStorageRegistry?: ImageStorageRegistry;
+}): ExpressRouter {
+	const router: ExpressRouter = Router();
 
-workspacesRoutes.use(requireAuth);
+	router.use(requireAuth);
 
-workspacesRoutes.get("/", listWorkspacesController);
-workspacesRoutes.post("/", createWorkspaceController);
-workspacesRoutes.get("/:workspaceId", getWorkspaceController);
-workspacesRoutes.patch("/:workspaceId", updateWorkspaceController);
-workspacesRoutes.delete("/:workspaceId", deleteWorkspaceController);
-workspacesRoutes.post("/:workspaceId/switch", switchWorkspaceController);
-workspacesRoutes.get("/:workspaceId/members", listMembersController);
-workspacesRoutes.post("/:workspaceId/invitations", createInvitationController);
-workspacesRoutes.use("/:workspaceId/brands", brandsRoutes);
-workspacesRoutes.use(
-	"/:workspaceId/product-categories",
-	productCategoriesRoutes,
-);
-workspacesRoutes.use("/:workspaceId/variant-types", variantTypesRoutes);
-workspacesRoutes.use("/:workspaceId/warehouses", warehousesRoutes);
+	router.get("/", listWorkspacesController);
+	router.post("/", createWorkspaceController);
+	router.get("/:workspaceId", getWorkspaceController);
+	router.patch("/:workspaceId", updateWorkspaceController);
+	router.delete("/:workspaceId", deleteWorkspaceController);
+	router.post("/:workspaceId/switch", switchWorkspaceController);
+	router.get("/:workspaceId/members", listMembersController);
+	router.post("/:workspaceId/invitations", createInvitationController);
+	router.use("/:workspaceId/brands", brandsRoutes);
+	router.use("/:workspaceId/product-categories", productCategoriesRoutes);
+	router.use("/:workspaceId/variant-types", variantTypesRoutes);
+	router.use("/:workspaceId/warehouses", warehousesRoutes);
+	if (deps?.imageStorageRegistry) {
+		router.use(
+			"/:workspaceId/products",
+			createProductsRoutes(deps.imageStorageRegistry),
+		);
+		router.use(
+			"/:workspaceId/media",
+			createMediaRoutes(deps.imageStorageRegistry),
+		);
+	}
+
+	return router;
+}
+
+export const workspacesRoutes: ExpressRouter = createWorkspacesRoutes();

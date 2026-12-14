@@ -1,6 +1,5 @@
 import {
 	Book1Icon,
-	Box1Icon,
 	ClipboardTextIcon,
 	CodeIcon,
 	CupIcon,
@@ -23,6 +22,7 @@ import {
 	VideoPlayIcon,
 } from "@assistra/icons";
 import type { ComponentType, SVGProps } from "react";
+import { ProductBoxIcon } from "./components/product-box-icon";
 
 export type NavIcon = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -50,7 +50,7 @@ export const NAV_META: Record<string, NavMeta> = {
 	},
 	"ecommerce.products": {
 		href: "/products",
-		icon: Box1Icon,
+		icon: ProductBoxIcon,
 	},
 	"ecommerce.warehouse": {
 		href: "/warehouse",

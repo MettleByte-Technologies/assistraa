@@ -9,68 +9,95 @@ import { AppError } from "./lib/app-error";
 import { auth } from "./lib/auth";
 import { logger } from "./lib/logger";
 import { sendSuccess } from "./lib/response";
+import {
+	createImageStorageRegistry,
+	type ImageStorageRegistry,
+} from "./lib/storage/storage-registry";
 import { errorHandler } from "./middlewares/error-handler";
 import { invitationsRoutes } from "./modules/invitations/invitations.routes";
 import { usersRoutes } from "./modules/users/users.routes";
-import { workspacesRoutes } from "./modules/workspaces/workspaces.routes";
+import { createWorkspacesRoutes } from "./modules/workspaces/workspaces.routes";
 
-export const app: Express = express();
+export function createApp(deps?: {
+	imageStorageRegistry?: ImageStorageRegistry;
+}): Express {
+	const imageStorageRegistry =
+		deps?.imageStorageRegistry ?? createImageStorageRegistry(env);
+	const app: Express = express();
 
-app.use(pinoHttp({ logger }));
-app.use(helmet());
-app.use(
-	cors({
-		origin: env.WEB_URL,
-		credentials: true,
-	}),
-);
-app.use(
-	rateLimit({
+	app.use(pinoHttp({ logger }));
+	app.use(helmet());
+	app.use(
+		cors({
+			origin: env.WEB_URL,
+			credentials: true,
+		}),
+	);
+	app.use(
+		rateLimit({
+			windowMs: 15 * 60 * 1000,
+			limit: 300,
+		}),
+	);
+
+	const signupIpLimiter = rateLimit({
 		windowMs: 15 * 60 * 1000,
-		limit: 300,
-	}),
-);
+		limit: 20,
+		standardHeaders: true,
+		legacyHeaders: false,
+	});
 
-const signupIpLimiter = rateLimit({
-	windowMs: 15 * 60 * 1000,
-	limit: 20,
-	standardHeaders: true,
-	legacyHeaders: false,
-});
+	const verifyIpLimiter = rateLimit({
+		windowMs: 15 * 60 * 1000,
+		limit: 30,
+		standardHeaders: true,
+		legacyHeaders: false,
+	});
 
-const verifyIpLimiter = rateLimit({
-	windowMs: 15 * 60 * 1000,
-	limit: 30,
-	standardHeaders: true,
-	legacyHeaders: false,
-});
+	const forgotPasswordIpLimiter = rateLimit({
+		windowMs: 60 * 60 * 1000,
+		limit: 15,
+		standardHeaders: true,
+		legacyHeaders: false,
+	});
 
-const forgotPasswordIpLimiter = rateLimit({
-	windowMs: 60 * 60 * 1000,
-	limit: 15,
-	standardHeaders: true,
-	legacyHeaders: false,
-});
+	// Per-IP limits on signup, OTP verification, and password reset, mounted before Better Auth
+	app.post("/api/auth/sign-up/email", signupIpLimiter);
+	app.post("/api/auth/email-otp/verify-email", verifyIpLimiter);
+	app.post("/api/auth/request-password-reset", forgotPasswordIpLimiter);
 
-// Per-IP limits on signup, OTP verification, and password reset, mounted before Better Auth
-app.post("/api/auth/sign-up/email", signupIpLimiter);
-app.post("/api/auth/email-otp/verify-email", verifyIpLimiter);
-app.post("/api/auth/request-password-reset", forgotPasswordIpLimiter);
+	// Mount Better Auth before express.json() so auth request bodies are not pre-parsed
+	app.all("/api/auth/*splat", toNodeHandler(auth));
 
-// Mount Better Auth before express.json() so auth request bodies are not pre-parsed
-app.all("/api/auth/*splat", toNodeHandler(auth));
-app.use(express.json());
+	// Product create/update routes use their own larger JSON limit (256kb) in products.routes.ts
+	const defaultJsonParser = express.json();
+	const productWritePathRe = /^\/api\/workspaces\/[^/]+\/products(?:\/[^/]+)?$/;
+	app.use((req, res, next) => {
+		if (
+			(req.method === "POST" || req.method === "PATCH") &&
+			productWritePathRe.test(req.path) &&
+			!req.path.endsWith("/copy")
+		) {
+			next();
+			return;
+		}
+		defaultJsonParser(req, res, next);
+	});
 
-app.use("/api/users", usersRoutes);
-app.use("/api/workspaces", workspacesRoutes);
-app.use("/api/invitations", invitationsRoutes);
+	app.use("/api/users", usersRoutes);
+	app.use("/api/workspaces", createWorkspacesRoutes({ imageStorageRegistry }));
+	app.use("/api/invitations", invitationsRoutes);
 
-app.get("/health", (_req, res) => {
-	sendSuccess(res, { status: "ok" });
-});
+	app.get("/health", (_req, res) => {
+		sendSuccess(res, { status: "ok" });
+	});
 
-app.use((_req, _res, next) => {
-	next(new AppError(404, "Route not found"));
-});
+	app.use((_req, _res, next) => {
+		next(new AppError(404, "Route not found"));
+	});
 
-app.use(errorHandler);
+	app.use(errorHandler);
+	return app;
+}
+
+export const app: Express = createApp();

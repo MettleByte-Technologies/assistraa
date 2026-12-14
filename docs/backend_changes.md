@@ -79,3 +79,27 @@ Open: Lookup deletion rules, Product/Variant integration.
 Files: `packages/shared/src/api/pagination.ts`, `packages/shared/src/warehouses/*`, `apps/api/src/modules/warehouses/*`, `apps/api/src/lib/enum-checks.ts`
 Notes: `s2Code` required on create (meaning unknown, confirm with client); list ordered by `name asc, id asc`.
 Open: Phase 5 stock check before warehouse deletion.
+
+## Products [done]
+- [x] Added `/api/workspaces/:workspaceId/products` (`GET`, `GET /skus`, `GET /:id`, `POST`, `PATCH /:id`, `DELETE /:id`, `POST /:id/copy`) with `catalog:read`/`write` and `60/min` write rate limit
+- [x] Shared `resolveWorkspaceCatalogAccess` and `isUniqueViolation` in `catalog-lookup.ts` (reused by warehouses and products); `PATCH` locks product row via `SELECT ... FOR UPDATE`
+- [x] Single-transaction create (`createMany` variants), full-replacement variant edit/reorder/soft-delete, `calculateVariantCosts` DTO mapping, `P2002` -> `409` `{ field: "sku", sku }`, and isolated `TODO(PHASE-5)` stock status helper
+Files: `packages/shared/src/products/*`, `apps/api/src/modules/products/*`, `apps/api/src/modules/catalog/catalog-lookup.ts`, `apps/api/src/modules/warehouses/warehouses.service.ts`
+Notes: `brandId`, `productCategoryId`, `upc` (12–14 digits), and `variantTypeId` are required; copy preserves `upc` and appends ` (Copy)` / `-COPY(-N)`.
+Open: Phase 5 stock aggregation and variant/product deletion stock checks.
+
+## Media storage [done]
+- [x] Added `POST /api/workspaces/:workspaceId/media` (multer memory 5 MB max, 1 file, JPEG/PNG/WebP magic-byte check, 30/min limit, `502` on provider error) and `DELETE /:id` (`409` if attached)
+- [x] Added provider-agnostic `ImageStorage` + registry (`apps/api/src/lib/storage/*`, `@imagekit/nodejs` isolated to `imagekit-storage.ts`, wired via `createApp` factory) and attached `imageAssetId` to Product/Variant DTOs
+- [x] Added hourly `pg-boss` job `media-orphan-cleanup` (batch 200, >24h unattached, atomic `updateMany` claim)
+Files: `packages/shared/src/media/*`, `apps/api/src/lib/storage/*`, `apps/api/src/modules/media/*`, `apps/api/src/jobs/handlers/media-orphan-cleanup.ts`
+Notes: DB stores `provider` + `storageKey` + `providerFileId` (never URLs); URLs (`160px` thumb, `1200px` max) are built on read.
+Open: None.
+
+## Product FAQs & Content [done]
+- [x] Added optional `faqs` (max 20, plain text `question` 1..300 / `answer` 1..2000) and `content` (`title`, `subtitle`, `about`, `description`, `aplusContent`, `keywords`) to `POST`/`PATCH /products`, `GET /products/:id`, and `POST /products/:id/copy`
+- [x] Server-side `DOMPurify` + `jsdom` factory (`product-content.sanitizer.ts`) sanitizes HTML on write inside the transaction, enforces tag/attribute allowlists and `http`/`https`/`mailto` links, and validates visible-text & 20k sanitized HTML limits
+- [x] Scoped `256kb` JSON body limit exclusively to `POST`/`PATCH` product routes (`100kb` elsewhere), returning `413 PAYLOAD_TOO_LARGE` on oversize payloads
+Files: `packages/shared/src/products/{product-content,keywords-csv,products.schema}.ts`, `apps/api/src/modules/products/{product-content.sanitizer,products.service,products.controller,products.routes}.ts`, `apps/api/src/{app,middlewares/error-handler}.ts`
+Notes: Edit mode sends full `faqs` and `content` (last write wins; omitted `content` leaves existing content untouched).
+Open: AI generation for FAQs, content, and keywords is out of scope.

@@ -14,14 +14,18 @@
 		"db:deploy": "prisma migrate deploy"
 	},
 	"dependencies": {
+		"@imagekit/nodejs": "^7.15.0",
 		"@prisma/adapter-pg": "^7.10.1",
 		"@prisma/client": "^7.10.1",
 		"@workspace/shared": "workspace:*",
 		"better-auth": "^1.7.29",
 		"cors": "^2.8.6",
+		"dompurify": "3.5.0",
 		"express": "^5.3.0",
 		"express-rate-limit": "^8.7.5",
 		"helmet": "^8.3.0",
+		"jsdom": "31.0.1",
+		"multer": "^2.5.0",
 		"nodemailer": "^10.6.4",
 		"pg": "^8.23.1",
 		"pg-boss": "^12.41.0",
@@ -33,6 +37,8 @@
 	"devDependencies": {
 		"@types/cors": "^2.8.19",
 		"@types/express": "^5.0.6",
+		"@types/jsdom": "30.0.0",
+		"@types/multer": "^2.3.0",
 		"@types/node": "^26.6.11",
 		"@types/nodemailer": "^8.0.2",
 		"@types/pg": "^8.23.1",

@@ -62,3 +62,18 @@ Open: None.
 Files: `apps/web/app/(app)/warehouse/page.tsx`, `apps/web/features/warehouses/*`, `apps/web/lib/axios.ts`, `apps/web/app/layout.tsx`
 Notes: Reusable patterns for Products/Margin/Inventory: `features/<feature>/{api,hooks,errors,labels}.ts`, typed error mapping, `DataTable` manual pagination + `?page=`, shared form dialog.
 Open: Automated web tests not configured (manual checklist used).
+
+## Products list [done]
+- [x] Added `/products` list screen (`ProductsScreen`, `ProductsTable`, `ProductFilterPopover`, `ProductDeleteDialog`, `ProductsEmptyState`) and `/products/:id/view` right-side `ProductViewDrawer` via shared `app/(app)/products/layout.tsx`
+- [x] Added shared `useDebouncedValue` in `apps/web/lib/`, catalog lookup API/hooks in `apps/web/features/catalog/`, `aria-sort` + 3rd-click sort clear in `DataTable`, and `apps/api/src/scripts/seed-products-dev.ts`
+Files: `apps/web/app/(app)/products/*`, `apps/web/features/products/*`, `apps/web/features/catalog/*`, `apps/web/lib/use-debounced-value.ts`, `apps/web/components/data-table/*`
+Notes: Reused `DataTable`, `PageHeader`, `http`/`toApiError`, `AlertDialog`, `Sheet`, `Combobox`, `Popover`, and `Toast`. URL query string stores status, brandId, sku, fulfillment, sort, and page.
+Open: Placeholders for stock status counts/tab filtering (`TODO(PHASE-5)`), neutral product image placeholder (uploads out of scope), and disabled "Create Product" button (`3b-2`).
+
+## Product wizard [done]
+- [x] Split `/products` into `(list)` route group (keeps list behind `/products/:id/view` drawer) and added `/products/new` & `/products/:id/edit` (`ProductWizard`, all 5 steps active in order `1..5`)
+- [x] Added `Stepper` (`packages/ui`), `LookupSelect` (inline add + `409` select-existing), `MoneyInput`, `ImageUpload`, `LazyRichTextEditor` (`@tiptap/react` v3, client-only), `ContentMediaStep` (with zero-dependency CSV keyword import), `FaqsStep`, `form-mapping.ts`, and `ProductDetails`
+- [x] Wired Create Product CTA, row Edit menu, drawer Edit button, saved-variant removal confirm, unsaved-changes guard, and browser-side `DOMPurify` re-sanitization in `ProductDetails`
+Files: `packages/ui/src/components/stepper.tsx`, `apps/web/app/(app)/products/*`, `apps/web/features/catalog/components/lookup-select.tsx`, `apps/web/features/products/*`
+Notes: Reusable patterns: `LookupSelect`, `MoneyInput`, `ImageUpload`, `RichTextEditor`, `Stepper`, and `ProductDetails`.
+Open: Edit is last-write-wins (full `variants`, `faqs`, and `content` sent on save); browser Back is an accepted exception on unsaved-changes guard; AI generation for content/FAQs/keywords is out of scope.

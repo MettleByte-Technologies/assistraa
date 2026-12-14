@@ -1,11 +1,15 @@
 import type {
 	AccountType as SharedAccountType,
+	FulfillmentType as SharedFulfillmentType,
 	Role as SharedRole,
+	SalesChannel as SharedSalesChannel,
 	WarehouseStatus as SharedWarehouseStatus,
 } from "@workspace/shared";
 import type {
 	AccountType as PrismaAccountType,
+	FulfillmentType as PrismaFulfillmentType,
 	Role as PrismaRole,
+	SalesChannel as PrismaSalesChannel,
 	WarehouseStatus as PrismaWarehouseStatus,
 } from "../generated/prisma/enums";
 
@@ -22,5 +26,17 @@ const _warehouseStatusCheck: AssertEqual<
 	SharedWarehouseStatus,
 	PrismaWarehouseStatus
 > = true;
+const _salesChannelCheck: AssertEqual<SharedSalesChannel, PrismaSalesChannel> =
+	true;
+const _fulfillmentTypeCheck: AssertEqual<
+	SharedFulfillmentType,
+	PrismaFulfillmentType
+> = true;
 
-export { _accountTypeCheck, _roleCheck, _warehouseStatusCheck };
+export {
+	_accountTypeCheck,
+	_fulfillmentTypeCheck,
+	_roleCheck,
+	_salesChannelCheck,
+	_warehouseStatusCheck,
+};

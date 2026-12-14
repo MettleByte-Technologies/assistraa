@@ -1,23 +1,48 @@
 import { z } from "zod";
 
-const envSchema = z.object({
-	NODE_ENV: z
-		.enum(["development", "production", "test"])
-		.default("development"),
-	PORT: z.coerce.number().int().positive().default(4000),
-	WEB_URL: z.url().default("http://localhost:3000"),
-	DATABASE_URL: z.url(),
-	BETTER_AUTH_SECRET: z.string().min(32),
-	BETTER_AUTH_URL: z.url().default("http://localhost:4000"),
-	SMTP_HOST: z.string().min(1),
-	SMTP_PORT: z.coerce.number().int().positive(),
-	SMTP_USER: z.string().min(1),
-	SMTP_PASS: z.string().min(1),
-	SMTP_FROM: z.string().min(1),
-	APP_URL: z.url(),
-	SUPPORT_EMAIL: z.email(),
-	DEMO_BOOKING_URL: z.url(),
-});
+const envSchema = z
+	.object({
+		NODE_ENV: z
+			.enum(["development", "production", "test"])
+			.default("development"),
+		PORT: z.coerce.number().int().positive().default(4000),
+		WEB_URL: z.url().default("http://localhost:3000"),
+		DATABASE_URL: z.url(),
+		BETTER_AUTH_SECRET: z.string().min(32),
+		BETTER_AUTH_URL: z.url().default("http://localhost:4000"),
+		SMTP_HOST: z.string().min(1),
+		SMTP_PORT: z.coerce.number().int().positive(),
+		SMTP_USER: z.string().min(1),
+		SMTP_PASS: z.string().min(1),
+		SMTP_FROM: z.string().min(1),
+		APP_URL: z.url(),
+		SUPPORT_EMAIL: z.email(),
+		DEMO_BOOKING_URL: z.url(),
+		IMAGE_STORAGE_PROVIDER: z.enum(["imagekit"]).default("imagekit"),
+		IMAGEKIT_PUBLIC_KEY: z.string().min(1).optional(),
+		IMAGEKIT_PRIVATE_KEY: z.string().min(1).optional(),
+		IMAGEKIT_URL_ENDPOINT: z.url().optional(),
+	})
+	.superRefine((data, ctx) => {
+		if (data.NODE_ENV === "test") return;
+
+		if (data.IMAGE_STORAGE_PROVIDER === "imagekit") {
+			const required = [
+				"IMAGEKIT_PUBLIC_KEY",
+				"IMAGEKIT_PRIVATE_KEY",
+				"IMAGEKIT_URL_ENDPOINT",
+			] as const;
+			for (const key of required) {
+				if (!data[key]) {
+					ctx.addIssue({
+						code: "custom",
+						path: [key],
+						message: `${key} is required when IMAGE_STORAGE_PROVIDER is "imagekit"`,
+					});
+				}
+			}
+		}
+	});
 
 const parsed = envSchema.safeParse(process.env);
 

@@ -7,19 +7,17 @@ import {
 	type WarehouseDto,
 	type WarehouseListQuery,
 } from "@workspace/shared";
-import {
+import type {
 	Prisma,
-	type PrismaClient,
-	type Warehouse,
+	PrismaClient,
+	Warehouse,
 } from "../../generated/prisma/client";
-import {
-	getAccessibleWorkspace,
-	loadActor,
-	resolveWorkspaceRole,
-} from "../../lib/actor";
 import { AppError } from "../../lib/app-error";
-import { assertCan } from "../../lib/policy";
-import { escapeLikePattern } from "../catalog/catalog-lookup";
+import {
+	escapeLikePattern,
+	isUniqueViolation,
+	resolveWorkspaceCatalogAccess,
+} from "../catalog/catalog-lookup";
 
 function toWarehouseDto(row: Warehouse): WarehouseDto {
 	return {
@@ -42,30 +40,6 @@ function toWarehouseDto(row: Warehouse): WarehouseDto {
 		createdAt: row.createdAt.toISOString(),
 		updatedAt: row.updatedAt.toISOString(),
 	};
-}
-
-function isUniqueViolation(err: unknown): boolean {
-	if (err instanceof Prisma.PrismaClientKnownRequestError) {
-		return err.code === "P2002";
-	}
-	if (typeof err === "object" && err !== null && "code" in err) {
-		const code = err.code;
-		return code === "P2002" || code === "23505";
-	}
-	return false;
-}
-
-async function resolveWorkspaceCatalogAccess(
-	db: PrismaClient,
-	userId: string,
-	workspaceId: string,
-	action: "catalog:read" | "catalog:write",
-) {
-	const actor = await loadActor(db, userId);
-	const workspace = await getAccessibleWorkspace(db, actor, workspaceId);
-	const resolvedRole = await resolveWorkspaceRole(db, actor, workspace);
-	assertCan(actor, action, { resolvedRole });
-	return workspace;
 }
 
 async function throwConflictForActiveName(
