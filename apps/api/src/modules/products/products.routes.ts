@@ -40,6 +40,12 @@ export function createProductsRoutes(
 
 	router.get("/", controllers.list);
 	router.get("/skus", controllers.listSkus);
+	router.post(
+		"/bulk/delete",
+		productJsonParser,
+		productWriteLimiter,
+		controllers.bulkRemove,
+	);
 	router.get("/:id", controllers.get);
 	router.post("/", productJsonParser, productWriteLimiter, controllers.create);
 	router.patch(

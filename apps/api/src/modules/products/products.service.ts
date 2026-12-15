@@ -1,4 +1,5 @@
 import {
+	type BulkDeleteProductsInput,
 	type CreateProductInput,
 	calculateVariantCosts,
 	getStockStatuses,
@@ -306,13 +307,24 @@ export async function listProducts(
 		"catalog:read",
 	);
 
-	const { page, pageSize, status, brandId, sku, fulfillment, sortBy, sortDir } =
-		params.query;
+	const {
+		page,
+		pageSize,
+		search,
+		status,
+		brandId,
+		sku,
+		fulfillment,
+		sortBy,
+		sortDir,
+	} = params.query;
 
 	const stockWhere = buildStockStatusWhere(status);
 	if (stockWhere === null) {
 		return { items: [], page, pageSize, total: 0 };
 	}
+
+	const escapedSearch = search ? escapeLikePattern(search) : undefined;
 
 	const where: Prisma.ProductWhereInput = {
 		workspaceId: workspace.id,
@@ -328,6 +340,29 @@ export async function listProducts(
 							deletedAt: null,
 						},
 					},
+				}
+			: {}),
+		...(escapedSearch
+			? {
+					OR: [
+						{ name: { contains: escapedSearch, mode: "insensitive" } },
+						{ asin: { contains: escapedSearch, mode: "insensitive" } },
+						{ upc: { contains: escapedSearch, mode: "insensitive" } },
+						{
+							brand: {
+								name: { contains: escapedSearch, mode: "insensitive" },
+							},
+						},
+						{
+							variants: {
+								some: {
+									workspaceId: workspace.id,
+									deletedAt: null,
+									sku: { contains: escapedSearch, mode: "insensitive" },
+								},
+							},
+						},
+					],
 				}
 			: {}),
 	};
@@ -385,6 +420,7 @@ export async function listProductSkus(
 		where: {
 			workspaceId: workspace.id,
 			deletedAt: null,
+			product: { deletedAt: null },
 			...(escapedSearch
 				? { sku: { contains: escapedSearch, mode: "insensitive" } }
 				: {}),
@@ -811,6 +847,50 @@ export async function deleteProduct(
 		});
 
 		return { id: existing.id };
+	});
+}
+
+export async function bulkDeleteProducts(
+	db: PrismaClient,
+	params: {
+		userId: string;
+		workspaceId: string;
+		input: BulkDeleteProductsInput;
+	},
+): Promise<{ deletedCount: number }> {
+	const workspace = await resolveWorkspaceCatalogAccess(
+		db,
+		params.userId,
+		params.workspaceId,
+		"catalog:write",
+	);
+
+	return db.$transaction(async (tx) => {
+		// TODO(PHASE-5): Reject deletion if any variant has stock.
+		const now = new Date();
+		const deletedProducts = await tx.product.updateMany({
+			where: {
+				id: { in: params.input.productIds },
+				workspaceId: workspace.id,
+				deletedAt: null,
+			},
+			data: { deletedAt: now },
+		});
+
+		if (deletedProducts.count === 0) {
+			throw new AppError(404, "No matching products found");
+		}
+
+		await tx.variant.updateMany({
+			where: {
+				productId: { in: params.input.productIds },
+				workspaceId: workspace.id,
+				deletedAt: null,
+			},
+			data: { deletedAt: now },
+		});
+
+		return { deletedCount: deletedProducts.count };
 	});
 }
 

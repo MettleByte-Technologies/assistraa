@@ -1,7 +1,9 @@
 import {
+	bulkDeleteProductsSchema,
 	type CreateProductInput,
 	createProductSchema,
 	MAX_MONEY_CENTS,
+	MAX_PRODUCT_BULK_IDS,
 	updateProductSchema,
 } from "@workspace/shared";
 import express from "express";
@@ -13,6 +15,7 @@ import { createFakeImageStorageRegistry } from "../../lib/storage/storage-regist
 import { errorHandler } from "../../middlewares/error-handler";
 import { createProductsRoutes } from "./products.routes";
 import {
+	bulkDeleteProducts,
 	copyProduct as copyProductSvc,
 	createProduct as createProductSvc,
 	deleteProduct,
@@ -213,15 +216,71 @@ function makeInMemoryDb(options?: {
 			"some" in where.variants
 		) {
 			const some = (
-				where.variants as { some: { skuKey?: string; deletedAt?: null } }
+				where.variants as {
+					some: {
+						workspaceId?: string;
+						skuKey?: string;
+						sku?: { contains: string; mode: "insensitive" };
+						deletedAt?: null;
+					};
+				}
 			).some;
+			const skuTerm = some.sku?.contains
+				? some.sku.contains.replace(/\\([%_\\])/g, "$1").toLowerCase()
+				: undefined;
 			const hasMatch = variants.some(
 				(v) =>
 					v.productId === row.id &&
+					(some.workspaceId === undefined ||
+						v.workspaceId === some.workspaceId) &&
 					(some.deletedAt !== null || v.deletedAt === null) &&
-					(some.skuKey === undefined || v.skuKey === some.skuKey),
+					(some.skuKey === undefined || v.skuKey === some.skuKey) &&
+					(skuTerm === undefined || v.sku.toLowerCase().includes(skuTerm)),
 			);
 			if (!hasMatch) return false;
+		}
+		if (
+			where.name &&
+			typeof where.name === "object" &&
+			"contains" in where.name
+		) {
+			const term = (where.name as { contains: string }).contains
+				.replace(/\\([%_\\])/g, "$1")
+				.toLowerCase();
+			if (!row.name.toLowerCase().includes(term)) return false;
+		}
+		if (
+			where.asin &&
+			typeof where.asin === "object" &&
+			"contains" in where.asin
+		) {
+			const term = (where.asin as { contains: string }).contains
+				.replace(/\\([%_\\])/g, "$1")
+				.toLowerCase();
+			if (!row.asin?.toLowerCase().includes(term)) return false;
+		}
+		if (where.upc && typeof where.upc === "object" && "contains" in where.upc) {
+			const term = (where.upc as { contains: string }).contains
+				.replace(/\\([%_\\])/g, "$1")
+				.toLowerCase();
+			if (!row.upc.toLowerCase().includes(term)) return false;
+		}
+		if (
+			where.brand &&
+			typeof where.brand === "object" &&
+			"name" in where.brand
+		) {
+			const term = (where.brand as { name: { contains: string } }).name.contains
+				.replace(/\\([%_\\])/g, "$1")
+				.toLowerCase();
+			const brand = brands.find((b) => b.id === row.brandId);
+			if (!brand?.name.toLowerCase().includes(term)) return false;
+		}
+		if (Array.isArray(where.OR)) {
+			const anyMatch = (where.OR as Array<Record<string, unknown>>).some(
+				(clause) => matchProductWhere(row, clause),
+			);
+			if (!anyMatch) return false;
 		}
 		return true;
 	}
@@ -570,6 +629,33 @@ function makeInMemoryDb(options?: {
 				products[idx] = updated;
 				return { ...updated };
 			},
+			updateMany: async (args: {
+				where: {
+					id?: { in: string[] };
+					workspaceId?: string;
+					deletedAt?: null;
+				};
+				data: Partial<ProductRow>;
+			}) => {
+				let count = 0;
+				for (let i = 0; i < products.length; i++) {
+					const p = products[i] as ProductRow;
+					if (args.where.id && !args.where.id.in.includes(p.id)) continue;
+					if (
+						args.where.workspaceId !== undefined &&
+						p.workspaceId !== args.where.workspaceId
+					)
+						continue;
+					if (args.where.deletedAt === null && p.deletedAt !== null) continue;
+					products[i] = {
+						...p,
+						...args.data,
+						updatedAt: new Date(Date.now() + seq),
+					};
+					count++;
+				}
+				return { count };
+			},
 		},
 		variant: {
 			findMany: async (args: {
@@ -577,6 +663,7 @@ function makeInMemoryDb(options?: {
 					workspaceId?: string;
 					productId?: string;
 					deletedAt?: null;
+					product?: { deletedAt?: null };
 					sku?: { contains: string; mode: "insensitive" };
 				};
 				orderBy?: { sku?: "asc" | "desc" };
@@ -596,6 +683,10 @@ function makeInMemoryDb(options?: {
 						return false;
 					if (args.where.deletedAt === null && v.deletedAt !== null)
 						return false;
+					if (args.where.product?.deletedAt === null) {
+						const parent = products.find((p) => p.id === v.productId);
+						if (!parent || parent.deletedAt !== null) return false;
+					}
 					if (args.where.sku?.contains) {
 						const term = args.where.sku.contains
 							.replace(/\\([%_\\])/g, "$1")
@@ -699,7 +790,8 @@ function makeInMemoryDb(options?: {
 			updateMany: async (args: {
 				where: {
 					id?: { in: string[] };
-					productId?: string;
+					productId?: string | { in: string[] };
+					workspaceId?: string;
 					deletedAt?: null;
 				};
 				data: Partial<VariantRow>;
@@ -708,7 +800,18 @@ function makeInMemoryDb(options?: {
 				for (let i = 0; i < variants.length; i++) {
 					const v = variants[i] as VariantRow;
 					if (args.where.id && !args.where.id.in.includes(v.id)) continue;
-					if (args.where.productId && v.productId !== args.where.productId)
+					if (typeof args.where.productId === "string") {
+						if (v.productId !== args.where.productId) continue;
+					} else if (
+						args.where.productId &&
+						!args.where.productId.in.includes(v.productId)
+					) {
+						continue;
+					}
+					if (
+						args.where.workspaceId !== undefined &&
+						v.workspaceId !== args.where.workspaceId
+					)
 						continue;
 					if (args.where.deletedAt === null && v.deletedAt !== null) continue;
 					variants[i] = { ...v, ...args.data, updatedAt: new Date() };
@@ -771,6 +874,13 @@ describe("products HTTP routes auth", () => {
 			(await request(app).patch(`${base}/${WS1}`).send({ name: "X" })).status,
 		).toBe(401);
 		expect((await request(app).delete(`${base}/${WS1}`)).status).toBe(401);
+		expect(
+			(
+				await request(app)
+					.post(`${base}/bulk/delete`)
+					.send({ productIds: [WS1] })
+			).status,
+		).toBe(401);
 		expect((await request(app).post(`${base}/${WS1}/copy`)).status).toBe(401);
 	});
 });
@@ -1057,7 +1167,7 @@ describe("products service", () => {
 		const db = makeInMemoryDb();
 		const prisma = db as unknown as PrismaClient;
 
-		await createProduct(prisma, {
+		const zebra = await createProduct(prisma, {
 			userId: "u-1",
 			workspaceId: WS1,
 			input: baseInput({
@@ -1181,6 +1291,58 @@ describe("products service", () => {
 			query: { search: "z-", limit: 20 },
 		});
 		expect(skus).toEqual([{ sku: "Z-1" }, { sku: "Z-2" }]);
+
+		// Server-side search across product name, brand name, ASIN, and variant SKU
+		const searchByName = await listProducts(prisma, {
+			userId: "u-1",
+			workspaceId: WS1,
+			query: {
+				page: 1,
+				pageSize: 20,
+				search: "alp",
+				sortBy: "createdAt",
+				sortDir: "desc",
+			},
+		});
+		expect(searchByName.items.map((i) => i.name)).toEqual(["Alpha"]);
+
+		const searchBySku = await listProducts(prisma, {
+			userId: "u-1",
+			workspaceId: WS1,
+			query: {
+				page: 1,
+				pageSize: 20,
+				search: "z-2",
+				sortBy: "createdAt",
+				sortDir: "desc",
+			},
+		});
+		expect(searchBySku.items.map((i) => i.name)).toEqual(["Zebra"]);
+
+		const searchByBrand = await listProducts(prisma, {
+			userId: "u-1",
+			workspaceId: WS1,
+			query: {
+				page: 1,
+				pageSize: 20,
+				search: "beta",
+				sortBy: "createdAt",
+				sortDir: "desc",
+			},
+		});
+		expect(searchByBrand.items.map((i) => i.name)).toEqual(["Alpha"]);
+
+		await deleteProduct(prisma, {
+			userId: "u-1",
+			workspaceId: WS1,
+			id: zebra.id,
+		});
+		const skusAfterDelete = await listProductSkus(prisma, {
+			userId: "u-1",
+			workspaceId: WS1,
+			query: { search: "z-", limit: 20 },
+		});
+		expect(skusAfterDelete).toEqual([]);
 	});
 
 	it("updates basic fields, variants (add/update/remove/reorder), channel recalculation, and rejects foreign/deleted variant IDs", async () => {
@@ -1702,5 +1864,102 @@ describe("products service", () => {
 			success: false,
 			error: { code: "PAYLOAD_TOO_LARGE" },
 		});
+	});
+
+	it("validates bulkDeleteProductsSchema and deduplicates productIds", () => {
+		expect(bulkDeleteProductsSchema.safeParse({ productIds: [] }).success).toBe(
+			false,
+		);
+		const tooMany = Array.from({ length: MAX_PRODUCT_BULK_IDS + 1 }, () =>
+			crypto.randomUUID(),
+		);
+		expect(
+			bulkDeleteProductsSchema.safeParse({ productIds: tooMany }).success,
+		).toBe(false);
+
+		const id1 = crypto.randomUUID();
+		const id2 = crypto.randomUUID();
+		const parsed = bulkDeleteProductsSchema.parse({
+			productIds: [id1, id2, id1],
+		});
+		expect(parsed.productIds).toEqual([id1, id2]);
+	});
+
+	it("bulkDeleteProducts soft-deletes selected products and their variants in one transaction", async () => {
+		const db = makeInMemoryDb();
+		const prisma = db as unknown as PrismaClient;
+
+		const p1 = await createProduct(prisma, {
+			userId: "u-1",
+			workspaceId: WS1,
+			input: baseInput({
+				name: "Bulk One",
+				variants: [baseVariant({ sku: "BULK-1" })],
+			}),
+		});
+		const p2 = await createProduct(prisma, {
+			userId: "u-1",
+			workspaceId: WS1,
+			input: baseInput({
+				name: "Bulk Two",
+				variants: [
+					baseVariant({ sku: "BULK-2A", name: "A" }),
+					baseVariant({ sku: "BULK-2B", name: "B" }),
+				],
+			}),
+		});
+		const pKeep = await createProduct(prisma, {
+			userId: "u-1",
+			workspaceId: WS1,
+			input: baseInput({
+				name: "Keep Me",
+				variants: [baseVariant({ sku: "KEEP-1" })],
+			}),
+		});
+
+		const result = await bulkDeleteProducts(prisma, {
+			userId: "u-1",
+			workspaceId: WS1,
+			input: bulkDeleteProductsSchema.parse({
+				productIds: [p1.id, p2.id],
+			}),
+		});
+		expect(result).toEqual({ deletedCount: 2 });
+
+		const listed = await listProducts(prisma, {
+			userId: "u-1",
+			workspaceId: WS1,
+			query: { page: 1, pageSize: 20, sortBy: "createdAt", sortDir: "desc" },
+		});
+		expect(listed.items.map((item) => item.id)).toEqual([pKeep.id]);
+
+		const skus = await listProductSkus(prisma, {
+			userId: "u-1",
+			workspaceId: WS1,
+			query: { search: "BULK-", limit: 20 },
+		});
+		expect(skus).toEqual([]);
+
+		// Deleting already-deleted products returns 404
+		await expect(
+			bulkDeleteProducts(prisma, {
+				userId: "u-1",
+				workspaceId: WS1,
+				input: bulkDeleteProductsSchema.parse({
+					productIds: [p1.id, p2.id],
+				}),
+			}),
+		).rejects.toMatchObject({ status: 404 });
+
+		// SKU can be reused after bulk delete
+		const recreated = await createProduct(prisma, {
+			userId: "u-1",
+			workspaceId: WS1,
+			input: baseInput({
+				name: "Recreated",
+				variants: [baseVariant({ sku: "BULK-1" })],
+			}),
+		});
+		expect(recreated.variants[0]?.sku).toBe("BULK-1");
 	});
 });

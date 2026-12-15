@@ -50,6 +50,11 @@ export interface DataTableSortingConfig {
 	onChange: (sorting: SortingState) => void;
 }
 
+export interface DataTableRowSelectionConfig {
+	value: RowSelectionState;
+	onChange: (selection: RowSelectionState) => void;
+}
+
 export interface DataTableProps<TData> {
 	columns: ColumnDef<TData, unknown>[];
 	data: TData[];
@@ -60,6 +65,7 @@ export interface DataTableProps<TData> {
 	toolbarLeft?: ReactNode;
 	toolbarRight?: ReactNode;
 	enableRowSelection?: boolean;
+	rowSelection?: DataTableRowSelectionConfig;
 	bulkActions?: (
 		selectedRows: TData[],
 		clearSelection: () => void,
@@ -82,6 +88,7 @@ export function DataTable<TData>({
 	toolbarLeft,
 	toolbarRight,
 	enableRowSelection = false,
+	rowSelection: controlledRowSelection,
 	bulkActions,
 	pagination,
 	sorting: controlledSorting,
@@ -93,7 +100,9 @@ export function DataTable<TData>({
 	const [internalSorting, setInternalSorting] = useState<SortingState>([]);
 	const sorting = controlledSorting?.value ?? internalSorting;
 	const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-	const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+	const [internalRowSelection, setInternalRowSelection] =
+		useState<RowSelectionState>({});
+	const rowSelection = controlledRowSelection?.value ?? internalRowSelection;
 	const [internalSearch, setInternalSearch] = useState("");
 	const [internalPagination, setInternalPagination] = useState<PaginationState>(
 		{
@@ -165,7 +174,12 @@ export function DataTable<TData>({
 					)
 			: setInternalSorting,
 		onColumnFiltersChange: setColumnFilters,
-		onRowSelectionChange: setRowSelection,
+		onRowSelectionChange: controlledRowSelection
+			? (updater) =>
+					controlledRowSelection.onChange(
+						typeof updater === "function" ? updater(rowSelection) : updater,
+					)
+			: setInternalRowSelection,
 		...(pagination && !isManualPagination
 			? { onPaginationChange: setInternalPagination }
 			: {}),
@@ -202,7 +216,13 @@ export function DataTable<TData>({
 	const selectedRows = table
 		.getFilteredSelectedRowModel()
 		.rows.map((r) => r.original);
-	const clearSelection = () => setRowSelection({});
+	const clearSelection = () => {
+		if (controlledRowSelection) {
+			controlledRowSelection.onChange({});
+		} else {
+			setInternalRowSelection({});
+		}
+	};
 
 	const resolvedPageCount = isManualPagination
 		? (pagination?.pageCount ?? 1)

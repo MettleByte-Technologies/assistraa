@@ -7,12 +7,14 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 import type {
+	BulkDeleteProductsInput,
 	CreateProductInput,
 	ProductListQuery,
 	UpdateProductInput,
 } from "@workspace/shared";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import {
+	bulkDeleteProducts,
 	copyProduct,
 	createProduct,
 	deleteProduct,
@@ -76,6 +78,19 @@ export function useDeleteProductMutation(workspaceId: string) {
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: (id: string) => deleteProduct(workspaceId, id),
+		onSuccess: () => {
+			void queryClient.invalidateQueries({
+				queryKey: productKeys.all(workspaceId),
+			});
+		},
+	});
+}
+
+export function useBulkDeleteProductsMutation(workspaceId: string) {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: (input: BulkDeleteProductsInput) =>
+			bulkDeleteProducts(workspaceId, input),
 		onSuccess: () => {
 			void queryClient.invalidateQueries({
 				queryKey: productKeys.all(workspaceId),

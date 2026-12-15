@@ -1,7 +1,7 @@
 "use client";
 
-import { AddIcon, RefreshIcon } from "@assistra/icons";
-import type { SortingState } from "@tanstack/react-table";
+import { AddIcon, RefreshIcon, TrashIcon } from "@assistra/icons";
+import type { RowSelectionState, SortingState } from "@tanstack/react-table";
 import {
 	type ProductListItemDto,
 	productListQuerySchema,
@@ -18,9 +18,11 @@ import { toast } from "@workspace/ui/components/toast";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
+import { BulkActionBar } from "@/components/bulk-action-bar";
 import { NavTabs } from "@/components/nav-tabs";
 import { PageHeader } from "@/components/page-header";
 import { useCurrentUser } from "@/features/auth/hooks";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { toProductApiError } from "../errors";
 import { useCopyProductMutation, useProductsQuery } from "../hooks";
 import { type ProductStatusTabValue, STATUS_TAB_OPTIONS } from "../labels";
@@ -29,6 +31,7 @@ import {
 	ProductFilterPopover,
 	type ProductFilterValues,
 } from "./product-filter-popover";
+import { ProductsBulkDeleteDialog } from "./products-bulk-delete-dialog";
 import { ProductsEmptyState } from "./products-empty-state";
 import { ProductsTable } from "./products-table";
 
@@ -67,15 +70,28 @@ export function ProductsScreen() {
 	const { data: user, isLoading: isUserLoading } = useCurrentUser();
 	const workspaceId = user?.activeWorkspaceId ?? null;
 
+	const [search, setSearch] = useState("");
+	const debouncedSearch = useDebouncedValue(search.trim(), 250);
+
 	const { data, isLoading, isFetching, isError, refetch } = useProductsQuery(
 		workspaceId,
-		parsedQuery,
+		{
+			...parsedQuery,
+			search: debouncedSearch || undefined,
+		},
 	);
 	const copyMutation = useCopyProductMutation(workspaceId ?? "");
 
 	const [copyingProductId, setCopyingProductId] = useState<string | null>(null);
 	const [deletingProduct, setDeletingProduct] =
 		useState<ProductListItemDto | null>(null);
+	const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+	const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+
+	const selectedProductIds = useMemo(
+		() => Object.keys(rowSelection).filter((id) => Boolean(rowSelection[id])),
+		[rowSelection],
+	);
 
 	const sorting: SortingState = useMemo(() => {
 		if (parsedQuery.sortBy === "name") {
@@ -83,6 +99,19 @@ export function ProductsScreen() {
 		}
 		return [];
 	}, [parsedQuery.sortBy, parsedQuery.sortDir]);
+
+	const handleSearchChange = useCallback(
+		(nextSearch: string) => {
+			setSearch(nextSearch);
+			setRowSelection({});
+			if (parsedQuery.page > 1) {
+				updateQueryParams((params) => {
+					params.delete("page");
+				});
+			}
+		},
+		[parsedQuery.page, updateQueryParams],
+	);
 
 	const handleSortingChange = useCallback(
 		(nextSorting: SortingState) => {
@@ -103,6 +132,7 @@ export function ProductsScreen() {
 
 	const handleStatusTabChange = useCallback(
 		(nextTab: ProductStatusTabValue) => {
+			setRowSelection({});
 			updateQueryParams((params) => {
 				params.delete("page");
 				if (nextTab === "ALL") {
@@ -117,6 +147,7 @@ export function ProductsScreen() {
 
 	const handleApplyFilters = useCallback(
 		(next: ProductFilterValues) => {
+			setRowSelection({});
 			updateQueryParams((params) => {
 				params.delete("page");
 				if (next.brandId) params.set("brandId", next.brandId);
@@ -131,6 +162,7 @@ export function ProductsScreen() {
 	);
 
 	const handleClearFilters = useCallback(() => {
+		setRowSelection({});
 		updateQueryParams((params) => {
 			params.delete("page");
 			params.delete("status");
@@ -142,6 +174,7 @@ export function ProductsScreen() {
 
 	const handlePageChange = useCallback(
 		(nextPage: number) => {
+			setRowSelection({});
 			updateQueryParams((params) => {
 				if (nextPage <= 1) params.delete("page");
 				else params.set("page", String(nextPage));
@@ -152,6 +185,7 @@ export function ProductsScreen() {
 
 	const handlePageSizeChange = useCallback(
 		(nextPageSize: number) => {
+			setRowSelection({});
 			updateQueryParams((params) => {
 				params.delete("page");
 				if (nextPageSize === 20) params.delete("pageSize");
@@ -213,8 +247,13 @@ export function ProductsScreen() {
 			parsedQuery.sku ||
 			parsedQuery.fulfillment,
 	);
+	const hasActiveSearch = debouncedSearch.length > 0;
 	const showEmpty =
-		!showInitialLoading && !isError && Boolean(workspaceId) && total === 0;
+		!showInitialLoading &&
+		!isError &&
+		Boolean(workspaceId) &&
+		total === 0 &&
+		!hasActiveSearch;
 
 	return (
 		<div className="flex flex-col gap-6">
@@ -297,11 +336,15 @@ export function ProductsScreen() {
 					total={total}
 					page={parsedQuery.page}
 					pageSize={parsedQuery.pageSize}
+					search={search}
 					sorting={sorting}
+					rowSelection={rowSelection}
 					isLoading={showInitialLoading}
 					isRefetching={isFetching && !isLoading}
 					copyingProductId={copyingProductId}
+					onSearchChange={handleSearchChange}
 					onSortingChange={handleSortingChange}
+					onRowSelectionChange={setRowSelection}
 					onPageChange={handlePageChange}
 					onPageSizeChange={handlePageSizeChange}
 					onRowClick={(product) => openProductDrawer(product.id)}
@@ -312,18 +355,54 @@ export function ProductsScreen() {
 			)}
 
 			{workspaceId ? (
-				<ProductDeleteDialog
-					workspaceId={workspaceId}
-					product={deletingProduct}
-					onOpenChange={(open) => {
-						if (!open) setDeletingProduct(null);
-					}}
-					onDeleted={() => {
-						if (items.length === 1 && parsedQuery.page > 1) {
-							handlePageChange(parsedQuery.page - 1);
-						}
-					}}
-				/>
+				<>
+					<BulkActionBar
+						selectedCount={selectedProductIds.length}
+						itemLabel="Product"
+						onClearSelection={() => setRowSelection({})}
+					>
+						<Button
+							type="button"
+							variant="destructive"
+							size="sm"
+							className="px-4"
+							onClick={() => setBulkDeleteOpen(true)}
+						>
+							<TrashIcon className="size-4" />
+							Delete
+						</Button>
+					</BulkActionBar>
+
+					<ProductDeleteDialog
+						workspaceId={workspaceId}
+						product={deletingProduct}
+						onOpenChange={(open) => {
+							if (!open) setDeletingProduct(null);
+						}}
+						onDeleted={() => {
+							if (items.length === 1 && parsedQuery.page > 1) {
+								handlePageChange(parsedQuery.page - 1);
+							}
+						}}
+					/>
+
+					<ProductsBulkDeleteDialog
+						workspaceId={workspaceId}
+						productIds={selectedProductIds}
+						open={bulkDeleteOpen}
+						onOpenChange={setBulkDeleteOpen}
+						onDeleted={() => {
+							const deletedSet = new Set(selectedProductIds);
+							const remainingOnPage = items.filter(
+								(item) => !deletedSet.has(item.id),
+							).length;
+							setRowSelection({});
+							if (remainingOnPage === 0 && parsedQuery.page > 1) {
+								handlePageChange(parsedQuery.page - 1);
+							}
+						}}
+					/>
+				</>
 			) : null}
 		</div>
 	);

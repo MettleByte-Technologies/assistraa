@@ -320,6 +320,21 @@ export const productIdParamSchema = z.object({
 	id: z.uuid(),
 });
 
+export const MAX_PRODUCT_BULK_IDS = 100;
+
+export const bulkDeleteProductsSchema = z.object({
+	productIds: z
+		.array(z.uuid())
+		.min(1, "Select at least one product")
+		.max(
+			MAX_PRODUCT_BULK_IDS,
+			`Cannot process more than ${MAX_PRODUCT_BULK_IDS} products at once`,
+		)
+		.transform((ids) => Array.from(new Set(ids))),
+});
+
+export type BulkDeleteProductsInput = z.infer<typeof bulkDeleteProductsSchema>;
+
 export const PRODUCT_SORT_FIELDS = ["name", "createdAt"] as const;
 export const productSortFieldSchema = z.enum(PRODUCT_SORT_FIELDS);
 export type ProductSortField = z.infer<typeof productSortFieldSchema>;
@@ -329,6 +344,10 @@ export const productSortDirSchema = z.enum(PRODUCT_SORT_DIRS);
 export type ProductSortDir = z.infer<typeof productSortDirSchema>;
 
 export const productListQuerySchema = paginationQuerySchema.extend({
+	search: z.preprocess(
+		emptyStringToUndefined,
+		z.string().trim().max(100).optional(),
+	),
 	status: z.preprocess(emptyStringToUndefined, stockStatusSchema.optional()),
 	brandId: z.preprocess(emptyStringToUndefined, z.uuid().optional()),
 	sku: z.preprocess(

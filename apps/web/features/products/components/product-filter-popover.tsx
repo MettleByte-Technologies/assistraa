@@ -18,7 +18,7 @@ import {
 	PopoverContent,
 	PopoverTrigger,
 } from "@workspace/ui/components/popover";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NavTabs, type NavTabValueItem } from "@/components/nav-tabs";
 import { useBrandsSearchQuery } from "@/features/catalog/hooks";
 import { useProductSkusSearchQuery } from "../hooks";
@@ -60,21 +60,22 @@ export function ProductFilterPopover({
 	const [draftBrandId, setDraftBrandId] = useState<string | undefined>(
 		applied.brandId,
 	);
-	const [brandSearch, setBrandSearch] = useState("");
+	const [brandInput, setBrandInput] = useState("");
+	const [brandQuery, setBrandQuery] = useState("");
+	const shouldSyncBrandInputRef = useRef(false);
 	const [draftSku, setDraftSku] = useState<string | undefined>(applied.sku);
-	const [skuSearch, setSkuSearch] = useState("");
+	const [skuInput, setSkuInput] = useState("");
+	const [skuQuery, setSkuQuery] = useState("");
 	const [draftFulfillment, setDraftFulfillment] = useState<
 		FulfillmentType | undefined
 	>(applied.fulfillment);
 
-	const { data: brands = [] } = useBrandsSearchQuery(workspaceId, brandSearch, {
+	const { data: brands = [] } = useBrandsSearchQuery(workspaceId, brandQuery, {
 		enabled: open,
 	});
-	const { data: skus = [] } = useProductSkusSearchQuery(
-		workspaceId,
-		skuSearch,
-		{ enabled: open },
-	);
+	const { data: skus = [] } = useProductSkusSearchQuery(workspaceId, skuQuery, {
+		enabled: open,
+	});
 
 	// Sync draft when popover opens
 	useEffect(() => {
@@ -82,9 +83,22 @@ export function ProductFilterPopover({
 		setDraftBrandId(applied.brandId);
 		setDraftSku(applied.sku);
 		setDraftFulfillment(applied.fulfillment);
-		setBrandSearch("");
-		setSkuSearch(applied.sku ?? "");
+		setBrandQuery("");
+		setSkuQuery("");
+		setBrandInput("");
+		shouldSyncBrandInputRef.current = Boolean(applied.brandId);
+		setSkuInput(applied.sku ?? "");
 	}, [open, applied.brandId, applied.sku, applied.fulfillment]);
+
+	// Populate brand input label once brands load for an already-applied brandId
+	useEffect(() => {
+		if (!open || !shouldSyncBrandInputRef.current || !draftBrandId) return;
+		const match = brands.find((b) => b.id === draftBrandId);
+		if (match) {
+			setBrandInput(match.name);
+			shouldSyncBrandInputRef.current = false;
+		}
+	}, [open, draftBrandId, brands]);
 
 	const activeCount =
 		(applied.brandId ? 1 : 0) +
@@ -92,6 +106,8 @@ export function ProductFilterPopover({
 		(applied.fulfillment ? 1 : 0);
 
 	const selectedBrand = brands.find((b) => b.id === draftBrandId) ?? null;
+	const brandIds = brands.map((b) => b.id);
+	const skuValues = skus.map((s) => s.sku);
 
 	const handleApply = () => {
 		onApply({
@@ -106,8 +122,10 @@ export function ProductFilterPopover({
 		setDraftBrandId(undefined);
 		setDraftSku(undefined);
 		setDraftFulfillment(undefined);
-		setBrandSearch("");
-		setSkuSearch("");
+		setBrandInput("");
+		setBrandQuery("");
+		setSkuInput("");
+		setSkuQuery("");
 		onClear();
 		setOpen(false);
 	};
@@ -135,31 +153,46 @@ export function ProductFilterPopover({
 					<div className="flex flex-col gap-1.5">
 						<Label>Brand</Label>
 						<Combobox
+							items={brandIds}
+							filter={null}
 							value={selectedBrand?.id ?? null}
+							onOpenChange={(isOpen) => {
+								if (isOpen) setBrandQuery("");
+							}}
 							onValueChange={(val) => {
 								setDraftBrandId(
 									typeof val === "string" && val ? val : undefined,
 								);
 							}}
-							inputValue={brandSearch}
-							onInputValueChange={(val) => setBrandSearch(val)}
+							inputValue={brandInput}
+							onInputValueChange={(val, details) => {
+								shouldSyncBrandInputRef.current = false;
+								setBrandInput(val);
+								if (details.reason !== "item-press") {
+									setBrandQuery(val);
+								}
+							}}
 							itemToStringLabel={(id) =>
 								brands.find((b) => b.id === id)?.name ?? String(id ?? "")
 							}
 						>
 							<ComboboxInput
 								placeholder="Search brand…"
-								showClear={Boolean(draftBrandId || brandSearch)}
+								showClear={Boolean(draftBrandId || brandInput)}
 								className="w-full"
 							/>
 							<ComboboxContent>
 								<ComboboxEmpty>No brands found.</ComboboxEmpty>
 								<ComboboxList>
-									{brands.map((brand) => (
-										<ComboboxItem key={brand.id} value={brand.id}>
-											{brand.name}
-										</ComboboxItem>
-									))}
+									{(brandId: string) => {
+										const brand = brands.find((b) => b.id === brandId);
+										if (!brand) return null;
+										return (
+											<ComboboxItem key={brand.id} value={brand.id}>
+												{brand.name}
+											</ComboboxItem>
+										);
+									}}
 								</ComboboxList>
 							</ComboboxContent>
 						</Combobox>
@@ -168,26 +201,36 @@ export function ProductFilterPopover({
 					<div className="flex flex-col gap-1.5">
 						<Label>SKU</Label>
 						<Combobox
+							items={skuValues}
+							filter={null}
 							value={draftSku ?? null}
+							onOpenChange={(isOpen) => {
+								if (isOpen) setSkuQuery("");
+							}}
 							onValueChange={(val) => {
 								setDraftSku(typeof val === "string" && val ? val : undefined);
 							}}
-							inputValue={skuSearch}
-							onInputValueChange={(val) => setSkuSearch(val)}
+							inputValue={skuInput}
+							onInputValueChange={(val, details) => {
+								setSkuInput(val);
+								if (details.reason !== "item-press") {
+									setSkuQuery(val);
+								}
+							}}
 						>
 							<ComboboxInput
 								placeholder="Search SKU…"
-								showClear={Boolean(draftSku || skuSearch)}
+								showClear={Boolean(draftSku || skuInput)}
 								className="w-full"
 							/>
 							<ComboboxContent>
 								<ComboboxEmpty>No SKUs found.</ComboboxEmpty>
 								<ComboboxList>
-									{skus.map((item) => (
-										<ComboboxItem key={item.sku} value={item.sku}>
-											{item.sku}
+									{(sku: string) => (
+										<ComboboxItem key={sku} value={sku}>
+											{sku}
 										</ComboboxItem>
-									))}
+									)}
 								</ComboboxList>
 							</ComboboxContent>
 						</Combobox>

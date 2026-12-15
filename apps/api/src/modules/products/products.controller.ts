@@ -1,4 +1,5 @@
 import {
+	bulkDeleteProductsSchema,
 	createProductSchema,
 	productIdParamSchema,
 	productListQuerySchema,
@@ -13,6 +14,7 @@ import type { ImageStorageRegistry } from "../../lib/storage/storage-registry";
 import type { AuthLocals } from "../../types/auth-locals";
 import { createProductContentSanitizer } from "./product-content.sanitizer";
 import {
+	bulkDeleteProducts,
 	copyProduct,
 	createProduct,
 	deleteProduct,
@@ -112,6 +114,20 @@ export function createProductsControllers(
 				userId: res.locals.authUser.id,
 				workspaceId,
 				id,
+			});
+			sendSuccess(res, result);
+		},
+
+		async bulkRemove(
+			req: Request,
+			res: Response<unknown, AuthLocals>,
+		): Promise<void> {
+			const { workspaceId } = workspaceIdParamSchema.parse(req.params);
+			const input = bulkDeleteProductsSchema.parse(req.body);
+			const result = await bulkDeleteProducts(prisma, {
+				userId: res.locals.authUser.id,
+				workspaceId,
+				input,
 			});
 			sendSuccess(res, result);
 		},

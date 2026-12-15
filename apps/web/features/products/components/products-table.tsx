@@ -2,7 +2,11 @@
 
 import { CopyIcon, EditIcon, MoreIcon, TrashIcon } from "@assistra/icons";
 import { IconLoader2, IconPackage } from "@tabler/icons-react";
-import type { ColumnDef, SortingState } from "@tanstack/react-table";
+import type {
+	ColumnDef,
+	RowSelectionState,
+	SortingState,
+} from "@tanstack/react-table";
 import {
 	type FulfillmentType,
 	formatCents,
@@ -36,11 +40,15 @@ interface ProductsTableProps {
 	total: number;
 	page: number;
 	pageSize: number;
+	search: string;
 	sorting: SortingState;
+	rowSelection?: RowSelectionState;
 	isLoading: boolean;
 	isRefetching: boolean;
 	copyingProductId: string | null;
+	onSearchChange: (nextSearch: string) => void;
 	onSortingChange: (nextSorting: SortingState) => void;
+	onRowSelectionChange?: (nextSelection: RowSelectionState) => void;
 	onPageChange: (nextPage: number) => void;
 	onPageSizeChange: (nextPageSize: number) => void;
 	onRowClick: (product: ProductListItemDto) => void;
@@ -54,11 +62,15 @@ export function ProductsTable({
 	total,
 	page,
 	pageSize,
+	search,
 	sorting,
+	rowSelection,
 	isLoading,
 	isRefetching,
 	copyingProductId,
+	onSearchChange,
 	onSortingChange,
+	onRowSelectionChange,
 	onPageChange,
 	onPageSizeChange,
 	onRowClick,
@@ -261,12 +273,25 @@ export function ProductsTable({
 			data={items}
 			getRowId={(row) => row.id}
 			enableRowSelection
+			rowSelection={
+				rowSelection && onRowSelectionChange
+					? { value: rowSelection, onChange: onRowSelectionChange }
+					: undefined
+			}
 			isLoading={isLoading}
 			isFetching={isRefetching}
+			search={{
+				value: search,
+				onChange: onSearchChange,
+				placeholder: "Search products...",
+			}}
 			sorting={{
 				value: sorting,
 				onChange: onSortingChange,
 			}}
+			emptyMessage={
+				search.trim() ? "No products match your search." : "No products found."
+			}
 			pagination={{
 				pageIndex: page - 1,
 				pageSize,

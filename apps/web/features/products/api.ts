@@ -1,4 +1,5 @@
 import type {
+	BulkDeleteProductsInput,
 	CreateProductInput,
 	MediaAssetDto,
 	Paginated,
@@ -25,6 +26,7 @@ export function listProducts(
 			pageSize: query.pageSize,
 			sortBy: query.sortBy,
 			sortDir: query.sortDir,
+			...(query.search ? { search: query.search } : {}),
 			...(query.status ? { status: query.status } : {}),
 			...(query.brandId ? { brandId: query.brandId } : {}),
 			...(query.sku ? { sku: query.sku } : {}),
@@ -71,6 +73,16 @@ export function deleteProduct(
 	id: string,
 ): Promise<{ id: string }> {
 	return http.delete<{ id: string }>(`${basePath(workspaceId)}/${id}`);
+}
+
+export function bulkDeleteProducts(
+	workspaceId: string,
+	input: BulkDeleteProductsInput,
+): Promise<{ deletedCount: number }> {
+	return http.post<{ deletedCount: number }, BulkDeleteProductsInput>(
+		`${basePath(workspaceId)}/bulk/delete`,
+		input,
+	);
 }
 
 export async function copyProduct(
