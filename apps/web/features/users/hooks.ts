@@ -20,7 +20,8 @@ import type { WorkspaceUsersQuery } from "./api";
 
 export const userKeys = {
 	all: ["users"] as const,
-	list: (params: WorkspaceUsersQuery) => [...userKeys.all, "list", params] as const,
+	list: (params: WorkspaceUsersQuery) =>
+		[...userKeys.all, "list", params] as const,
 };
 
 export function useWorkspaceUsersQuery(

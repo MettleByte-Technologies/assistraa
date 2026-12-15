@@ -1,75 +1,75 @@
 {
-  "skills": {
-    "better-auth-best-practices": {
-      "commit": "20c9e88a5c007461a703f1c213572b073196113e",
-      "computedHash": "2773c3687f2cf96d659049ebf2d8c86058a33541b09360712df0dc6b1404c403",
-      "skillPath": "better-auth/best-practices/SKILL.md",
-      "source": "better-auth/skills",
-      "sourceType": "github"
-    },
-    "better-auth-security-best-practices": {
-      "commit": "20c9e88a5c007461a703f1c213572b073196113e",
-      "computedHash": "36e9710eaa13c61c00bec00a4902fdc6ed829e6de13127238ae57494e93c1d9d",
-      "skillPath": "security/SKILL.md",
-      "source": "better-auth/skills",
-      "sourceType": "github"
-    },
-    "codebase-design": {
-      "commit": "9169c92c5e536f285f006f878095963b4afc675e",
-      "computedHash": "d40f025dc1b0f2020663260f38f2bcb8d6ed3523afb11e5fda624b01238677e8",
-      "skillPath": "skills/engineering/codebase-design/SKILL.md",
-      "source": "mattpocock/skills",
-      "sourceType": "github"
-    },
-    "create-auth": {
-      "commit": "20c9e88a5c007461a703f1c213572b073196113e",
-      "computedHash": "6f68253a5ab812aa8c9b70c57609aca763093a594e3b07163142e0fa7d64904a",
-      "skillPath": "better-auth/create-auth/SKILL.md",
-      "source": "better-auth/skills",
-      "sourceType": "github"
-    },
-    "email-and-password-best-practices": {
-      "commit": "20c9e88a5c007461a703f1c213572b073196113e",
-      "computedHash": "407c1244202876daa748818ed41dc55afde1b3f7aec48ae3a1f1c8a7ee40465e",
-      "skillPath": "better-auth/emailAndPassword/SKILL.md",
-      "source": "better-auth/skills",
-      "sourceType": "github"
-    },
-    "improve-codebase-architecture": {
-      "commit": "9169c92c5e536f285f006f878095963b4afc675e",
-      "computedHash": "5d69191136d3a0d622ff3a4a07dfa96ec286326380946b8a5e335d5cb6f6b8bc",
-      "skillPath": "skills/engineering/improve-codebase-architecture/SKILL.md",
-      "source": "mattpocock/skills",
-      "sourceType": "github"
-    },
-    "organization-best-practices": {
-      "commit": "20c9e88a5c007461a703f1c213572b073196113e",
-      "computedHash": "e5b1238c3b62c789918fe397ed52787742e50944343de33f459629f29b0fe922",
-      "skillPath": "better-auth/organization/SKILL.md",
-      "source": "better-auth/skills",
-      "sourceType": "github"
-    },
-    "prisma-postgres": {
-      "commit": "8bc720f16102b3acce16e789c027f19b26492e87",
-      "computedHash": "bc15ea262db09a5372b2308d08d553d1437398b8eaf282d6c811db9b22524d85",
-      "skillPath": "prisma-postgres/SKILL.md",
-      "source": "prisma/skills",
-      "sourceType": "github"
-    },
-    "two-factor-authentication-best-practices": {
-      "commit": "20c9e88a5c007461a703f1c213572b073196113e",
-      "computedHash": "89ca7fde92a69aec2cf7407d29058c5428e17d228e2578c79e0129d128524f38",
-      "skillPath": "better-auth/twoFactor/SKILL.md",
-      "source": "better-auth/skills",
-      "sourceType": "github"
-    },
-    "unslop": {
-      "commit": "8091f22aaf303843caf45528541f746b4767e3de",
-      "computedHash": "304629915f4c8a94e67a467c3b4d2bfe25d092de900a08441aacf0737b7db604",
-      "skillPath": "skills/unslop/SKILL.md",
-      "source": "heydamir/unslop",
-      "sourceType": "github"
-    }
-  },
-  "version": 2
+	"skills": {
+		"better-auth-best-practices": {
+			"commit": "20c9e88a5c007461a703f1c213572b073196113e",
+			"computedHash": "2773c3687f2cf96d659049ebf2d8c86058a33541b09360712df0dc6b1404c403",
+			"skillPath": "better-auth/best-practices/SKILL.md",
+			"source": "better-auth/skills",
+			"sourceType": "github"
+		},
+		"better-auth-security-best-practices": {
+			"commit": "20c9e88a5c007461a703f1c213572b073196113e",
+			"computedHash": "36e9710eaa13c61c00bec00a4902fdc6ed829e6de13127238ae57494e93c1d9d",
+			"skillPath": "security/SKILL.md",
+			"source": "better-auth/skills",
+			"sourceType": "github"
+		},
+		"codebase-design": {
+			"commit": "9169c92c5e536f285f006f878095963b4afc675e",
+			"computedHash": "d40f025dc1b0f2020663260f38f2bcb8d6ed3523afb11e5fda624b01238677e8",
+			"skillPath": "skills/engineering/codebase-design/SKILL.md",
+			"source": "mattpocock/skills",
+			"sourceType": "github"
+		},
+		"create-auth": {
+			"commit": "20c9e88a5c007461a703f1c213572b073196113e",
+			"computedHash": "6f68253a5ab812aa8c9b70c57609aca763093a594e3b07163142e0fa7d64904a",
+			"skillPath": "better-auth/create-auth/SKILL.md",
+			"source": "better-auth/skills",
+			"sourceType": "github"
+		},
+		"email-and-password-best-practices": {
+			"commit": "20c9e88a5c007461a703f1c213572b073196113e",
+			"computedHash": "407c1244202876daa748818ed41dc55afde1b3f7aec48ae3a1f1c8a7ee40465e",
+			"skillPath": "better-auth/emailAndPassword/SKILL.md",
+			"source": "better-auth/skills",
+			"sourceType": "github"
+		},
+		"improve-codebase-architecture": {
+			"commit": "9169c92c5e536f285f006f878095963b4afc675e",
+			"computedHash": "5d69191136d3a0d622ff3a4a07dfa96ec286326380946b8a5e335d5cb6f6b8bc",
+			"skillPath": "skills/engineering/improve-codebase-architecture/SKILL.md",
+			"source": "mattpocock/skills",
+			"sourceType": "github"
+		},
+		"organization-best-practices": {
+			"commit": "20c9e88a5c007461a703f1c213572b073196113e",
+			"computedHash": "e5b1238c3b62c789918fe397ed52787742e50944343de33f459629f29b0fe922",
+			"skillPath": "better-auth/organization/SKILL.md",
+			"source": "better-auth/skills",
+			"sourceType": "github"
+		},
+		"prisma-postgres": {
+			"commit": "8bc720f16102b3acce16e789c027f19b26492e87",
+			"computedHash": "bc15ea262db09a5372b2308d08d553d1437398b8eaf282d6c811db9b22524d85",
+			"skillPath": "prisma-postgres/SKILL.md",
+			"source": "prisma/skills",
+			"sourceType": "github"
+		},
+		"two-factor-authentication-best-practices": {
+			"commit": "20c9e88a5c007461a703f1c213572b073196113e",
+			"computedHash": "89ca7fde92a69aec2cf7407d29058c5428e17d228e2578c79e0129d128524f38",
+			"skillPath": "better-auth/twoFactor/SKILL.md",
+			"source": "better-auth/skills",
+			"sourceType": "github"
+		},
+		"unslop": {
+			"commit": "8091f22aaf303843caf45528541f746b4767e3de",
+			"computedHash": "304629915f4c8a94e67a467c3b4d2bfe25d092de900a08441aacf0737b7db604",
+			"skillPath": "skills/unslop/SKILL.md",
+			"source": "heydamir/unslop",
+			"sourceType": "github"
+		}
+	},
+	"version": 2
 }

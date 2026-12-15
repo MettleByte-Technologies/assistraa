@@ -4,6 +4,7 @@ export * from "./ecommerce";
 export * from "./media";
 export * from "./navigation";
 export * from "./products";
+export * from "./reports";
 export * from "./users";
 export * from "./warehouses";
 export * from "./workspaces";

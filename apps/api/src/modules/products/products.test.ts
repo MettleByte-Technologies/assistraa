@@ -54,10 +54,10 @@ interface ProductRow {
 	brandId: string;
 	productCategoryId: string;
 	name: string;
-	upc: string;
+	upc: string | null;
 	asin: string | null;
 	salesChannel: "AMAZON" | "SHOPIFY" | "WALMART";
-	fulfillment: "DROPSHIP" | "FBA" | "WFS";
+	fulfillment: "DROPSHIP" | "FBA" | "FBM" | "WFS";
 	links: string[];
 	description: string | null;
 	imageAssetId: string | null;
@@ -263,7 +263,7 @@ function makeInMemoryDb(options?: {
 			const term = (where.upc as { contains: string }).contains
 				.replace(/\\([%_\\])/g, "$1")
 				.toLowerCase();
-			if (!row.upc.toLowerCase().includes(term)) return false;
+			if (!row.upc?.toLowerCase().includes(term)) return false;
 		}
 		if (
 			where.brand &&
@@ -962,22 +962,18 @@ describe("products schemas & validations", () => {
 		).toBe(false);
 	});
 
-	it("rejects every disallowed channel/fulfillment pair", () => {
-		const badPairs: Array<
-			["AMAZON" | "SHOPIFY" | "WALMART", "DROPSHIP" | "FBA" | "WFS"]
-		> = [
-			["AMAZON", "WFS"],
-			["SHOPIFY", "FBA"],
-			["SHOPIFY", "WFS"],
-			["WALMART", "FBA"],
-		];
-		for (const [salesChannel, fulfillment] of badPairs) {
-			const res = createProductSchema.safeParse({
-				...baseInput(),
-				salesChannel,
-				fulfillment,
-			});
-			expect(res.success).toBe(false);
+	it("accepts every channel/fulfillment pair including FBM on all channels", () => {
+		const channels = ["AMAZON", "SHOPIFY", "WALMART"] as const;
+		const fulfillments = ["DROPSHIP", "FBA", "FBM", "WFS"] as const;
+		for (const salesChannel of channels) {
+			for (const fulfillment of fulfillments) {
+				const res = createProductSchema.safeParse({
+					...baseInput(),
+					salesChannel,
+					fulfillment,
+				});
+				expect(res.success).toBe(true);
+			}
 		}
 	});
 });
@@ -1961,5 +1957,77 @@ describe("products service", () => {
 			}),
 		});
 		expect(recreated.variants[0]?.sku).toBe("BULK-1");
+	});
+
+	it("supports null UPC in DTO, copy, update without upc, rejects invalid upc on update, and searches by UPC safely", async () => {
+		const db = makeInMemoryDb();
+		const prisma = db as unknown as PrismaClient;
+
+		const created = await createProduct(prisma, {
+			userId: "u-1",
+			workspaceId: WS1,
+			input: baseInput({
+				name: "Imported Product",
+				upc: "111222333444",
+				variants: [baseVariant({ sku: "IMP-1" })],
+			}),
+		});
+		const withUpc = await createProduct(prisma, {
+			userId: "u-1",
+			workspaceId: WS1,
+			input: baseInput({
+				name: "Catalog Product",
+				upc: "999888777666",
+				variants: [baseVariant({ sku: "CAT-1" })],
+			}),
+		});
+
+		// Simulate an imported product whose UPC is null in the database
+		const importedRow = db._products.find((p) => p.id === created.id);
+		expect(importedRow).toBeDefined();
+		if (importedRow) importedRow.upc = null;
+
+		const detail = await getProduct(prisma, {
+			userId: "u-1",
+			workspaceId: WS1,
+			id: created.id,
+		});
+		expect(detail.upc).toBeNull();
+
+		const copied = await copyProduct(prisma, {
+			userId: "u-1",
+			workspaceId: WS1,
+			id: created.id,
+		});
+		expect(copied.upc).toBeNull();
+
+		// Updating without sending upc is allowed and preserves null
+		const updated = await updateProduct(prisma, {
+			userId: "u-1",
+			workspaceId: WS1,
+			id: created.id,
+			input: updateProductSchema.parse({ name: "Imported Product Renamed" }),
+		});
+		expect(updated.name).toBe("Imported Product Renamed");
+		expect(updated.upc).toBeNull();
+
+		// Sending an invalid or null UPC on update is rejected by updateProductSchema
+		expect(updateProductSchema.safeParse({ upc: "" }).success).toBe(false);
+		expect(updateProductSchema.safeParse({ upc: "12345" }).success).toBe(false);
+		expect(updateProductSchema.safeParse({ upc: null }).success).toBe(false);
+
+		// Searching by UPC still works when some products have null UPC
+		const searchRes = await listProducts(prisma, {
+			userId: "u-1",
+			workspaceId: WS1,
+			query: {
+				page: 1,
+				pageSize: 10,
+				search: "999888",
+				sortBy: "createdAt",
+				sortDir: "desc",
+			},
+		});
+		expect(searchRes.items.map((i) => i.id)).toEqual([withUpc.id]);
 	});
 });

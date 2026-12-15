@@ -365,8 +365,19 @@ async function getAssignableWorkspaces(db: PrismaClient, actor: Actor) {
 }
 
 function paginateUserRows<
-	TUser extends { id: string; name: string; email: string; role: string; status: string },
-	TInvitation extends { id: string; email: string; role: string; status: string },
+	TUser extends {
+		id: string;
+		name: string;
+		email: string;
+		role: string;
+		status: string;
+	},
+	TInvitation extends {
+		id: string;
+		email: string;
+		role: string;
+		status: string;
+	},
 >(
 	users: TUser[],
 	invitations: TInvitation[],
@@ -381,10 +392,17 @@ function paginateUserRows<
 	const search = params.search?.toLocaleLowerCase();
 	const rows = [
 		...users
-			.filter((user) => !search || `${user.name} ${user.email}`.toLocaleLowerCase().includes(search))
+			.filter(
+				(user) =>
+					!search ||
+					`${user.name} ${user.email}`.toLocaleLowerCase().includes(search),
+			)
 			.map((value) => ({ kind: "user" as const, value })),
 		...invitations
-			.filter((invitation) => !search || invitation.email.toLocaleLowerCase().includes(search))
+			.filter(
+				(invitation) =>
+					!search || invitation.email.toLocaleLowerCase().includes(search),
+			)
 			.map((value) => ({ kind: "invitation" as const, value })),
 	];
 	const fieldValue = (row: (typeof rows)[number]) => {
@@ -393,16 +411,25 @@ function paginateUserRows<
 		return row.kind === "user" ? row.value.name : row.value.email;
 	};
 	rows.sort((a, b) => {
-		const result = fieldValue(a).localeCompare(fieldValue(b), undefined, { sensitivity: "base" });
-		return (params.sortOrder === "desc" ? -result : result) || a.kind.localeCompare(b.kind);
+		const result = fieldValue(a).localeCompare(fieldValue(b), undefined, {
+			sensitivity: "base",
+		});
+		return (
+			(params.sortOrder === "desc" ? -result : result) ||
+			a.kind.localeCompare(b.kind)
+		);
 	});
 	const pageIndex = params.page ?? 1;
 	const pageSize = params.pageSize ?? 10;
 	const start = (pageIndex - 1) * pageSize;
 	const page = rows.slice(start, start + pageSize);
 	return {
-		users: page.filter((row) => row.kind === "user").map((row) => row.value as TUser),
-		invitations: page.filter((row) => row.kind === "invitation").map((row) => row.value as TInvitation),
+		users: page
+			.filter((row) => row.kind === "user")
+			.map((row) => row.value as TUser),
+		invitations: page
+			.filter((row) => row.kind === "invitation")
+			.map((row) => row.value as TInvitation),
 		rowOrder: page.map((row) => ({ kind: row.kind, id: row.value.id })),
 		totalRows: rows.length,
 	};

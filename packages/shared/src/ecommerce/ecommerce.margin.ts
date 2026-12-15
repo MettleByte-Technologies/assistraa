@@ -31,7 +31,7 @@ function assertNonNegativeInteger(value: number, name: string): void {
  * Computes marginPercent = (marginAmount / totalCosts) * 100 rounded to 2 decimal
  * places (round half away from zero) using exact BigInt integer math.
  */
-function computeMarginPercent(
+export function computeMarginPercent(
 	marginAmount: number,
 	totalCosts: number,
 ): number | null {
@@ -56,6 +56,18 @@ function computeMarginPercent(
 }
 
 /**
+ * Calculates channel seller fee using round-half-up integer math.
+ */
+export function calculateSellerFee(
+	salesPrice: number,
+	channel: SalesChannel,
+): number {
+	assertNonNegativeInteger(salesPrice, "salesPrice");
+	const feePercent = CHANNEL_FEE_PERCENTS[channel];
+	return Number((BigInt(salesPrice) * BigInt(feePercent) + 50n) / 100n);
+}
+
+/**
  * Calculates variant sales price, channel seller fee (round-half-up),
  * total costs, margin amount, and margin percentage using integer cents.
  */
@@ -73,9 +85,7 @@ export function calculateVariantCosts(
 
 	const salesPrice = input.sellingPrice + input.shippingCharged;
 	const feePercent = CHANNEL_FEE_PERCENTS[input.channel];
-	const sellerFee = Number(
-		(BigInt(salesPrice) * BigInt(feePercent) + 50n) / 100n,
-	);
+	const sellerFee = calculateSellerFee(salesPrice, input.channel);
 
 	const totalCosts =
 		input.cogs +

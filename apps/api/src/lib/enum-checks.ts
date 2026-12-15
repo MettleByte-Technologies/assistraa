@@ -1,6 +1,9 @@
 import type {
 	AccountType as SharedAccountType,
 	FulfillmentType as SharedFulfillmentType,
+	ReportImportRowState as SharedReportImportRowState,
+	ReportImportStatus as SharedReportImportStatus,
+	ReportStatus as SharedReportStatus,
 	Role as SharedRole,
 	SalesChannel as SharedSalesChannel,
 	WarehouseStatus as SharedWarehouseStatus,
@@ -8,6 +11,9 @@ import type {
 import type {
 	AccountType as PrismaAccountType,
 	FulfillmentType as PrismaFulfillmentType,
+	ReportImportRowState as PrismaReportImportRowState,
+	ReportImportStatus as PrismaReportImportStatus,
+	ReportStatus as PrismaReportStatus,
 	Role as PrismaRole,
 	SalesChannel as PrismaSalesChannel,
 	WarehouseStatus as PrismaWarehouseStatus,
@@ -32,10 +38,23 @@ const _fulfillmentTypeCheck: AssertEqual<
 	SharedFulfillmentType,
 	PrismaFulfillmentType
 > = true;
+const _reportStatusCheck: AssertEqual<SharedReportStatus, PrismaReportStatus> =
+	true;
+const _reportImportStatusCheck: AssertEqual<
+	SharedReportImportStatus,
+	PrismaReportImportStatus
+> = true;
+const _reportImportRowStateCheck: AssertEqual<
+	SharedReportImportRowState,
+	PrismaReportImportRowState
+> = true;
 
 export {
 	_accountTypeCheck,
 	_fulfillmentTypeCheck,
+	_reportImportRowStateCheck,
+	_reportImportStatusCheck,
+	_reportStatusCheck,
 	_roleCheck,
 	_salesChannelCheck,
 	_warehouseStatusCheck,

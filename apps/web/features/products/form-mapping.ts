@@ -364,7 +364,7 @@ export function productDetailToFormValues(
 		productCategoryId: dto.productCategoryId,
 		productCategoryName: dto.productCategory.name,
 		name: dto.name,
-		upc: dto.upc,
+		upc: dto.upc ?? "",
 		asin: dto.asin ?? "",
 		salesChannel: dto.salesChannel,
 		fulfillment: dto.fulfillment,

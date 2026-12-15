@@ -32,6 +32,7 @@ import { FULFILLMENT_LABELS } from "../labels";
 const FULFILLMENT_TONES: Record<FulfillmentType, BadgeTone> = {
 	DROPSHIP: "success",
 	FBA: "info",
+	FBM: "warning",
 	WFS: "violet",
 };
 

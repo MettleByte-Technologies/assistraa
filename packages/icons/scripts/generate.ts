@@ -162,9 +162,7 @@ async function main() {
 	const sources: Source[] = rawSources.map((s) => {
 		const count = nameCounts.get(s.rawComponent.toLowerCase()) ?? 0;
 		const component =
-			count > 1
-				? `${toPascal(s.category)}${s.rawComponent}`
-				: s.rawComponent;
+			count > 1 ? `${toPascal(s.category)}${s.rawComponent}` : s.rawComponent;
 		return {
 			file: s.file,
 			category: s.category,

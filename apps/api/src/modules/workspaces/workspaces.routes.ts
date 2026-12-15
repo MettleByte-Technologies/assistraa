@@ -5,6 +5,7 @@ import { brandsRoutes } from "../brands/brands.routes";
 import { createMediaRoutes } from "../media/media.routes";
 import { productCategoriesRoutes } from "../product-categories/product-categories.routes";
 import { createProductsRoutes } from "../products/products.routes";
+import { reportsRoutes } from "../reports/reports.routes";
 import { variantTypesRoutes } from "../variant-types/variant-types.routes";
 import { warehousesRoutes } from "../warehouses/warehouses.routes";
 import {
@@ -37,6 +38,7 @@ export function createWorkspacesRoutes(deps?: {
 	router.use("/:workspaceId/product-categories", productCategoriesRoutes);
 	router.use("/:workspaceId/variant-types", variantTypesRoutes);
 	router.use("/:workspaceId/warehouses", warehousesRoutes);
+	router.use("/:workspaceId/reports", reportsRoutes);
 	if (deps?.imageStorageRegistry) {
 		router.use(
 			"/:workspaceId/products",

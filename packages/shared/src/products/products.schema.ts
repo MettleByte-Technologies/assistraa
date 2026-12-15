@@ -39,23 +39,26 @@ function emptyOrNullToNull(val: unknown): unknown {
 }
 
 const UPC_REGEX = /^\d{12,14}$/;
-const ASIN_REGEX = /^[A-Za-z0-9]{1,20}$/;
+export const ASIN_REGEX = /^[A-Za-z0-9]{1,20}$/;
+export const MAX_PRODUCT_NAME_LENGTH = 200;
+export const MAX_VARIANT_NAME_LENGTH = 100;
+export const MAX_SKU_LENGTH = 64;
 
 export const productNameSchema = z
 	.string()
 	.transform(normalizeLookupName)
-	.pipe(z.string().min(1).max(200));
+	.pipe(z.string().min(1).max(MAX_PRODUCT_NAME_LENGTH));
 
 export const variantNameSchema = z
 	.string()
 	.transform(normalizeLookupName)
-	.pipe(z.string().min(1).max(100));
+	.pipe(z.string().min(1).max(MAX_VARIANT_NAME_LENGTH));
 
 export const variantSkuSchema = z
 	.string()
 	.trim()
 	.min(1)
-	.max(64)
+	.max(MAX_SKU_LENGTH)
 	.refine((val) => !/\s/.test(val), {
 		message: "SKU must not contain spaces",
 	});
@@ -460,7 +463,7 @@ export interface ProductDetailDto {
 		name: string;
 	};
 	name: string;
-	upc: string;
+	upc: string | null;
 	asin: string | null;
 	salesChannel: SalesChannel;
 	fulfillment: FulfillmentType;

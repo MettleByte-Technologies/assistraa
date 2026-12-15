@@ -61,13 +61,9 @@ export function BasicInformationStep({
 		control,
 		register,
 		setValue,
-		getValues,
 		formState: { errors },
 	} = useFormContext<ProductFormValues>();
 
-	const [fulfillmentClearedNotice, setFulfillmentClearedNotice] = useState<
-		string | null
-	>(null);
 	const [linkDraft, setLinkDraft] = useState("");
 	const [linkDraftError, setLinkDraftError] = useState<string | null>(null);
 
@@ -89,18 +85,6 @@ export function BasicInformationStep({
 			shouldDirty: true,
 			shouldValidate: true,
 		});
-		const currentFulfillment = getValues("fulfillment");
-		if (
-			currentFulfillment &&
-			!isFulfillmentAllowed(nextChannel, currentFulfillment)
-		) {
-			setValue("fulfillment", "", { shouldDirty: true, shouldValidate: true });
-			setFulfillmentClearedNotice(
-				`${FULFILLMENT_LABELS[currentFulfillment]} is not allowed for ${SALES_CHANNEL_LABELS[nextChannel]} and was cleared.`,
-			);
-		} else {
-			setFulfillmentClearedNotice(null);
-		}
 	};
 
 	const handleAddLink = () => {
@@ -270,7 +254,6 @@ export function BasicInformationStep({
 							<Select
 								value={field.value}
 								onValueChange={(val) => {
-									setFulfillmentClearedNotice(null);
 									field.onChange(val);
 									field.onBlur();
 								}}
@@ -291,11 +274,6 @@ export function BasicInformationStep({
 							</Select>
 						)}
 					/>
-					{fulfillmentClearedNotice ? (
-						<p className="text-xs text-amber-600 dark:text-amber-400">
-							{fulfillmentClearedNotice}
-						</p>
-					) : null}
 					<FieldError errors={[errors.fulfillment]} />
 				</Field>
 

@@ -55,6 +55,7 @@ Copy-Item apps/web/.env.example apps/web/.env
 ```
 
 In `apps/api/.env`, set:
+
 - `DATABASE_URL` — your local PostgreSQL connection string (e.g. `postgresql://postgres:<your-password>@localhost:5432/assistra`)
 - `BETTER_AUTH_SECRET` — a random secret of at least 32 characters (e.g. `openssl rand -hex 32`)
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` — SMTP credentials for OTP and welcome emails

@@ -6,21 +6,15 @@ import {
 	salesChannelSchema,
 } from "./ecommerce.enums";
 
-const ALLOWED_FULFILLMENTS_BY_CHANNEL: Record<
-	SalesChannel,
-	readonly FulfillmentType[]
-> = {
-	AMAZON: ["DROPSHIP", "FBA"],
-	SHOPIFY: ["DROPSHIP"],
-	WALMART: ["DROPSHIP", "WFS"],
-};
-
-/** Checks whether a fulfillment type is permitted for the given sales channel. */
+/**
+ * Checks whether a fulfillment type is permitted for the given sales channel.
+ * Channel-specific restrictions are currently disabled; channel rules may return later.
+ */
 export function isFulfillmentAllowed(
-	channel: SalesChannel,
-	fulfillment: FulfillmentType,
+	_channel: SalesChannel,
+	_fulfillment: FulfillmentType,
 ): boolean {
-	return ALLOWED_FULFILLMENTS_BY_CHANNEL[channel].includes(fulfillment);
+	return true;
 }
 
 /** Zod superRefine helper enforcing channel/fulfillment compatibility on product schemas. */
@@ -70,6 +64,8 @@ export const variantCostInputSchema = z.object({
 
 export type VariantCostInput = z.infer<typeof variantCostInputSchema>;
 
+export const MAX_LOOKUP_NAME_LENGTH = 100;
+
 /** Trims and collapses internal whitespace runs to a single space. */
 export function normalizeLookupName(value: string): string {
 	return value.trim().replace(/\s+/g, " ");
@@ -78,7 +74,7 @@ export function normalizeLookupName(value: string): string {
 export const lookupNameSchema = z
 	.string()
 	.transform(normalizeLookupName)
-	.pipe(z.string().min(1).max(100));
+	.pipe(z.string().min(1).max(MAX_LOOKUP_NAME_LENGTH));
 
 export const createLookupSchema = z.object({
 	name: lookupNameSchema,

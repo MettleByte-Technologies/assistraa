@@ -1,79 +1,94 @@
 ## Signup & Login UI [done]
+
 - [x] Typography scale (`.type-*`) in `packages/ui/src/styles/globals.css` & `/design-system`
 - [x] `/signup` (`apps/web/app/(auth)/signup/page.tsx`) with `SignupForm` + 6-digit OTP step
 - [x] `/login` (`apps/web/app/(auth)/login/page.tsx`) with `LoginForm` + 2FA / unverified OTP step
-Files: `apps/web/features/auth/components/*`, `apps/web/app/(auth)/*`, `packages/ui/src/components/*`
-Notes: Built on shadcn `signup-05` structure with `@workspace/ui` buttons and semantic `.type-*` classes.
-Open: `/forgot-password`, `/reset-password`, and `/onboarding` UI pages not started.
+      Files: `apps/web/features/auth/components/*`, `apps/web/app/(auth)/*`, `packages/ui/src/components/*`
+      Notes: Built on shadcn `signup-05` structure with `@workspace/ui` buttons and semantic `.type-*` classes.
+      Open: `/forgot-password`, `/reset-password`, and `/onboarding` UI pages not started.
 
 ## Onboarding UI [done]
+
 - [x] `/onboarding` (`apps/web/app/(auth)/onboarding/page.tsx`) with session & `onboardingCompleted` guard
 - [x] 2-step `OnboardingForm` (Step 1: Individual vs Organization; Step 2: Name, Role chips, Industry, conditional Org fields)
-Files: `apps/web/features/users/*`, `apps/web/app/(auth)/onboarding/page.tsx`
-Notes: Uses `@workspace/shared` `onboardingSchema`, `@assistra/icons`, `Combobox`, and `motion` transitions.
+      Files: `apps/web/features/users/*`, `apps/web/app/(auth)/onboarding/page.tsx`
+      Notes: Uses `@workspace/shared` `onboardingSchema`, `@assistra/icons`, `Combobox`, and `motion` transitions.
 
 ## Forgot & Reset Password UI [done]
+
 - [x] `/forgot-password` (`apps/web/app/(auth)/forgot-password/page.tsx`) with generic confirmation state
 - [x] `/reset-password` (`apps/web/app/(auth)/reset-password/page.tsx`) with `?token=` guard & `<Suspense>`
-Files: `apps/web/features/auth/components/forgot-password-form.tsx`, `apps/web/features/auth/components/reset-password-form.tsx`
-Notes: Uses `forgotPasswordSchema`, `resetPasswordSchema` + `confirmPassword`, `@assistra/icons`, and `motion`.
+      Files: `apps/web/features/auth/components/forgot-password-form.tsx`, `apps/web/features/auth/components/reset-password-form.tsx`
+      Notes: Uses `forgotPasswordSchema`, `resetPasswordSchema` + `confirmPassword`, `@assistra/icons`, and `motion`.
 
 ## Navigation [done]
+
 - [x] Data-only navigation tree (`POPOVER_NAVIGATION`, `SIDEBAR_NAVIGATION`, `NAVIGATION_TREE`), `ALL_NAV_KEYS`, and `getVisibleNavTree` in `@workspace/shared`
-Files: `packages/shared/src/navigation/navigation.config.ts`, `packages/shared/src/navigation/index.ts`, `apps/api/src/navigation.test.ts`
-Notes: Pure TS with no Prisma/Node/route/icon imports; `requiresAccountType: "ORGANIZATION"` on `popover.workspaces`; non-toggleable `popover` & `support`.
-Open: Sidebar UI, app shell, `/goals` static page, settings UI, and nav preference API/DB persistence not started.
+      Files: `packages/shared/src/navigation/navigation.config.ts`, `packages/shared/src/navigation/index.ts`, `apps/api/src/navigation.test.ts`
+      Notes: Pure TS with no Prisma/Node/route/icon imports; `requiresAccountType: "ORGANIZATION"` on `popover.workspaces`; non-toggleable `popover` & `support`.
+      Open: Sidebar UI, app shell, `/goals` static page, settings UI, and nav preference API/DB persistence not started.
 
 ## App Shell & Sidebar [done]
+
 - [x] `AppSidebar`, `AppShell`, and `NAV_META` route/icon registry in `apps/web/features/navigation/*`
 - [x] `(app)` layout (`apps/web/app/(app)/layout.tsx`), static `/goals` page, and post-onboarding/login redirect to `/goals`
-Files: `apps/web/features/navigation/*`, `apps/web/app/(app)/*`, `packages/ui/src/components/{popover,avatar,collapsible,tooltip,sheet}.tsx`
-Notes: 268px collapsible sidebar with 20px padding, accordion groups, `#EAF1F2` active state with yellow-accented primary icons, and bottom user profile `Popover` with Logout.
-Open: Remaining sidebar routes, settings UI, and nav preference API/DB persistence not started.
-
+      Files: `apps/web/features/navigation/*`, `apps/web/app/(app)/*`, `packages/ui/src/components/{popover,avatar,collapsible,tooltip,sheet}.tsx`
+      Notes: 268px collapsible sidebar with 20px padding, accordion groups, `#EAF1F2` active state with yellow-accented primary icons, and bottom user profile `Popover` with Logout.
+      Open: Remaining sidebar routes, settings UI, and nav preference API/DB persistence not started.
 
 ## Sidebar Workspace Switcher [done]
+
 - [x] Added workspace switcher list (initials badge, name, `memberCount`, active ring + `TickCircleIcon`) at the top of the user `Popover` in `AppSidebar`
 - [x] Added `fetchWorkspaces` / `switchWorkspace` (`POST /api/workspaces/:workspaceId/switch`) and `activeWorkspaceId` on `GET /api/users/me`
-Files: `apps/web/features/navigation/components/app-sidebar.tsx`, `apps/web/features/workspaces/{api,hooks}.ts`, `apps/web/features/auth/api.ts`, `packages/ui/src/components/skeleton.tsx`
-Notes: Uses `Skeleton` for loading state and `max-h-56 overflow-y-auto` cap above navigation links and Logout.
-Open: None.
-
+      Files: `apps/web/features/navigation/components/app-sidebar.tsx`, `apps/web/features/workspaces/{api,hooks}.ts`, `apps/web/features/auth/api.ts`, `packages/ui/src/components/skeleton.tsx`
+      Notes: Uses `Skeleton` for loading state and `max-h-56 overflow-y-auto` cap above navigation links and Logout.
+      Open: None.
 
 ## Workspaces & Invitations Pages [done]
+
 - [x] Added `/workspaces` (`WorkspacesList` with inline title edit & `AlertDialog` delete, `CreateWorkspaceDialog` gated by `canCreateWorkspace`)
 - [x] Added `/workspaces/invitations` (`InvitationsList` with `Workspace`, `Invited By`, `Role`, `Status`, and `AlertDialog`-confirmed Accept/Reject actions)
-Files: `apps/web/app/(app)/workspaces/page.tsx`, `apps/web/app/(app)/workspaces/invitations/page.tsx`, `apps/web/features/workspaces/*`, `packages/ui/src/components/{table,dialog,alert-dialog}.tsx`
-Notes: Uses `.type-*` typography, `@assistra/icons`, `shadcn` Base UI primitives, and `WorkspacesSubnav`.
-Open: Separate Invite Users page not started.
-
+      Files: `apps/web/app/(app)/workspaces/page.tsx`, `apps/web/app/(app)/workspaces/invitations/page.tsx`, `apps/web/features/workspaces/*`, `packages/ui/src/components/{table,dialog,alert-dialog}.tsx`
+      Notes: Uses `.type-*` typography, `@assistra/icons`, `shadcn` Base UI primitives, and `WorkspacesSubnav`.
+      Open: Separate Invite Users page not started.
 
 ## Reusable Data Table [done]
+
 - [x] Installed `@tanstack/react-table@^8` in `apps/web` and created `components/data-table/` (`DataTable`, `DataTableToolbar`, `DataTableColumnHeader`, `DataTablePagination`)
 - [x] Added Outbound SMS showcase on `/design-system` (`components/design-system/data-table-showcase.tsx`)
-Files: `apps/web/components/data-table/*`, `apps/web/components/design-system/data-table-showcase.tsx`, `apps/web/app/design-system/page.tsx`
-Notes: Supports client-side & manual server-side sorting/filtering/pagination, row selection + bulk actions, tinted header, and `StatusBadge`.
-Open: None.
+      Files: `apps/web/components/data-table/*`, `apps/web/components/design-system/data-table-showcase.tsx`, `apps/web/app/design-system/page.tsx`
+      Notes: Supports client-side & manual server-side sorting/filtering/pagination, row selection + bulk actions, tinted header, and `StatusBadge`.
+      Open: None.
 
 ## Warehouses [done]
+
 - [x] Added `/warehouse` screen (`DataTable`, `StatusBadge`, `DropdownMenu` actions, `?page=` URL sync, loading/empty/error-retry states)
 - [x] Added `WarehouseFormDialog` (shared create/edit `react-hook-form` + `@workspace/shared` schemas, dirty close guard, `409` field mapping), `WarehouseViewDialog`, and `WarehouseDeleteDialog` (`AlertDialog`, `404` -> already deleted)
 - [x] Mounted `Toaster` in `app/layout.tsx` and added `ApiError.details` in `lib/axios.ts`
-Files: `apps/web/app/(app)/warehouse/page.tsx`, `apps/web/features/warehouses/*`, `apps/web/lib/axios.ts`, `apps/web/app/layout.tsx`
-Notes: Reusable patterns for Products/Margin/Inventory: `features/<feature>/{api,hooks,errors,labels}.ts`, typed error mapping, `DataTable` manual pagination + `?page=`, shared form dialog.
-Open: Automated web tests not configured (manual checklist used).
+      Files: `apps/web/app/(app)/warehouse/page.tsx`, `apps/web/features/warehouses/*`, `apps/web/lib/axios.ts`, `apps/web/app/layout.tsx`
+      Notes: Reusable patterns for Products/Margin/Inventory: `features/<feature>/{api,hooks,errors,labels}.ts`, typed error mapping, `DataTable` manual pagination + `?page=`, shared form dialog.
+      Open: Automated web tests not configured (manual checklist used).
 
 ## Products list [done]
+
 - [x] Added `/products` list screen (`ProductsScreen`, `ProductsTable`, `ProductFilterPopover`, `ProductDeleteDialog`, `ProductsEmptyState`) and `/products/:id/view` right-side `ProductViewDrawer` via shared `app/(app)/products/layout.tsx`
 - [x] Added shared `useDebouncedValue` in `apps/web/lib/`, catalog lookup API/hooks in `apps/web/features/catalog/`, `aria-sort` + 3rd-click sort clear in `DataTable`, and `apps/api/src/scripts/seed-products-dev.ts`
-Files: `apps/web/app/(app)/products/*`, `apps/web/features/products/*`, `apps/web/features/catalog/*`, `apps/web/lib/use-debounced-value.ts`, `apps/web/components/data-table/*`
-Notes: Reused `DataTable`, `PageHeader`, `http`/`toApiError`, `AlertDialog`, `Sheet`, `Combobox`, `Popover`, and `Toast`. URL query string stores status, brandId, sku, fulfillment, sort, and page.
-Open: Placeholders for stock status counts/tab filtering (`TODO(PHASE-5)`), neutral product image placeholder (uploads out of scope), and disabled "Create Product" button (`3b-2`).
+      Files: `apps/web/app/(app)/products/*`, `apps/web/features/products/*`, `apps/web/features/catalog/*`, `apps/web/lib/use-debounced-value.ts`, `apps/web/components/data-table/*`
+      Notes: Reused `DataTable`, `PageHeader`, `http`/`toApiError`, `AlertDialog`, `Sheet`, `Combobox`, `Popover`, and `Toast`. URL query string stores status, brandId, sku, fulfillment, sort, and page.
+      Open: Placeholders for stock status counts/tab filtering (`TODO(PHASE-5)`), neutral product image placeholder (uploads out of scope), and disabled "Create Product" button (`3b-2`).
 
 ## Product wizard [done]
+
 - [x] Split `/products` into `(list)` route group (keeps list behind `/products/:id/view` drawer) and added `/products/new` & `/products/:id/edit` (`ProductWizard`, all 5 steps active in order `1..5`)
 - [x] Added `Stepper` (`packages/ui`), `LookupSelect` (inline add + `409` select-existing), `MoneyInput`, `ImageUpload`, `LazyRichTextEditor` (`@tiptap/react` v3, client-only), `ContentMediaStep` (with zero-dependency CSV keyword import), `FaqsStep`, `form-mapping.ts`, and `ProductDetails`
 - [x] Wired Create Product CTA, row Edit menu, drawer Edit button, saved-variant removal confirm, unsaved-changes guard, and browser-side `DOMPurify` re-sanitization in `ProductDetails`
-Files: `packages/ui/src/components/stepper.tsx`, `apps/web/app/(app)/products/*`, `apps/web/features/catalog/components/lookup-select.tsx`, `apps/web/features/products/*`
-Notes: Reusable patterns: `LookupSelect`, `MoneyInput`, `ImageUpload`, `RichTextEditor`, `Stepper`, and `ProductDetails`.
-Open: Edit is last-write-wins (full `variants`, `faqs`, and `content` sent on save); browser Back is an accepted exception on unsaved-changes guard; AI generation for content/FAQs/keywords is out of scope.
+      Files: `packages/ui/src/components/stepper.tsx`, `apps/web/app/(app)/products/*`, `apps/web/features/catalog/components/lookup-select.tsx`, `apps/web/features/products/*`
+      Notes: Reusable patterns: `LookupSelect`, `MoneyInput`, `ImageUpload`, `RichTextEditor`, `Stepper`, and `ProductDetails`.
+      Open: Edit is last-write-wins (full `variants`, `faqs`, and `content` sent on save); browser Back is an accepted exception on unsaved-changes guard; AI generation for content/FAQs/keywords is out of scope.
+
+## Reports foundations (R0) [done]
+
+- [x] Added `FBM` label and badge tone to product labels and table, and removed channel-change fulfillment clearing/notice from `BasicInformationStep`
+- [x] Updated `ProductDetails` drawer to display `"—"` when `product.upc` is `null` and `productDetailToFormValues` to pre-fill `""` (wizard still requires a valid 12–14 digit UPC on save)
+      Files: `apps/web/features/products/{labels,form-mapping}.ts`, `apps/web/features/products/components/{products-table,product-details}.tsx`, `apps/web/features/products/components/wizard/basic-information-step.tsx`
+      Open: Report screens come in later tasks.

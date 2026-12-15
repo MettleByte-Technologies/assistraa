@@ -602,6 +602,127 @@ describe("RBAC permission matrix (can / assertCan)", () => {
 			target: { resolvedRole: null },
 			expected: false,
 		},
+		// report:read & report:write
+		{
+			label: "ORG SUPER_ADMIN can read reports",
+			actor: { role: "SUPER_ADMIN", accountType: "ORGANIZATION" },
+			action: "report:read",
+			expected: true,
+		},
+		{
+			label: "ORG SUPER_ADMIN can write reports",
+			actor: { role: "SUPER_ADMIN", accountType: "ORGANIZATION" },
+			action: "report:write",
+			expected: true,
+		},
+		{
+			label: "ORG ADMIN can read reports",
+			actor: { role: "ADMIN", accountType: "ORGANIZATION" },
+			action: "report:read",
+			expected: true,
+		},
+		{
+			label: "ORG ADMIN can write reports",
+			actor: { role: "ADMIN", accountType: "ORGANIZATION" },
+			action: "report:write",
+			expected: true,
+		},
+		{
+			label: "ORG USER can read reports",
+			actor: { role: "USER", accountType: "ORGANIZATION" },
+			action: "report:read",
+			expected: true,
+		},
+		{
+			label: "ORG USER can write reports",
+			actor: { role: "USER", accountType: "ORGANIZATION" },
+			action: "report:write",
+			expected: true,
+		},
+		{
+			label: "INDIVIDUAL owner can read reports",
+			actor: {
+				userId: "ind-1",
+				role: "SUPER_ADMIN",
+				accountType: "INDIVIDUAL",
+				orgId: null,
+			},
+			action: "report:read",
+			expected: true,
+		},
+		{
+			label: "INDIVIDUAL owner can write reports",
+			actor: {
+				userId: "ind-1",
+				role: "SUPER_ADMIN",
+				accountType: "INDIVIDUAL",
+				orgId: null,
+			},
+			action: "report:write",
+			expected: true,
+		},
+		{
+			label: "Workspace guest USER can read reports",
+			actor: {
+				userId: "guest-1",
+				role: "SUPER_ADMIN",
+				accountType: "INDIVIDUAL",
+				orgId: null,
+			},
+			action: "report:read",
+			target: {
+				workspaceOrgId: null,
+				workspaceOwnerId: "ind-1",
+				resolvedRole: "USER",
+			},
+			expected: true,
+		},
+		{
+			label: "Workspace guest USER can write reports",
+			actor: {
+				userId: "guest-1",
+				role: "SUPER_ADMIN",
+				accountType: "INDIVIDUAL",
+				orgId: null,
+			},
+			action: "report:write",
+			target: {
+				workspaceOrgId: null,
+				workspaceOwnerId: "ind-1",
+				resolvedRole: "USER",
+			},
+			expected: true,
+		},
+		{
+			label: "Workspace guest ADMIN can write reports",
+			actor: {
+				userId: "guest-1",
+				role: "SUPER_ADMIN",
+				accountType: "INDIVIDUAL",
+				orgId: null,
+			},
+			action: "report:write",
+			target: {
+				workspaceOrgId: null,
+				workspaceOwnerId: "ind-1",
+				resolvedRole: "ADMIN",
+			},
+			expected: true,
+		},
+		{
+			label: "Unresolved workspace role cannot read reports",
+			actor: { role: "USER", accountType: "ORGANIZATION" },
+			action: "report:read",
+			target: { resolvedRole: null },
+			expected: false,
+		},
+		{
+			label: "Unresolved workspace role cannot write reports",
+			actor: { role: "USER", accountType: "ORGANIZATION" },
+			action: "report:write",
+			target: { resolvedRole: null },
+			expected: false,
+		},
 	];
 
 	it.each(cases)("$label", ({ actor, action, target, expected }) => {

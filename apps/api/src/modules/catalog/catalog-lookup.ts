@@ -13,7 +13,7 @@ import {
 	resolveWorkspaceRole,
 } from "../../lib/actor";
 import { AppError } from "../../lib/app-error";
-import { assertCan } from "../../lib/policy";
+import { type Action, assertCan } from "../../lib/policy";
 
 export interface CatalogLookupDelegate {
 	findMany(args: {
@@ -65,7 +65,10 @@ export async function resolveWorkspaceCatalogAccess(
 	db: PrismaClient,
 	userId: string,
 	workspaceId: string,
-	action: "catalog:read" | "catalog:write",
+	action: Extract<
+		Action,
+		"catalog:read" | "catalog:write" | "report:read" | "report:write"
+	>,
 ) {
 	const actor = await loadActor(db, userId);
 	const workspace = await getAccessibleWorkspace(db, actor, workspaceId);

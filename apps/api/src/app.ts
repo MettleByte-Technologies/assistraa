@@ -33,10 +33,15 @@ export function createApp(deps?: {
 			credentials: true,
 		}),
 	);
+	const reportImportStatusPathRe =
+		/^\/api\/workspaces\/[^/]+\/reports\/[^/]+\/imports\/[^/]+$/;
+
 	app.use(
 		rateLimit({
 			windowMs: 15 * 60 * 1000,
 			limit: 300,
+			skip: (req) =>
+				req.method === "GET" && reportImportStatusPathRe.test(req.path),
 		}),
 	);
 

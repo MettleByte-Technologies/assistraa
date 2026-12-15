@@ -568,12 +568,9 @@ describe("users management service", () => {
 			userId: "sa-1",
 			activeWorkspaceId: "ws-1",
 		});
-		expect(saResult.users.map((u) => u.id)).toEqual([
-			"sa-1",
-			"admin-1",
-			"user-1",
-			"user-2",
-		]);
+		expect(new Set(saResult.users.map((u) => u.id))).toEqual(
+			new Set(["sa-1", "admin-1", "user-1", "user-2"]),
+		);
 		expect(saResult.invitations.map((i) => i.id)).toEqual(["inv-1", "inv-2"]);
 
 		await expect(

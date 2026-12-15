@@ -1,0 +1,6 @@
+Amazon Order ID,Order Date,Images,Order Status,Product Name,ASIN,Quantity,Item Price,Discount,Walmart Incentive,Variant Name,Variant Type,Variant SKU,Fulfillment Type
+ORDER-00000001,30-04-26,https://example.com/images/SKU-00001.jpg,Shipped,Stainless Steel Water Bottle,B0TEST0001,3,79.26,10.68,4.08,Small,Size,SKU-00001,FBA
+ORDER-00000002,07-08-26,https://example.com/images/SKU-00002.jpg,Pending,Wireless Mouse,B0TEST0002,3,11.6,0.27,3.69,Medium,Color,SKU-00002,FBA
+ORDER-00000003,27-03-26,https://example.com/images/SKU-00003.jpg,Cancelled,Cotton T Shirt,B0TEST0003,2,10.77,0.35,1.7,Large,Color,SKU-00003,FBA
+ORDER-00000004,20-05-26,https://example.com/images/SKU-00004.jpg,Shipped,Kitchen Storage Container,B0TEST0004,4,14.08,0.27,0.5,Black,Color,,FBM
+ORDER-00000005,19-09-26,https://example.com/images/SKU-00005.jpg,Cancelled,LED Desk Lamp,B0TEST0005,3,77.81,2.47,1.82,White,Color,,FBA

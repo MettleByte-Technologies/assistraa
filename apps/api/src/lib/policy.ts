@@ -13,7 +13,9 @@ export type Action =
 	| "member:change-role"
 	| "member:manage-workspaces"
 	| "catalog:read"
-	| "catalog:write";
+	| "catalog:write"
+	| "report:read"
+	| "report:write";
 
 export interface Actor {
 	userId: string;
@@ -47,6 +49,8 @@ const ALLOWED: Record<Action, readonly Role[]> = {
 	"member:manage-workspaces": ["SUPER_ADMIN", "ADMIN"],
 	"catalog:read": ["SUPER_ADMIN", "ADMIN", "USER"],
 	"catalog:write": ["SUPER_ADMIN", "ADMIN", "USER"],
+	"report:read": ["SUPER_ADMIN", "ADMIN", "USER"],
+	"report:write": ["SUPER_ADMIN", "ADMIN", "USER"],
 };
 
 type ExtraRule = (

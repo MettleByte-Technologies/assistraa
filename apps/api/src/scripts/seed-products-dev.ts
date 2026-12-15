@@ -172,6 +172,29 @@ async function main() {
 				},
 			],
 		},
+		{
+			name: "Mechanical Keyboard 75%",
+			brandId: northstar.id,
+			productCategoryId: electronics.id,
+			upc: "234567890123",
+			salesChannel: "AMAZON" as const,
+			fulfillment: "FBM" as const,
+			links: ["https://amazon.com/dp/B09KEYB075"],
+			description:
+				"Hot-swappable 75% mechanical keyboard fulfilled by merchant.",
+			variants: [
+				{
+					variantTypeId: colorType.id,
+					name: "Charcoal",
+					sku: "DEV-KEYB-CHR",
+					sellingPrice: 7999,
+					shippingCharged: 499,
+					cogs: 3200,
+					prepAndLabel: 150,
+					shippingCost: 650,
+				},
+			],
+		},
 	];
 
 	const storageRegistry = createImageStorageRegistry(env);

@@ -2,9 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	CHANNEL_FEE_PERCENTS,
 	FULFILLMENT_TYPES,
-	type FulfillmentType,
 	SALES_CHANNELS,
-	type SalesChannel,
 } from "./ecommerce.enums";
 import {
 	calculateInventoryValue,
@@ -25,23 +23,14 @@ import {
 import { getStockStatuses } from "./ecommerce.stock";
 
 describe("channel and fulfillment rules", () => {
-	const expectedMatrix: Record<
-		SalesChannel,
-		Record<FulfillmentType, boolean>
-	> = {
-		AMAZON: { DROPSHIP: true, FBA: true, WFS: false },
-		SHOPIFY: { DROPSHIP: true, FBA: false, WFS: false },
-		WALMART: { DROPSHIP: true, FBA: false, WFS: true },
-	};
-
-	it("enforces the full channel/fulfillment matrix", () => {
+	it("allows every fulfillment type on every sales channel", () => {
+		expect(FULFILLMENT_TYPES).toEqual(["DROPSHIP", "FBA", "FBM", "WFS"]);
 		for (const channel of SALES_CHANNELS) {
 			for (const fulfillment of FULFILLMENT_TYPES) {
-				const expected = expectedMatrix[channel][fulfillment];
-				expect(isFulfillmentAllowed(channel, fulfillment)).toBe(expected);
+				expect(isFulfillmentAllowed(channel, fulfillment)).toBe(true);
 				expect(
 					channelFulfillmentSchema.safeParse({ channel, fulfillment }).success,
-				).toBe(expected);
+				).toBe(true);
 			}
 		}
 	});

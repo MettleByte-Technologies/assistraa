@@ -183,7 +183,7 @@ export function ProductDetails({ product }: ProductDetailsProps) {
 				<div>
 					<dt className="text-xs text-muted-foreground">UPC</dt>
 					<dd className="mt-0.5 font-mono text-xs text-foreground">
-						{product.upc}
+						{product.upc ?? "—"}
 					</dd>
 				</div>
 				<div>

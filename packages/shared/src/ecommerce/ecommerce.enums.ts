@@ -10,7 +10,7 @@ export const CHANNEL_FEE_PERCENTS: Record<SalesChannel, number> = {
 	WALMART: 15,
 };
 
-export const FULFILLMENT_TYPES = ["DROPSHIP", "FBA", "WFS"] as const;
+export const FULFILLMENT_TYPES = ["DROPSHIP", "FBA", "FBM", "WFS"] as const;
 export const fulfillmentTypeSchema = z.enum(FULFILLMENT_TYPES);
 export type FulfillmentType = z.infer<typeof fulfillmentTypeSchema>;
 
