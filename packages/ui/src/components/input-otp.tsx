@@ -71,6 +71,7 @@ function InputOTPSlot({
 
 function InputOTPSeparator({ ...props }: React.ComponentProps<"div">) {
 	return (
+		// biome-ignore lint/a11y/useSemanticElements: visual OTP separator icon keeps div wrapper
 		<div
 			data-slot="input-otp-separator"
 			className="flex items-center [&_svg:not([class*='size-'])]:size-4"

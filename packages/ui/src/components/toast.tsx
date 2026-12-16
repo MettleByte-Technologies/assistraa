@@ -1,18 +1,17 @@
 "use client";
 
-import * as React from "react";
 import { Toast as ToastPrimitive } from "@base-ui/react/toast";
-import { cn } from "cn";
-
-import { Button } from "@workspace/ui/components/button";
 import {
-	IconX,
+	IconAlertOctagon,
+	IconAlertTriangle,
 	IconCircleCheck,
 	IconInfoCircle,
-	IconAlertTriangle,
-	IconAlertOctagon,
 	IconLoader,
+	IconX,
 } from "@tabler/icons-react";
+import { Button } from "@workspace/ui/components/button";
+import { cn } from "cn";
+import type * as React from "react";
 
 const toast = ToastPrimitive.createToastManager();
 
@@ -213,17 +212,17 @@ const createToastManager = ToastPrimitive.createToastManager;
 const useToastManager = ToastPrimitive.useToastManager;
 
 export {
-	Toaster,
+	createToastManager,
 	Toast,
 	ToastAction,
 	ToastClose,
 	ToastContent,
 	ToastDescription,
+	Toaster,
 	ToastPortal,
 	ToastProvider,
 	ToastTitle,
 	ToastViewport,
-	createToastManager,
 	toast,
 	useToastManager,
 };

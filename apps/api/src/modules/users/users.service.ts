@@ -1,8 +1,8 @@
 import {
 	invitedOnboardingSchema,
+	type ListUsersQuery,
 	onboardingSchema,
 	type Role,
-	type ListUsersQuery,
 	type UpdateOrgUserInput,
 } from "@workspace/shared";
 import type { PrismaClient } from "../../generated/prisma/client";

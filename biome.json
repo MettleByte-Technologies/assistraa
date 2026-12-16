@@ -15,7 +15,10 @@
 			"!**/dist",
 			"!**/build",
 			"!**/coverage",
-			"!**/generated"
+			"!**/generated",
+			"!**/*.svg",
+			"!apps/web/public/**/*.html",
+			"!apps/api/src/config/template/**/*.html"
 		]
 	},
 	"formatter": {

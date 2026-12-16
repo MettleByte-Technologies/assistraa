@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-query";
 import { authKeys } from "@/features/auth/hooks";
 import { workspaceKeys } from "@/features/workspaces/hooks";
+import type { WorkspaceUsersQuery } from "./api";
 import {
 	deleteOrgUser,
 	fetchWorkspaceUsers,
@@ -16,7 +17,6 @@ import {
 	submitOnboarding,
 	updateOrgUser,
 } from "./api";
-import type { WorkspaceUsersQuery } from "./api";
 
 export const userKeys = {
 	all: ["users"] as const,
