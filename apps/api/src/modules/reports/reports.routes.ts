@@ -10,8 +10,16 @@ import {
 	cancelReportImportController,
 	createReportController,
 	createReportImportController,
+	deleteReportOrderLineController,
+	finalizeReportImportController,
 	getReportController,
 	getReportImportController,
+	getReportOrdersSummaryController,
+	listMissingSkusController,
+	listReportOrdersController,
+	listReportsController,
+	skipMissingSkusController,
+	updateMissingSkusController,
 	uploadReportImportFileController,
 } from "./reports.controller";
 import { REPORT_UPLOAD_REQUEST_TIMEOUT_MS } from "./reports.ingest";
@@ -68,6 +76,8 @@ function extendUploadTimeout(
 
 export const reportsRoutes: ExpressRouter = Router({ mergeParams: true });
 
+reportsRoutes.get("/", listReportsController);
+
 reportsRoutes.post(
 	"/",
 	express.json(),
@@ -75,6 +85,16 @@ reportsRoutes.post(
 	createReportController,
 );
 reportsRoutes.get("/:reportId", getReportController);
+reportsRoutes.get("/:reportId/orders", listReportOrdersController);
+reportsRoutes.get(
+	"/:reportId/orders/summary",
+	getReportOrdersSummaryController,
+);
+reportsRoutes.delete(
+	"/:reportId/orders/:lineId",
+	reportWriteLimiter,
+	deleteReportOrderLineController,
+);
 reportsRoutes.post(
 	"/:reportId/imports",
 	express.json(),
@@ -96,4 +116,24 @@ reportsRoutes.post(
 	"/:reportId/imports/:importId/cancel",
 	reportWriteLimiter,
 	cancelReportImportController,
+);
+reportsRoutes.get(
+	"/:reportId/imports/:importId/missing-skus",
+	listMissingSkusController,
+);
+reportsRoutes.put(
+	"/:reportId/imports/:importId/missing-skus",
+	express.json(),
+	reportWriteLimiter,
+	updateMissingSkusController,
+);
+reportsRoutes.post(
+	"/:reportId/imports/:importId/missing-skus/skip",
+	reportWriteLimiter,
+	skipMissingSkusController,
+);
+reportsRoutes.post(
+	"/:reportId/imports/:importId/finalize",
+	reportWriteLimiter,
+	finalizeReportImportController,
 );

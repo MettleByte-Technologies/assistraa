@@ -19,22 +19,25 @@ import {
 export const REPORT_MAX_CELL_LENGTH = 2_000;
 export const REPORT_UNKNOWN_STATUS = "unknown";
 
-export type ReportImportErrorCode =
-	| "column_count"
-	| "cell_too_long"
-	| "missing_order_id"
-	| "missing_date"
-	| "invalid_date"
-	| "missing_product_name"
-	| "product_name_length"
-	| "variant_name_length"
-	| "variant_type_length"
-	| "asin_format"
-	| "invalid_quantity"
-	| "invalid_price"
-	| "invalid_discount"
-	| "invalid_incentive"
-	| "invalid_sku";
+export const REPORT_IMPORT_ERROR_CODES = [
+	"column_count",
+	"cell_too_long",
+	"missing_order_id",
+	"missing_date",
+	"invalid_date",
+	"missing_product_name",
+	"product_name_length",
+	"variant_name_length",
+	"variant_type_length",
+	"asin_format",
+	"invalid_quantity",
+	"invalid_price",
+	"invalid_discount",
+	"invalid_incentive",
+	"invalid_sku",
+] as const;
+
+export type ReportImportErrorCode = (typeof REPORT_IMPORT_ERROR_CODES)[number];
 
 export interface ParsedImportDate {
 	year: number;
@@ -369,4 +372,176 @@ export function validateImportRow(
 			incentiveCents: incentiveResult,
 		},
 	};
+}
+
+export type ImportTargetField = keyof ReportImportMapping;
+
+export const REPORT_IMPORT_TARGET_FIELDS: readonly ImportTargetField[] = [
+	"orderId",
+	"orderDate",
+	"orderStatus",
+	"productName",
+	"asin",
+	"quantity",
+	"itemPrice",
+	"discount",
+	"walmartIncentive",
+	"variantName",
+	"variantType",
+	"sku",
+	"fulfillmentType",
+] as const;
+
+const HEADER_SYNONYMS: Record<ImportTargetField, readonly string[]> = {
+	orderId: ["amazonorderid", "orderid", "ordernumber"],
+	orderDate: ["orderdate", "purchasedate"],
+	orderStatus: ["orderstatus", "status"],
+	productName: ["productname", "product", "itemname", "title"],
+	asin: ["asin"],
+	quantity: ["quantity", "qty"],
+	itemPrice: ["itemprice", "price", "unitprice", "sellingprice"],
+	discount: ["discount"],
+	walmartIncentive: ["walmartincentive", "incentive"],
+	variantName: ["variantname"],
+	variantType: ["varianttype"],
+	sku: ["variantsku", "sku"],
+	fulfillmentType: ["fulfillmenttype", "fulfillment"],
+};
+
+function normalizeHeaderForMatch(header: string): string {
+	return header.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+/**
+ * Matches normalized CSV headers against exact synonym lists.
+ * Each column is used at most once; first match in column order wins.
+ */
+export function suggestImportMapping(
+	headers: readonly string[],
+): Partial<Record<ImportTargetField, number>> {
+	const mapping: Partial<Record<ImportTargetField, number>> = {};
+
+	for (let colIdx = 0; colIdx < headers.length; colIdx++) {
+		const normalized = normalizeHeaderForMatch(headers[colIdx] ?? "");
+		if (!normalized) continue;
+
+		for (const target of REPORT_IMPORT_TARGET_FIELDS) {
+			if (mapping[target] !== undefined) continue;
+			if (HEADER_SYNONYMS[target].includes(normalized)) {
+				mapping[target] = colIdx;
+				break;
+			}
+		}
+	}
+
+	return mapping;
+}
+
+export interface CsvPreviewResult {
+	header: string[];
+	rows: string[][];
+	truncated: boolean;
+}
+
+/**
+ * Pure RFC 4180 parser for the first preview chunk of a CSV file.
+ * Strips UTF-8 BOM, supports quoted fields/commas/newlines/doubled quotes,
+ * handles CRLF/LF/CR, skips blank lines, and drops a cut-off last row.
+ */
+export function parseCsvPreview(
+	text: string,
+	maxRows = 5,
+	options?: { isChunkTruncated?: boolean },
+): CsvPreviewResult {
+	const clean = text.startsWith("\uFEFF") ? text.slice(1) : text;
+	const records: string[][] = [];
+	let currentRow: string[] = [];
+	let currentField = "";
+	let inQuotes = false;
+	let wasCutOff = false;
+
+	for (let i = 0; i < clean.length; i++) {
+		const ch = clean[i] ?? "";
+
+		if (inQuotes) {
+			if (ch === '"') {
+				if (clean[i + 1] === '"') {
+					currentField += '"';
+					i += 1;
+				} else {
+					inQuotes = false;
+				}
+			} else {
+				currentField += ch;
+			}
+			continue;
+		}
+
+		if (ch === '"' && currentField.length === 0) {
+			inQuotes = true;
+		} else if (ch === ",") {
+			currentRow.push(currentField);
+			currentField = "";
+		} else if (ch === "\r") {
+			currentRow.push(currentField);
+			records.push(currentRow);
+			currentRow = [];
+			currentField = "";
+			if (clean[i + 1] === "\n") {
+				i += 1;
+			}
+		} else if (ch === "\n") {
+			currentRow.push(currentField);
+			records.push(currentRow);
+			currentRow = [];
+			currentField = "";
+		} else {
+			currentField += ch;
+		}
+	}
+
+	if (inQuotes) {
+		wasCutOff = true;
+	} else if (currentField.length > 0 || currentRow.length > 0) {
+		if (options?.isChunkTruncated) {
+			wasCutOff = true;
+		} else {
+			currentRow.push(currentField);
+			records.push(currentRow);
+		}
+	}
+
+	const nonBlank = records.filter((row) =>
+		row.some((cell) => cell.trim() !== ""),
+	);
+	if (nonBlank.length === 0) {
+		return { header: [], rows: [], truncated: wasCutOff };
+	}
+
+	const header = nonBlank[0] ?? [];
+	const dataRows = nonBlank.slice(1);
+	const limit = Math.max(0, maxRows);
+	const rows = dataRows.slice(0, limit);
+	const truncated = wasCutOff || dataRows.length > limit;
+
+	return { header, rows, truncated };
+}
+
+export type CsvByteProblem = "utf16" | "nul_bytes" | "empty";
+
+export function detectCsvProblems(bytes: Uint8Array): CsvByteProblem | null {
+	if (bytes.length === 0) {
+		return "empty";
+	}
+	if (
+		bytes.length >= 2 &&
+		((bytes[0] === 0xff && bytes[1] === 0xfe) ||
+			(bytes[0] === 0xfe && bytes[1] === 0xff))
+	) {
+		return "utf16";
+	}
+	if (bytes.includes(0x00)) {
+		return "nul_bytes";
+	}
+	return null;
 }

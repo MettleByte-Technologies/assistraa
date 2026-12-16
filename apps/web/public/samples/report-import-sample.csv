@@ -1,0 +1,4 @@
+Amazon Order ID,Order Date,Images,Order Status,Product Name,ASIN,Quantity,Item Price,Discount,Walmart Incentive,Variant Name,Variant Type,Variant SKU,Fulfillment Type
+114-1000001-0000001,01-03-26,https://example.com/img1.jpg,Shipped,Stainless Steel Water Bottle,B08N5WRWNW,2,24.99,2.00,0.00,Silver 32oz,Size,BOTTLE-SLV-32,FBA
+114-1000002-0000002,02-03-26,,Pending,"Insulated Travel Mug, 16oz",B09XYZ1234,1,19.50,0.00,1.50,Matte Black,Color,MUG-BLK-16,FBM
+114-1000003-0000003,03-03-26,,Cancelled,Stainless Steel Water Bottle,B08N5WRWNW,1,24.99,0.00,0.00,Silver 32oz,Size,BOTTLE-SLV-32,FBA

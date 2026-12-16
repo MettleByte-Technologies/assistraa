@@ -92,3 +92,27 @@
 - [x] Updated `ProductDetails` drawer to display `"—"` when `product.upc` is `null` and `productDetailToFormValues` to pre-fill `""` (wizard still requires a valid 12–14 digit UPC on save)
       Files: `apps/web/features/products/{labels,form-mapping}.ts`, `apps/web/features/products/components/{products-table,product-details}.tsx`, `apps/web/features/products/components/wizard/basic-information-step.tsx`
       Open: Report screens come in later tasks.
+
+## Reports list [done]
+
+- [x] Added `/reports` screen (`ReportsScreen`, `ReportsTable`, `ReportFilterPopover`, `ReportsEmptyState`) with URL query state, debounced search, Luxon browser-timezone presets (`Last 7/30 days`), native date inputs (`YYYY-MM-DD` as-is), and `"—"` metric placeholders
+- [x] Added sticky left (`Report Name`) and sticky right (`Actions`) support via `DataTableColumnMeta.sticky` in `DataTable` (opaque light/dark surfaces, Warehouse/Products unchanged) and installed `luxon@3.7.2` + `@types/luxon@3.7.6`
+      Files: `apps/web/app/(app)/reports/page.tsx`, `apps/web/features/reports/*`, `apps/web/components/data-table/{data-table,index}.ts`
+      Notes: Disabled Create Report and Delete buttons use `aria-disabled="true"` + `"Coming soon"` tooltip for keyboard accessibility.
+      Open: Report creation wizard, view/delete/export actions, and live totals come in later tasks.
+
+## Report import wizard [done]
+
+- [x] Added `/reports/new` (`ReportWizardShell`, `ReportCreateForm`, `ReportUploadDialog`) and `/reports/[reportId]/import/[importId]` (`ReportImportSession`, `MissingSkuModal`) with `Stepper` `variant="reports"`, `Progress`, `Alert`, and static sample CSV
+- [x] Added `packages/shared` pure helpers (`suggestImportMapping`, `parseCsvPreview`, `detectCsvProblems`, `REPORT_IMPORT_ERROR_CODES`, `REPORT_FINALIZE_PHASES`), XHR raw-`File` upload with `AbortSignal`, 1s status polling with backoff `"Reconnecting..."`, and `MissingSkuModal` batch saving
+      Files: `packages/shared/src/reports/*`, `packages/ui/src/components/{progress,alert,stepper}.tsx`, `apps/web/features/reports/*`, `apps/web/app/(app)/reports/{new,[reportId]/import/[importId]}/page.tsx`, `apps/web/public/samples/report-import-sample.csv`
+      Notes: `Create Report` on `/reports` now links to `/reports/new`; report is created only on `Upload Now` and reused on retry.
+      Open: Wizard steps 2–5 (`Review Orders`, `Verify Costs`, `Fixed Costs`, `Reports`) remain marked `"Coming soon"`.
+
+## Review Orders (R3) [done]
+
+- [x] Added `/reports/[reportId]` (`ReportReviewScreen`, `ReportOrdersTable`, `ReportOrdersFilterPopover`) with report redirect routing, 8 summary KPIs, debounced search, `statusKey` multi-select + date range filters, 25/50/100 URL pagination, and `COGS missing` / `Total Cost` columns
+- [x] Added `listReportOrders`, `getReportOrdersSummary`, `deleteReportOrderLine` (with confirmation dialog on `DRAFT` reports, hidden on `DONE`), clickable rows / links on `/reports`, and `"Review orders"` CTA on the `Import complete` panel
+      Files: `apps/web/app/(app)/reports/[reportId]/page.tsx`, `apps/web/features/reports/{api,hooks,labels,errors,format}.ts`, `apps/web/features/reports/components/*`
+      Notes: `ReportWizardShell` defaults unchanged; Step 2 uses `max-w-7xl`. `"Next"` button stays disabled with `"Coming soon"` tooltip.
+      Open: Verify Costs (Step 3), Fixed Costs (Step 4), and Done/Export come in later tasks.

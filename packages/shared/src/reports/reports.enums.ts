@@ -24,3 +24,16 @@ export const REPORT_IMPORT_LIMITS = {
 	maxFileBytes: 52_428_800,
 	maxRows: 200_000,
 } as const;
+
+export const REPORT_FINALIZE_PHASES = [
+	"DEDUPING",
+	"ENSURING_LOOKUPS",
+	"MATCHING_VARIANTS",
+	"CREATING_PRODUCTS",
+	"CREATING_VARIANTS",
+	"COPYING_COSTS",
+	"INSERTING_ORDER_LINES",
+	"COMPLETED",
+] as const;
+
+export type ReportFinalizePhase = (typeof REPORT_FINALIZE_PHASES)[number];

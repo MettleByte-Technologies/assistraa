@@ -1,5 +1,6 @@
 export {
 	DataTable,
+	type DataTableColumnMeta,
 	type DataTablePaginationConfig,
 	type DataTableProps,
 	type DataTableSearchConfig,

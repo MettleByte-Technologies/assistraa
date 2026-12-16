@@ -71,6 +71,10 @@
 - **Scope**: One report = one sales channel + a date range (stored only, never used to filter). `REPORT_STATUSES`: `DRAFT`, `DONE`.
 - **Order lines**: Stored as one flat table of order lines, unique per workspace on: sales channel, order id, order date (date only), normalized product name (trimmed, inner spaces collapsed, lowercase), SKU, status. Duplicate rows are skipped on import.
 - **Report variant costs**: Stored per variant per report (separate from catalog variants). Editing costs in a report never changes catalog variants or other reports.
+- **Missing SKUs**: `PUT .../missing-skus` validates the whole batch atomically (an invalid SKU rejects the entire batch with `400`). Assigning an existing catalog SKU links to that variant; assigning the same SKU to multiple distinct product groups in one request is allowed with a `warnings` entry (finalize treats the first as the owner). Skipped rows are marked `SKIPPED` and not imported.
+- **Lookups & Catalog creation**: Brand, product category, and blank variant type for auto-created products use `"Unassigned"` per workspace (reused by `nameKey`). Non-blank CSV Variant Type creates/reuses a `VariantType`. Importing never modifies existing catalog products/variants (only creates missing ones) and may create >50 variants on a product (editing in the product wizard requires trimming to 50).
+- **Import rules & counters**: Imports are only allowed on `DRAFT` reports, one non-`FAILED`/non-`CANCELLED` import per report (`409` otherwise). Seller fee uses the report's sales channel. `statusCounts` tracks every distinct status seen. Counters satisfy `totalRows = importedRows + duplicateInFileRows + duplicateExistingRows + skippedRows + invalidRows` (alongside `blankSkuRows`, `createdProducts`, `createdVariants`, `fulfillmentFallbackRows`, `multiPriceSkus`).
+- **Import architecture & export note**: Streaming `csv-parse` -> `UNNEST` staging (`2,000`/batch) -> `pg-boss` finalize under `pg_try_advisory_xact_lock` with `ANALYZE`d `ON COMMIT DROP` temp tables and 10-minute stale sweeper. Future CSV exports must neutralize cells beginning with `=`, `+`, `-`, or `@` (spreadsheet formula injection).
 - **CSV & Import limits**: Max 50 MB (`52_428_800` bytes) and `200_000` rows per file; line quantity must be `1..100_000` integer (Amazon may export `0` for cancelled lines: to confirm with the client). Money must be plain decimals (no `$` or thousands separators). SKUs cannot contain spaces. Invalid rows are counted and sampled in the import summary. Image URLs in the CSV are ignored. Dates in the CSV are `DD-MM-YY` (two-digit year = `20YY`). Money is integer cents everywhere.
 - **Cancelled & Pending lines**: `isCancelledStatus(raw)` (trimmed, case-insensitive) accepts `"cancelled"` and `"canceled"`, giving `lineSign = -1` in both sales and cost. Pending and all other statuses count normally (`+1`).
 - **Formulas** (pure integer math, `BigInt` internally for sums):
@@ -83,3 +87,19 @@
   - `operatingExpense = totalCost + fixedExpenses`
   - `netProfit = totalIncome - operatingExpense`
   - `netProfitPercent = (netProfit / operatingExpense) * 100` (2 decimals, round half away from zero, `null` when `operatingExpense <= 0`)
+- **Reports list & date handling**:
+  - Range filter matches by **overlap**: `report.dateFrom <= rangeTo AND report.dateTo >= rangeFrom` (at least one shared day).
+  - Time-period presets (`Last 7 days` = today − 6 days..today; `Last 30 days` = today − 29 days..today) are computed in the user's browser timezone and sent as `rangeFrom`/`rangeTo`.
+  - Report `dateFrom`/`dateTo` are plain calendar dates (`YYYY-MM-DD`) parsed/formatted in UTC without timezone conversion.
+  - Report list `totals` is `null` until totals endpoints are implemented (UI renders `"—"` via the metric formatter).
+- **Report import wizard (R2)**:
+  - Report creation is deferred until `"Upload Now"` in the mapping dialog (reusing the created `reportId` on retry).
+  - Column auto-mapping (`suggestImportMapping`) normalizes headers and matches exact synonym lists (each column used at most once, first match wins).
+  - CSV upload streams the raw `File` via `XMLHttpRequest` (`PUT`, `Content-Type: text/csv`, `withCredentials: true`) with live byte progress; the UI switches panels from the server's `ReportImportStatus` and shows a review summary before `"Import orders"` triggers finalize.
+  - The import summary on the `Import complete` panel is a snapshot of the import and does not change when order lines are later deleted.
+- **Review Orders (R3)**:
+  - Summary figures come from parallel aggregate queries (ignoring list filters) and may differ by moments under concurrent writes.
+  - KPI definitions: `totalLines` (all lines), `totalOrders` (distinct `orderId` excluding cancelled), `totalUnits` (signed by cancelled), `totalSales` (signed), `cancelledLines`, `cancelledSales` (signed negative), `uniqueSkus` (distinct variants with remaining lines), `missingCostVariants` (variants with remaining lines and snapshot `cogs === 0`).
+  - Line total in SQL uses `bigint` math matching `calculateLineTotals` / `isCancelledStatus`; per-line costs (`unitTotalCostCents`, `lineCostCents`, `cogsMissing`) are computed in TypeScript via `calculateReportVariantUnitCost` / `calculateLineTotals` using the report's `salesChannel` and snapshot `salesPriceCents` (`0/0/true` if cost row missing).
+  - Deleting an order line (`DELETE .../orders/:lineId`) is allowed only when the report is `DRAFT` and its latest import is `COMPLETED` (`409` otherwise); it hard-deletes the line (freeing the workspace unique key for re-import) and removes `report_variant_cost` for that variant in the same transaction only if no lines remain for it in the report.
+  - Opening `/reports/[reportId]`: no import → `/reports/new`; latest import not `COMPLETED` → `/reports/[reportId]/import/[latestImportId]`; `COMPLETED` import → Step 2 (`Review Orders`; read-only without delete action if report is `DONE`).

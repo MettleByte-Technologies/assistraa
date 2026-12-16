@@ -5,14 +5,22 @@ import {
 	MAX_VARIANT_NAME_LENGTH,
 } from "../products/products.schema";
 import {
+	REPORT_FINALIZE_PHASES,
+	REPORT_IMPORT_STATUSES,
+} from "./reports.enums";
+import {
+	detectCsvProblems,
 	normalizeFulfillment,
 	normalizeProductName,
 	normalizeSku,
 	normalizeStatus,
+	parseCsvPreview,
 	parseImportDate,
 	parseImportMoney,
 	parseImportQuantity,
+	REPORT_IMPORT_ERROR_CODES,
 	REPORT_MAX_CELL_LENGTH,
+	suggestImportMapping,
 	validateImportRow,
 } from "./reports.import";
 import {
@@ -401,5 +409,150 @@ describe("validateImportRow", () => {
 			ok: false,
 			error: { code: "asin_format", field: "asin" },
 		});
+	});
+});
+
+describe("suggestImportMapping", () => {
+	it("maps all 13 targets from the 14-column sample header and leaves Images unmapped", () => {
+		const headers = [
+			"Amazon Order ID",
+			"Order Date",
+			"Images",
+			"Order Status",
+			"Product Name",
+			"ASIN",
+			"Quantity",
+			"Item Price",
+			"Discount",
+			"Walmart Incentive",
+			"Variant Name",
+			"Variant Type",
+			"Variant SKU",
+			"Fulfillment Type",
+		];
+		expect(suggestImportMapping(headers)).toEqual({
+			orderId: 0,
+			orderDate: 1,
+			orderStatus: 3,
+			productName: 4,
+			asin: 5,
+			quantity: 6,
+			itemPrice: 7,
+			discount: 8,
+			walmartIncentive: 9,
+			variantName: 10,
+			variantType: 11,
+			sku: 12,
+			fulfillmentType: 13,
+		});
+	});
+
+	it("handles synonyms, duplicate headers (first wins), unknown headers, and >50 columns", () => {
+		const headers = [
+			"Order Number",
+			"Purchase Date",
+			"Status",
+			"Title",
+			"Qty",
+			"Selling Price",
+			"Incentive",
+			"SKU",
+			"Fulfillment",
+			"Order Number",
+			"Unknown Column",
+			...Array.from({ length: 45 }, (_, i) => `Extra ${i}`),
+		];
+		const mapped = suggestImportMapping(headers);
+		expect(mapped).toEqual({
+			orderId: 0,
+			orderDate: 1,
+			orderStatus: 2,
+			productName: 3,
+			quantity: 4,
+			itemPrice: 5,
+			walmartIncentive: 6,
+			sku: 7,
+			fulfillmentType: 8,
+		});
+		expect(headers.length).toBeGreaterThan(50);
+	});
+});
+
+describe("parseCsvPreview", () => {
+	it("strips BOM, handles CRLF/LF/CR, skips blank lines, and parses quotes, doubled quotes, commas, and newlines", () => {
+		const csv =
+			'\uFEFF"Order ID","Product Name",Qty\r\n' +
+			"\r\n" +
+			'ORD-1,"Widget, ""Pro""\nEdition",2\r' +
+			'ORD-2,"Plain, Name",5\n';
+		expect(parseCsvPreview(csv, 5)).toEqual({
+			header: ["Order ID", "Product Name", "Qty"],
+			rows: [
+				["ORD-1", 'Widget, "Pro"\nEdition', "2"],
+				["ORD-2", "Plain, Name", "5"],
+			],
+			truncated: false,
+		});
+	});
+
+	it("drops a cut-off last row when truncated and respects maxRows", () => {
+		const csvCutInQuote = 'A,B\n1,2\n3,"unclosed';
+		expect(parseCsvPreview(csvCutInQuote, 10)).toEqual({
+			header: ["A", "B"],
+			rows: [["1", "2"]],
+			truncated: true,
+		});
+
+		const csvCutChunk = "A,B\n1,2\n3,4\n5,";
+		expect(
+			parseCsvPreview(csvCutChunk, 10, { isChunkTruncated: true }),
+		).toEqual({
+			header: ["A", "B"],
+			rows: [
+				["1", "2"],
+				["3", "4"],
+			],
+			truncated: true,
+		});
+
+		const csvMoreThanMax = "A,B\n1,2\n3,4\n5,6\n";
+		expect(parseCsvPreview(csvMoreThanMax, 2)).toEqual({
+			header: ["A", "B"],
+			rows: [
+				["1", "2"],
+				["3", "4"],
+			],
+			truncated: true,
+		});
+	});
+});
+
+describe("detectCsvProblems & exported constants", () => {
+	it("detects empty, UTF-16 LE/BE, and NUL bytes", () => {
+		expect(detectCsvProblems(new Uint8Array([]))).toBe("empty");
+		expect(detectCsvProblems(new Uint8Array([0xff, 0xfe, 0x41]))).toBe("utf16");
+		expect(detectCsvProblems(new Uint8Array([0xfe, 0xff, 0x00]))).toBe("utf16");
+		expect(detectCsvProblems(new Uint8Array([0x41, 0x00, 0x42]))).toBe(
+			"nul_bytes",
+		);
+		expect(
+			detectCsvProblems(new Uint8Array([0xef, 0xbb, 0xbf, 0x41])),
+		).toBeNull();
+	});
+
+	it("exports error codes, finalize phases, and import statuses", () => {
+		expect(REPORT_IMPORT_ERROR_CODES).toContain("column_count");
+		expect(REPORT_IMPORT_ERROR_CODES).toContain("invalid_sku");
+		expect(REPORT_FINALIZE_PHASES).toEqual([
+			"DEDUPING",
+			"ENSURING_LOOKUPS",
+			"MATCHING_VARIANTS",
+			"CREATING_PRODUCTS",
+			"CREATING_VARIANTS",
+			"COPYING_COSTS",
+			"INSERTING_ORDER_LINES",
+			"COMPLETED",
+		]);
+		expect(REPORT_IMPORT_STATUSES).toContain("UPLOADING");
 	});
 });

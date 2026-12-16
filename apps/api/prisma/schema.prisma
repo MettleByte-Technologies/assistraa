@@ -568,6 +568,7 @@ model ReportImport {
   createdProducts         Int                @default(0)
   createdVariants         Int                @default(0)
   fulfillmentFallbackRows Int                @default(0)
+  multiPriceSkus          Int                @default(0)
   statusCounts            Json               @default("{}")
   errorSamples            Json               @default("[]")
   errorCounts             Json               @default("{}")

@@ -9,6 +9,8 @@
 - Read this file and only the relevant change file before starting a task.
 - Ecommerce requirements reference: `docs/ECommerce_Except_PO_and_Reports.md`.
 - Reports requirements reference: `docs/Reports_Module.md`.
+- Real-Postgres integration tests (`apps/api/src/modules/reports/*.db.test.ts`) run against a dedicated `*_test` database (`apps/api/.env.test`, `assistra_test`; `test:db` refuses to run unless the DB name ends with `_test`). Setup: `CREATE DATABASE assistra_test;` then `pnpm --filter @workspace/api exec node --env-file=.env.test -e "import { execSync } from 'node:child_process'; execSync('pnpm exec prisma migrate deploy', { stdio: 'inherit' });"`.
+- Pre-commit checks (no CI configured): `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm --filter @workspace/api test:db`, `pnpm build`.
 - After finishing a module, update only that module's section in
   docs/backend_changes.md, frontend_changes.md or database_changes.md
   (10 lines max: endpoints/files, decisions, open items).

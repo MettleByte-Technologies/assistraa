@@ -91,7 +91,9 @@
       Notes: No Report tables created in R0.
       Open: Report tables come in later tasks.
 
-## Reports R1 [in progress]
+## Reports R1 [done]
 
-- [x] Added `ReportStatus`, `ReportImportStatus`, `ReportImportRowState`, `Report`, `ReportImport`, `ReportImportRow`, `ReportOrderLine`, `ReportVariantCost`, and `product (workspaceId, asin)` index (`20261215131826_add_reports_tables`)
-      Notes: Product-name matching is done at query time; if a workspace grows past hundreds of thousands of products it should become a stored key. All SQL `SUM`s cast to `bigint`.
+- [x] Added `ReportStatus`, `ReportImportStatus`, `ReportImportRowState`, `Report`, `ReportImport` (with `multiPriceSkus`), `ReportImportRow`, `ReportOrderLine`, `ReportVariantCost`, and `product (workspaceId, asin)` index (`20261215131826_add_reports_tables`, `20261216050301_add_report_import_multi_price_skus`)
+      Files: `apps/api/prisma/schema.prisma`, `apps/api/prisma/migrations/20261215131826_add_reports_tables/migration.sql`, `apps/api/prisma/migrations/20261216050301_add_report_import_multi_price_skus/migration.sql`, `apps/api/src/lib/enum-checks.ts`
+      Notes: Product-name matching is done at query time into an `ANALYZE`d temp table; if a workspace grows past hundreds of thousands of products it should become a stored key. All SQL `SUM`s cast to `bigint`.
+      Open: Report deletion (later task) hard-deletes `report_order_line` rows.

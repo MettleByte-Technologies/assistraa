@@ -19,6 +19,8 @@ import {
 	REPORT_MAX_LINE_QUANTITY,
 	reportFixedExpenseInputSchema,
 	reportLineQuantitySchema,
+	reportListQuerySchema,
+	reportOrdersQuerySchema,
 	reportSummaryInputSchema,
 } from "./reports.schema";
 
@@ -329,5 +331,128 @@ describe("calculateReportTotals", () => {
 				fixedExpenses: 0,
 			}),
 		).toThrow(RangeError);
+	});
+});
+
+describe("reportListQuerySchema", () => {
+	it("applies defaults and accepts empty strings for optional fields", () => {
+		const parsed = reportListQuerySchema.parse({
+			search: "",
+			salesChannel: "",
+			rangeFrom: "",
+			rangeTo: "",
+		});
+		expect(parsed).toEqual({
+			page: 1,
+			pageSize: 20,
+			search: undefined,
+			salesChannel: undefined,
+			rangeFrom: undefined,
+			rangeTo: undefined,
+			sortBy: "createdAt",
+			sortDir: "desc",
+		});
+	});
+
+	it("accepts valid filters and sorting", () => {
+		const parsed = reportListQuerySchema.parse({
+			page: "2",
+			pageSize: "50",
+			search: "  Q1 March  ",
+			salesChannel: "AMAZON",
+			rangeFrom: "2026-03-01",
+			rangeTo: "2026-03-31",
+			sortBy: "name",
+			sortDir: "asc",
+		});
+		expect(parsed).toEqual({
+			page: 2,
+			pageSize: 50,
+			search: "Q1 March",
+			salesChannel: "AMAZON",
+			rangeFrom: "2026-03-01",
+			rangeTo: "2026-03-31",
+			sortBy: "name",
+			sortDir: "asc",
+		});
+	});
+
+	it("rejects partial date ranges, reversed ranges, and impossible dates", () => {
+		expect(
+			reportListQuerySchema.safeParse({ rangeFrom: "2026-03-01" }).success,
+		).toBe(false);
+		expect(
+			reportListQuerySchema.safeParse({ rangeTo: "2026-03-31" }).success,
+		).toBe(false);
+		expect(
+			reportListQuerySchema.safeParse({
+				rangeFrom: "2026-04-01",
+				rangeTo: "2026-03-31",
+			}).success,
+		).toBe(false);
+		expect(
+			reportListQuerySchema.safeParse({
+				rangeFrom: "2026-02-29",
+				rangeTo: "2026-03-01",
+			}).success,
+		).toBe(false);
+	});
+
+	it("rejects invalid sortBy, invalid channel, and overly long search", () => {
+		expect(reportListQuerySchema.safeParse({ sortBy: "status" }).success).toBe(
+			false,
+		);
+		expect(
+			reportListQuerySchema.safeParse({ salesChannel: "EBAY" }).success,
+		).toBe(false);
+		expect(
+			reportListQuerySchema.safeParse({ search: "x".repeat(101) }).success,
+		).toBe(false);
+	});
+});
+
+describe("reportOrdersQuerySchema", () => {
+	it("applies defaults and normalizes status array/single values", () => {
+		expect(
+			reportOrdersQuerySchema.parse({
+				search: "",
+				status: "",
+				orderDateFrom: "",
+				orderDateTo: "",
+			}),
+		).toEqual({
+			page: 1,
+			pageSize: 20,
+			search: undefined,
+			status: undefined,
+			orderDateFrom: undefined,
+			orderDateTo: undefined,
+			sortBy: "orderDate",
+			sortDir: "desc",
+		});
+
+		expect(
+			reportOrdersQuerySchema.parse({
+				status: [" Shipped ", "CANCELLED"],
+				sortBy: "status",
+				sortDir: "asc",
+			}).status,
+		).toEqual(["shipped", "cancelled"]);
+	});
+
+	it("rejects partial or reversed date bounds and invalid sort fields", () => {
+		expect(
+			reportOrdersQuerySchema.safeParse({ orderDateFrom: "2026-03-01" })
+				.success,
+		).toBe(false);
+		expect(
+			reportOrdersQuerySchema.safeParse({
+				orderDateFrom: "2026-03-10",
+				orderDateTo: "2026-03-01",
+			}).success,
+		).toBe(false);
+		expect(
+			reportOrdersQuerySchema.safeParse({ sortBy: "lineSalesCents" }).success,
+		).toBe(false);
 	});
 });

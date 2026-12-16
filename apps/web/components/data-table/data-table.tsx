@@ -28,6 +28,28 @@ import { type ReactNode, useMemo, useState } from "react";
 import { DataTablePagination } from "./data-table-pagination";
 import { DataTableToolbar } from "./data-table-toolbar";
 
+export interface DataTableColumnMeta {
+	sticky?: "left" | "right";
+}
+
+function getStickyClass(
+	meta: unknown,
+	variant: "header" | "cell",
+): string | undefined {
+	const sticky = (meta as DataTableColumnMeta | undefined)?.sticky;
+	if (sticky === "left") {
+		return variant === "header"
+			? "sticky left-0 z-20 bg-muted shadow-[1px_0_0_0_var(--color-border)]"
+			: "sticky left-0 z-10 bg-card shadow-[1px_0_0_0_var(--color-border)]";
+	}
+	if (sticky === "right") {
+		return variant === "header"
+			? "sticky right-0 z-20 bg-muted shadow-[-1px_0_0_0_var(--color-border)]"
+			: "sticky right-0 z-10 bg-card shadow-[-1px_0_0_0_var(--color-border)]";
+	}
+	return undefined;
+}
+
 export interface DataTableSearchConfig {
 	placeholder?: string;
 	columnId?: string;
@@ -295,7 +317,10 @@ export function DataTable<TData>({
 									<TableHead
 										key={header.id}
 										aria-sort={ariaSort}
-										className="h-11 px-4 text-xs font-medium text-muted-foreground"
+										className={cn(
+											"h-11 px-4 text-xs font-medium text-muted-foreground",
+											getStickyClass(header.column.columnDef.meta, "header"),
+										)}
 									>
 										{header.isPlaceholder
 											? null
@@ -348,7 +373,13 @@ export function DataTable<TData>({
 								)}
 							>
 								{row.getVisibleCells().map((cell) => (
-									<TableCell key={cell.id} className="px-4 py-3 text-[13px]">
+									<TableCell
+										key={cell.id}
+										className={cn(
+											"px-4 py-3 text-[13px]",
+											getStickyClass(cell.column.columnDef.meta, "cell"),
+										)}
+									>
 										{flexRender(cell.column.columnDef.cell, cell.getContext())}
 									</TableCell>
 								))}

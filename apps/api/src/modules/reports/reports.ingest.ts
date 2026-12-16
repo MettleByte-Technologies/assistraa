@@ -15,7 +15,6 @@ import { logger } from "../../lib/logger";
 import { resolveWorkspaceCatalogAccess } from "../catalog/catalog-lookup";
 import {
 	type ReportImportRowRecord,
-	reportImportSelect,
 	toReportImportDto,
 } from "./reports.service";
 
@@ -28,6 +27,21 @@ export const REPORT_UPLOAD_REQUEST_TIMEOUT_MS = 10 * 60 * 1000;
 interface StagingRowItem {
 	rowNumber: number;
 	row: ValidatedImportRow;
+}
+
+interface ActiveIngest {
+	controller: AbortController;
+	done: Promise<void>;
+}
+
+const activeIngests = new Map<string, ActiveIngest>();
+
+/** Aborts an in-flight CSV ingest for the given importId and waits for the stream to stop. */
+export async function abortActiveIngest(importId: string): Promise<void> {
+	const active = activeIngests.get(importId);
+	if (!active) return;
+	active.controller.abort();
+	await active.done.catch(() => {});
 }
 
 class CsvByteAndEncodingGuard extends Transform {
@@ -304,6 +318,13 @@ export async function ingestReportCsvStream(
 		...Object.values(mapping).filter((v): v is number => v !== undefined),
 	);
 
+	const controller = new AbortController();
+	let resolveDone!: () => void;
+	const done = new Promise<void>((resolve) => {
+		resolveDone = resolve;
+	});
+	activeIngests.set(params.importId, { controller, done });
+
 	let header: string[] | null = null;
 	let totalRows = 0;
 	let invalidRows = 0;
@@ -313,11 +334,22 @@ export async function ingestReportCsvStream(
 	const errorCounts: Record<string, number> = {};
 	let batch: StagingRowItem[] = [];
 	let clientDisconnected = false;
+	let streamEnded = false;
 
 	const onAborted = () => {
 		clientDisconnected = true;
 	};
+	const onEnd = () => {
+		streamEnded = true;
+	};
+	const onClose = () => {
+		if (!streamEnded) {
+			clientDisconnected = true;
+		}
+	};
 	params.stream.on("aborted", onAborted);
+	params.stream.on("end", onEnd);
+	params.stream.on("close", onClose);
 
 	const guard = new CsvByteAndEncodingGuard(maxFileBytes);
 	const parser = parse({
@@ -327,6 +359,17 @@ export async function ingestReportCsvStream(
 		relax_column_count: true,
 		max_record_size: REPORT_CSV_MAX_RECORD_SIZE,
 	});
+
+	const onCancelAbort = () => {
+		const abortErr = new AppError(
+			409,
+			"Import was cancelled during upload",
+			"CONFLICT",
+		);
+		guard.destroy(abortErr);
+		parser.destroy(abortErr);
+	};
+	controller.signal.addEventListener("abort", onCancelAbort, { once: true });
 
 	params.stream.on("error", (err) => {
 		guard.destroy(err);
@@ -338,6 +381,13 @@ export async function ingestReportCsvStream(
 
 	try {
 		for await (const rawRecord of parser as AsyncIterable<string[]>) {
+			if (controller.signal.aborted) {
+				throw new AppError(
+					409,
+					"Import was cancelled during upload",
+					"CONFLICT",
+				);
+			}
 			if (clientDisconnected) {
 				throw new AppError(
 					400,
@@ -466,26 +516,44 @@ export async function ingestReportCsvStream(
 					"errorCounts" = ${JSON.stringify(errorCounts)}::jsonb,
 					"updatedAt" = now()
 				WHERE "id" = ${params.importId}::uuid
+					AND "status" = 'UPLOADING'::"ReportImportStatus"
 				RETURNING
 					"id", "reportId", "workspaceId", "status", "phase",
 					"totalRows", "processedRows", "invalidRows",
 					"duplicateInFileRows", "duplicateExistingRows", "skippedRows",
 					"importedRows", "blankSkuRows", "createdProducts", "createdVariants",
-					"fulfillmentFallbackRows", "statusCounts", "errorSamples", "errorCounts",
+					"fulfillmentFallbackRows", "multiPriceSkus", "statusCounts", "errorSamples", "errorCounts",
 					"failureCode", "failureMessage", "startedAt", "finishedAt", "updatedAt"
 			`,
 		);
 
-		if (updated) {
-			return toReportImportDto(updated);
+		if (!updated) {
+			await db.$executeRaw(
+				Prisma.sql`DELETE FROM "report_import_row" WHERE "importId" = ${params.importId}::uuid`,
+			);
+			throw new AppError(409, "Import was cancelled during upload", "CONFLICT");
 		}
-
-		const fallback = await db.reportImport.findUniqueOrThrow({
-			where: { id: params.importId },
-			select: reportImportSelect,
-		});
-		return toReportImportDto(fallback);
+		return toReportImportDto(updated);
 	} catch (err) {
+		if (controller.signal.aborted) {
+			try {
+				await db.$executeRaw(
+					Prisma.sql`DELETE FROM "report_import_row" WHERE "importId" = ${params.importId}::uuid`,
+				);
+			} catch (cleanupErr) {
+				logger.error(
+					{
+						importId: params.importId,
+						err:
+							cleanupErr instanceof Error
+								? cleanupErr.message
+								: "Cleanup error",
+					},
+					"Failed to clean staging rows after upload cancellation",
+				);
+			}
+			throw new AppError(409, "Import was cancelled during upload", "CONFLICT");
+		}
 		const safeError = toSafeIngestError(err, totalRows + 1);
 		if (safeError.status >= 500) {
 			logger.error(
@@ -519,6 +587,7 @@ export async function ingestReportCsvStream(
 						"finishedAt" = now(),
 						"updatedAt" = now()
 					WHERE "id" = ${params.importId}::uuid
+						AND "status" = 'UPLOADING'::"ReportImportStatus"
 				`,
 			);
 		} catch (cleanupErr) {
@@ -534,9 +603,14 @@ export async function ingestReportCsvStream(
 
 		throw safeError;
 	} finally {
+		activeIngests.delete(params.importId);
+		controller.signal.removeEventListener("abort", onCancelAbort);
 		params.stream.off("aborted", onAborted);
+		params.stream.off("end", onEnd);
+		params.stream.off("close", onClose);
 		params.stream.unpipe(guard);
 		guard.destroy();
 		parser.destroy();
+		resolveDone();
 	}
 }

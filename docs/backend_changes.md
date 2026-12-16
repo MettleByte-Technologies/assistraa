@@ -122,3 +122,27 @@
 - [x] Added streaming deterministic benchmark CSV generator `apps/api/src/scripts/generate-report-csv.ts` (excluded from `tsup` build, writes only to `tmp/`) and unit tests
       Files: `packages/shared/src/reports/*`, `packages/shared/src/ecommerce/{ecommerce.enums,ecommerce.schema,ecommerce.margin}.ts`, `packages/shared/src/products/products.schema.ts`, `apps/api/src/scripts/{generate-report-csv,seed-products-dev}.ts`
       Open: Report routes and CSV import come in later tasks.
+
+## Reports R1 [done]
+
+- [x] Added `/api/workspaces/:workspaceId/reports` (`POST /`, `GET /:reportId`, `POST /:reportId/imports` 10/hr, `PUT /:reportId/imports/:importId/file` raw stream, `GET /:reportId/imports/:importId` exempt from global 300/15m limiter, `POST .../cancel`, `GET/PUT .../missing-skus`, `POST .../missing-skus/skip`, `POST .../finalize`)
+- [x] Streaming `csv-parse` (`bom: true`, `max_record_size: 64KB`, UTF-16/NUL guard) -> `UNNEST` staging (`2,000`/batch); `pg-boss` finalize (`pg_try_advisory_xact_lock`, `ANALYZE`d `ON COMMIT DROP` temp tables — avoids 197.9M-row `Nested Loop` per `EXPLAIN`) + 10m stale sweeper
+      Files: `packages/shared/src/reports/*`, `apps/api/src/modules/reports/*`, `apps/api/src/jobs/{boss,handlers/report-import-finalize,handlers/report-import-cleanup}.ts`, `apps/api/src/scripts/bench-report-import.ts`, `apps/api/vitest.db.config.ts`
+      Notes: `server.requestTimeout` raised globally to 10m (`600_000`ms); reverse proxies should keep short timeouts except on `PUT .../file`. Future CSV exports must neutralize `=`, `+`, `-`, `@`.
+      Open: Report totals, order list endpoints, deletion, and export come in later tasks.
+
+## Reports list [done]
+
+- [x] Added `GET /api/workspaces/:workspaceId/reports` (`report:read`, `listReports`) with search (`escapeLikePattern`), channel filter, date-range overlap filter, `name`/`createdAt` sorting (stable `id` tie-breaker), and `totals: null`
+- [x] Added shared `REPORT_SORT_FIELDS`, `reportListQuerySchema` (`paginationQuerySchema`, `rangeFrom`/`rangeTo` both-or-neither & ordered), `ReportTotalsDto`, `ReportListItemDto`, and `apps/api/src/scripts/seed-reports-dev.ts` (`NODE_ENV=development`, `--cleanup`)
+      Files: `packages/shared/src/reports/{reports.schema,reports.test}.ts`, `apps/api/src/modules/reports/{reports.service,reports.controller,reports.routes,reports.db.test}.ts`, `apps/api/src/scripts/seed-reports-dev.ts`
+      Notes: Constant 4 Prisma queries per page of 20; existing `[workspaceId, createdAt]` index reused.
+      Open: Real totals, report creation wizard, view/delete/export come in later tasks.
+
+## Review Orders (R3) [done]
+
+- [x] Extended `ReportDto` with `latestImport` (`{ id, status } | null`) and added `GET /api/workspaces/:workspaceId/reports/:reportId/orders` (paged, `search`, `statusKey` filter, `orderDateFrom/To`, 4 sort keys + `id` tie-break, `LEFT JOIN variant` & `report_variant_cost` on page rows only)
+- [x] Added `GET .../orders/summary` (4 parallel queries with `GROUP BY orderId` & `EXISTS` on `report_order_line`, safe-int checked `bigint` sums) and `DELETE .../orders/:lineId` (`report:write`, `DRAFT` + `latestImport.status === COMPLETED` -> `409` otherwise, frees unique key & cleans orphan `report_variant_cost`)
+      Files: `packages/shared/src/reports/{reports.schema,reports.test}.ts`, `apps/api/src/modules/reports/{reports.orders,reports.service,reports.controller,reports.routes,reports.db.test}.ts`
+      Notes: `unitTotalCostCents` / `lineCostCents` / `cogsMissing` computed in TypeScript via `calculateReportVariantUnitCost` / `calculateLineTotals` (0/0/true if cost snapshot missing).
+      Open: Step 3 cost editing, fixed costs, and report totals/export come in later tasks.

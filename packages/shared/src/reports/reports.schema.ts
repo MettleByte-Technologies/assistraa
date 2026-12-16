@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { paginationQuerySchema } from "../api/pagination";
 import {
 	type SalesChannel,
 	salesChannelSchema,
@@ -146,6 +147,10 @@ export interface ReportDto {
 	createdById: string;
 	createdAt: string;
 	updatedAt: string;
+	latestImport: {
+		id: string;
+		status: ReportImportStatus;
+	} | null;
 }
 
 export interface ReportImportErrorSample {
@@ -171,6 +176,7 @@ export interface ReportImportDto {
 	createdProducts: number;
 	createdVariants: number;
 	fulfillmentFallbackRows: number;
+	multiPriceSkus: number;
 	statusCounts: Record<string, number>;
 	errorSamples: ReportImportErrorSample[];
 	errorCounts: Record<string, number>;
@@ -198,4 +204,157 @@ export interface MissingSkuUpdateResponseDto {
 	updatedRows: number;
 	remainingBlankSkuRows: number;
 	status: ReportImportStatus;
+	warnings: string[];
+}
+
+export const REPORT_SORT_FIELDS = ["createdAt", "name"] as const;
+export type ReportSortField = (typeof REPORT_SORT_FIELDS)[number];
+
+const optionalNonEmptyString = <T extends z.ZodTypeAny>(schema: T) =>
+	z.preprocess(
+		(val) => (val === "" || val === undefined ? undefined : val),
+		schema.optional(),
+	);
+
+export const reportListQuerySchema = paginationQuerySchema
+	.extend({
+		search: optionalNonEmptyString(z.string().trim().max(100)),
+		salesChannel: optionalNonEmptyString(salesChannelSchema),
+		rangeFrom: optionalNonEmptyString(isoDateSchema),
+		rangeTo: optionalNonEmptyString(isoDateSchema),
+		sortBy: z.enum(REPORT_SORT_FIELDS).default("createdAt"),
+		sortDir: z.enum(["asc", "desc"]).default("desc"),
+	})
+	.superRefine((data, ctx) => {
+		const hasFrom = data.rangeFrom !== undefined;
+		const hasTo = data.rangeTo !== undefined;
+		if (hasFrom !== hasTo) {
+			ctx.addIssue({
+				code: z.ZodIssueCode.custom,
+				message: "Both rangeFrom and rangeTo must be provided together",
+				path: [hasFrom ? "rangeTo" : "rangeFrom"],
+			});
+			return;
+		}
+		if (
+			data.rangeFrom !== undefined &&
+			data.rangeTo !== undefined &&
+			data.rangeFrom > data.rangeTo
+		) {
+			ctx.addIssue({
+				code: z.ZodIssueCode.custom,
+				message: "rangeFrom must be on or before rangeTo",
+				path: ["rangeTo"],
+			});
+		}
+	});
+
+export type ReportListQuery = z.infer<typeof reportListQuerySchema>;
+
+export interface ReportTotalsDto {
+	totalSales: number;
+	reimbursements: number;
+	totalIncome: number;
+	operatingExpense: number;
+	fixedExpenses: number;
+	totalCost: number;
+	netProfit: number;
+	netProfitPercent: number | null;
+}
+
+export interface ReportListItemDto {
+	id: string;
+	name: string;
+	salesChannel: SalesChannel;
+	dateFrom: string;
+	dateTo: string;
+	status: ReportStatus;
+	createdAt: string;
+	totals: ReportTotalsDto | null;
+}
+
+export const REPORT_ORDER_SORT_FIELDS = [
+	"orderDate",
+	"orderId",
+	"status",
+	"productName",
+] as const;
+export type ReportOrderSortField = (typeof REPORT_ORDER_SORT_FIELDS)[number];
+
+export const reportOrdersQuerySchema = paginationQuerySchema
+	.extend({
+		search: optionalNonEmptyString(z.string().trim().max(100)),
+		status: z.preprocess((val) => {
+			if (val === undefined || val === "") return undefined;
+			const arr = Array.isArray(val) ? val : [val];
+			const normalized = arr
+				.map((item) => String(item).trim().toLowerCase())
+				.filter((item) => item.length > 0);
+			return normalized.length > 0 ? normalized : undefined;
+		}, z.array(z.string().max(100)).max(20).optional()),
+		orderDateFrom: optionalNonEmptyString(isoDateSchema),
+		orderDateTo: optionalNonEmptyString(isoDateSchema),
+		sortBy: z.enum(REPORT_ORDER_SORT_FIELDS).default("orderDate"),
+		sortDir: z.enum(["asc", "desc"]).default("desc"),
+	})
+	.superRefine((data, ctx) => {
+		const hasFrom = data.orderDateFrom !== undefined;
+		const hasTo = data.orderDateTo !== undefined;
+		if (hasFrom !== hasTo) {
+			ctx.addIssue({
+				code: "custom",
+				message: "Both orderDateFrom and orderDateTo must be provided together",
+				path: [hasFrom ? "orderDateTo" : "orderDateFrom"],
+			});
+			return;
+		}
+		if (
+			data.orderDateFrom !== undefined &&
+			data.orderDateTo !== undefined &&
+			data.orderDateFrom > data.orderDateTo
+		) {
+			ctx.addIssue({
+				code: "custom",
+				message: "orderDateFrom must be on or before orderDateTo",
+				path: ["orderDateTo"],
+			});
+		}
+	});
+
+export type ReportOrdersQuery = z.infer<typeof reportOrdersQuerySchema>;
+
+export interface ReportOrderLineDto {
+	id: string;
+	orderId: string;
+	orderDate: string;
+	status: string;
+	productName: string;
+	variantName: string | null;
+	sku: string;
+	quantity: number;
+	priceCents: number;
+	discountCents: number;
+	incentiveCents: number;
+	lineSalesCents: number;
+	unitTotalCostCents: number;
+	lineCostCents: number;
+	cogsMissing: boolean;
+}
+
+export interface ReportStatusBreakdownItemDto {
+	status: string;
+	statusKey: string;
+	lineCount: number;
+}
+
+export interface ReportOrdersSummaryDto {
+	totalLines: number;
+	totalOrders: number;
+	totalUnits: number;
+	totalSales: number;
+	cancelledLines: number;
+	cancelledSales: number;
+	uniqueSkus: number;
+	missingCostVariants: number;
+	statusBreakdown: ReportStatusBreakdownItemDto[];
 }

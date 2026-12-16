@@ -1,15 +1,22 @@
 import type {
 	CreateReportImportInput,
 	CreateReportInput,
+	Paginated,
 	ReportDto,
 	ReportImportDto,
 	ReportImportErrorSample,
 	ReportImportStatus,
+	ReportListItemDto,
+	ReportListQuery,
 	ReportStatus,
 } from "@workspace/shared";
 import { Prisma, type PrismaClient } from "../../generated/prisma/client";
 import { AppError } from "../../lib/app-error";
-import { resolveWorkspaceCatalogAccess } from "../catalog/catalog-lookup";
+import {
+	escapeLikePattern,
+	resolveWorkspaceCatalogAccess,
+} from "../catalog/catalog-lookup";
+import { abortActiveIngest } from "./reports.ingest";
 
 export interface ReportRow {
 	id: string;
@@ -41,6 +48,7 @@ export interface ReportImportRowRecord {
 	createdProducts: number;
 	createdVariants: number;
 	fulfillmentFallbackRows: number;
+	multiPriceSkus: number;
 	statusCounts: unknown;
 	errorSamples: unknown;
 	errorCounts: unknown;
@@ -60,7 +68,12 @@ function parseIsoDateUtc(raw: string): Date {
 	return new Date(Date.UTC(y ?? 0, (m ?? 1) - 1, d ?? 1));
 }
 
-export function toReportDto(row: ReportRow): ReportDto {
+export function toReportDto(
+	row: ReportRow & {
+		imports?: Array<{ id: string; status: ReportImportStatus }>;
+	},
+): ReportDto {
+	const latest = row.imports?.[0];
 	return {
 		id: row.id,
 		workspaceId: row.workspaceId,
@@ -72,6 +85,7 @@ export function toReportDto(row: ReportRow): ReportDto {
 		createdById: row.createdById,
 		createdAt: row.createdAt.toISOString(),
 		updatedAt: row.updatedAt.toISOString(),
+		latestImport: latest ? { id: latest.id, status: latest.status } : null,
 	};
 }
 
@@ -93,6 +107,7 @@ export function toReportImportDto(row: ReportImportRowRecord): ReportImportDto {
 		createdProducts: row.createdProducts,
 		createdVariants: row.createdVariants,
 		fulfillmentFallbackRows: row.fulfillmentFallbackRows,
+		multiPriceSkus: row.multiPriceSkus,
 		statusCounts: (row.statusCounts ?? {}) as Record<string, number>,
 		errorSamples: (row.errorSamples ?? []) as ReportImportErrorSample[],
 		errorCounts: (row.errorCounts ?? {}) as Record<string, number>,
@@ -134,6 +149,7 @@ export const reportImportSelect = {
 	createdProducts: true,
 	createdVariants: true,
 	fulfillmentFallbackRows: true,
+	multiPriceSkus: true,
 	statusCounts: true,
 	errorSamples: true,
 	errorCounts: true,
@@ -175,6 +191,92 @@ export async function createReport(
 	return toReportDto(created);
 }
 
+const reportListSelect = {
+	id: true,
+	name: true,
+	salesChannel: true,
+	dateFrom: true,
+	dateTo: true,
+	status: true,
+	createdAt: true,
+} as const;
+
+export async function listReports(
+	db: PrismaClient,
+	params: {
+		userId: string;
+		workspaceId: string;
+		query: ReportListQuery;
+	},
+): Promise<Paginated<ReportListItemDto>> {
+	const workspace = await resolveWorkspaceCatalogAccess(
+		db,
+		params.userId,
+		params.workspaceId,
+		"report:read",
+	);
+
+	const {
+		page,
+		pageSize,
+		search,
+		salesChannel,
+		rangeFrom,
+		rangeTo,
+		sortBy,
+		sortDir,
+	} = params.query;
+
+	const where: Prisma.ReportWhereInput = {
+		workspaceId: workspace.id,
+		...(search
+			? {
+					name: {
+						contains: escapeLikePattern(search),
+						mode: "insensitive",
+					},
+				}
+			: {}),
+		...(salesChannel ? { salesChannel } : {}),
+		...(rangeFrom && rangeTo
+			? {
+					dateFrom: { lte: parseIsoDateUtc(rangeTo) },
+					dateTo: { gte: parseIsoDateUtc(rangeFrom) },
+				}
+			: {}),
+	};
+
+	const primaryOrderBy: Prisma.ReportOrderByWithRelationInput =
+		sortBy === "name" ? { name: sortDir } : { createdAt: sortDir };
+
+	const [rows, total] = await Promise.all([
+		db.report.findMany({
+			where,
+			select: reportListSelect,
+			orderBy: [primaryOrderBy, { id: sortDir }],
+			skip: (page - 1) * pageSize,
+			take: pageSize,
+		}),
+		db.report.count({ where }),
+	]);
+
+	return {
+		items: rows.map((row) => ({
+			id: row.id,
+			name: row.name,
+			salesChannel: row.salesChannel,
+			dateFrom: formatDateOnly(row.dateFrom),
+			dateTo: formatDateOnly(row.dateTo),
+			status: row.status,
+			createdAt: row.createdAt.toISOString(),
+			totals: null,
+		})),
+		page,
+		pageSize,
+		total,
+	};
+}
+
 export async function getReport(
 	db: PrismaClient,
 	params: {
@@ -192,7 +294,14 @@ export async function getReport(
 
 	const report = await db.report.findFirst({
 		where: { id: params.reportId, workspaceId: workspace.id },
-		select: reportSelect,
+		select: {
+			...reportSelect,
+			imports: {
+				orderBy: [{ startedAt: "desc" }, { id: "desc" }],
+				take: 1,
+				select: { id: true, status: true },
+			},
+		},
 	});
 
 	if (!report) {
@@ -324,7 +433,7 @@ export async function cancelReportImport(
 		"report:write",
 	);
 
-	const updated = await db.$transaction(async (tx) => {
+	const cancelled = await db.$transaction(async (tx) => {
 		const [existing] = await tx.$queryRaw<
 			Array<{ id: string; status: ReportImportStatus }>
 		>(
@@ -342,10 +451,6 @@ export async function cancelReportImport(
 			);
 		}
 
-		await tx.$executeRaw(
-			Prisma.sql`DELETE FROM "report_import_row" WHERE "importId" = ${existing.id}::uuid`,
-		);
-
 		return tx.reportImport.update({
 			where: { id: existing.id },
 			data: {
@@ -357,5 +462,10 @@ export async function cancelReportImport(
 		});
 	});
 
-	return toReportImportDto(updated);
+	await abortActiveIngest(cancelled.id);
+	await db.$executeRaw(
+		Prisma.sql`DELETE FROM "report_import_row" WHERE "importId" = ${cancelled.id}::uuid`,
+	);
+
+	return toReportImportDto(cancelled);
 }
