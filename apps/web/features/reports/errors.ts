@@ -1,7 +1,9 @@
 import { toApiError } from "@/lib/axios";
 import {
+	REPORT_COST_PATCH_ERROR_LABELS,
 	REPORT_FAILURE_CODE_LABELS,
 	REPORT_ORDER_DELETE_ERROR_LABELS,
+	REPORT_SUMMARY_ERROR_LABELS,
 } from "./labels";
 
 export type ReportApiError =
@@ -150,6 +152,63 @@ export function toDeleteOrderLineError(
 		return context?.isDone
 			? REPORT_ORDER_DELETE_ERROR_LABELS.REPORT_DONE
 			: REPORT_ORDER_DELETE_ERROR_LABELS.NOT_COMPLETED;
+	}
+	return mapped.userMessage;
+}
+
+export function toPatchReportCostError(
+	error: unknown,
+	context?: { isDone?: boolean },
+): string {
+	const mapped = toReportApiError(error);
+	if (mapped.kind === "not_found") {
+		return REPORT_COST_PATCH_ERROR_LABELS.NOT_FOUND;
+	}
+	if (mapped.kind === "conflict") {
+		return context?.isDone
+			? REPORT_COST_PATCH_ERROR_LABELS.REPORT_DONE
+			: REPORT_COST_PATCH_ERROR_LABELS.NOT_COMPLETED;
+	}
+	if (mapped.kind === "validation") {
+		return REPORT_COST_PATCH_ERROR_LABELS.INVALID_AMOUNT;
+	}
+	if (mapped.kind === "rate_limit") {
+		return REPORT_COST_PATCH_ERROR_LABELS.RATE_LIMIT;
+	}
+	return mapped.userMessage;
+}
+
+export function toReportSummaryMutationError(
+	error: unknown,
+	context?: {
+		isDone?: boolean;
+		hasNoLines?: boolean;
+		action?: "delete" | "complete";
+	},
+): string {
+	const mapped = toReportApiError(error);
+	if (mapped.kind === "not_found") {
+		return REPORT_SUMMARY_ERROR_LABELS.NOT_FOUND;
+	}
+	if (mapped.kind === "rate_limit") {
+		return REPORT_SUMMARY_ERROR_LABELS.RATE_LIMIT;
+	}
+	if (mapped.kind === "validation") {
+		if (mapped.code === "MAX_FIXED_EXPENSES") {
+			return REPORT_SUMMARY_ERROR_LABELS.MAX_FIXED_EXPENSES;
+		}
+		return REPORT_SUMMARY_ERROR_LABELS.VALIDATION;
+	}
+	if (mapped.kind === "conflict") {
+		if (context?.action === "delete") {
+			return REPORT_SUMMARY_ERROR_LABELS.DELETE_IMPORT_RUNNING;
+		}
+		if (context?.action === "complete" && context.hasNoLines) {
+			return REPORT_SUMMARY_ERROR_LABELS.NO_ORDER_LINES;
+		}
+		return context?.isDone
+			? REPORT_SUMMARY_ERROR_LABELS.REPORT_DONE
+			: REPORT_SUMMARY_ERROR_LABELS.NOT_COMPLETED;
 	}
 	return mapped.userMessage;
 }

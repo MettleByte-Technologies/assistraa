@@ -2,7 +2,20 @@
 
 import { AddIcon, RefreshIcon } from "@assistra/icons";
 import type { SortingState } from "@tanstack/react-table";
-import { reportListQuerySchema } from "@workspace/shared";
+import {
+	type ReportListItemDto,
+	reportListQuerySchema,
+} from "@workspace/shared";
+import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogHeader,
+	AlertDialogTitle,
+} from "@workspace/ui/components/alert-dialog";
 import { Button } from "@workspace/ui/components/button";
 import {
 	Empty,
@@ -11,6 +24,7 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "@workspace/ui/components/empty";
+import { toast } from "@workspace/ui/components/toast";
 import { TooltipProvider } from "@workspace/ui/components/tooltip";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -18,12 +32,14 @@ import { useCallback, useMemo, useState } from "react";
 import { PageHeader } from "@/components/page-header";
 import { useCurrentUser } from "@/features/auth/hooks";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
-import { toReportApiError } from "../errors";
-import { useReportsQuery } from "../hooks";
+import { toReportApiError, toReportSummaryMutationError } from "../errors";
+import { useDeleteReportMutation, useReportsQuery } from "../hooks";
+import { getReportEntryHref } from "../navigation";
 import {
 	ReportFilterPopover,
 	type ReportFilterValues,
 } from "./report-filter-popover";
+import { ReportSummaryModal } from "./report-summary-modal";
 import { ReportsEmptyState } from "./reports-empty-state";
 import { ReportsTable } from "./reports-table";
 
@@ -69,6 +85,13 @@ export function ReportsScreen() {
 			...parsedQuery,
 			search: debouncedSearch || undefined,
 		});
+
+	const deleteReportMutation = useDeleteReportMutation(workspaceId ?? "");
+	const [viewingReport, setViewingReport] = useState<ReportListItemDto | null>(
+		null,
+	);
+	const [deletingReport, setDeletingReport] =
+		useState<ReportListItemDto | null>(null);
 
 	const sorting: SortingState = useMemo(() => {
 		if (parsedQuery.sortBy === "name") {
@@ -272,10 +295,86 @@ export function ReportsScreen() {
 						onSortingChange={handleSortingChange}
 						onPageChange={handlePageChange}
 						onPageSizeChange={handlePageSizeChange}
-						onRowClick={(report) => router.push(`/reports/${report.id}`)}
+						onRowClick={(report) => {
+							if (report.status === "DONE") {
+								setViewingReport(report);
+							} else {
+								router.push(getReportEntryHref(report));
+							}
+						}}
+						onViewReport={(report) => setViewingReport(report)}
+						onDeleteReport={(report) => setDeletingReport(report)}
 					/>
 				)}
 			</div>
+
+			{viewingReport && workspaceId ? (
+				<ReportSummaryModal
+					open={Boolean(viewingReport)}
+					onOpenChange={(open) => {
+						if (!open) setViewingReport(null);
+					}}
+					mode="view"
+					workspaceId={workspaceId}
+					report={viewingReport}
+				/>
+			) : null}
+
+			<AlertDialog
+				open={Boolean(deletingReport)}
+				onOpenChange={(open) => {
+					if (!open && !deleteReportMutation.isPending) {
+						setDeletingReport(null);
+					}
+				}}
+			>
+				<AlertDialogContent>
+					<AlertDialogHeader>
+						<AlertDialogTitle>
+							Delete report {deletingReport?.name}?
+						</AlertDialogTitle>
+						<AlertDialogDescription>
+							Delete report {deletingReport?.name}? Its order lines, costs and
+							fixed expenses will be removed and those orders can be imported
+							again in another report. Products and variants created by the
+							import stay in your catalog. This cannot be undone.
+						</AlertDialogDescription>
+					</AlertDialogHeader>
+					<AlertDialogFooter>
+						<AlertDialogCancel disabled={deleteReportMutation.isPending}>
+							Cancel
+						</AlertDialogCancel>
+						<AlertDialogAction
+							disabled={deleteReportMutation.isPending}
+							className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+							onClick={async () => {
+								if (!deletingReport || !workspaceId) return;
+								try {
+									await deleteReportMutation.mutateAsync(deletingReport.id);
+									toast.add({
+										title: "Report deleted",
+										description: `${deletingReport.name} has been deleted.`,
+										type: "success",
+									});
+									setDeletingReport(null);
+									if (items.length <= 1 && parsedQuery.page > 1) {
+										handlePageChange(parsedQuery.page - 1);
+									}
+								} catch (err) {
+									toast.add({
+										title: toReportSummaryMutationError(err, {
+											action: "delete",
+										}),
+										type: "error",
+									});
+								}
+							}}
+						>
+							{deleteReportMutation.isPending ? "Deleting..." : "Delete"}
+						</AlertDialogAction>
+					</AlertDialogFooter>
+				</AlertDialogContent>
+			</AlertDialog>
 		</TooltipProvider>
 	);
 }

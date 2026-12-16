@@ -25,8 +25,18 @@ function formatDateOnly(date: Date): string {
 	return date.toISOString().slice(0, 10);
 }
 
-function toSafeInt(value: bigint | number | null | undefined): number {
+function toSafeInt(value: bigint | number | string | null | undefined): number {
 	if (value === null || value === undefined) return 0;
+	if (typeof value === "string") {
+		const big = BigInt(value);
+		if (
+			big < BigInt(Number.MIN_SAFE_INTEGER) ||
+			big > BigInt(Number.MAX_SAFE_INTEGER)
+		) {
+			throw new RangeError("Report aggregate exceeds safe integer range");
+		}
+		return Number(big);
+	}
 	if (typeof value === "bigint") {
 		if (
 			value < BigInt(Number.MIN_SAFE_INTEGER) ||
@@ -161,8 +171,8 @@ export async function listReportOrders(
 						r."quantity",
 						r."priceCents",
 						r."discountCents",
-						r."incentiveCents",
-						((r."priceCents"::bigint * r."quantity"::bigint - r."discountCents"::bigint + r."incentiveCents"::bigint)
+						CASE WHEN r."salesChannel" = 'WALMART' THEN r."incentiveCents" ELSE 0 END AS "incentiveCents",
+						(((r."priceCents"::bigint + CASE WHEN r."salesChannel" = 'WALMART' THEN r."incentiveCents"::bigint ELSE 0::bigint END) * r."quantity"::bigint - r."discountCents"::bigint)
 							* CASE WHEN r."statusKey" IN ('cancelled', 'canceled') THEN -1::bigint ELSE 1::bigint END) AS "lineSalesCents"
 					FROM "report_order_line" r
 					WHERE ${whereSql}
@@ -210,6 +220,9 @@ export async function listReportOrders(
 
 	return {
 		items: rows.map((row) => {
+			const effectiveIncentiveCents =
+				channel === "WALMART" ? row.incentiveCents : 0;
+			const sellingPriceCents = row.priceCents + effectiveIncentiveCents;
 			if (row.snapshotSalesPriceCents === null) {
 				return {
 					id: row.id,
@@ -221,8 +234,9 @@ export async function listReportOrders(
 					sku: row.sku,
 					quantity: row.quantity,
 					priceCents: row.priceCents,
+					sellingPriceCents,
 					discountCents: row.discountCents,
-					incentiveCents: row.incentiveCents,
+					incentiveCents: effectiveIncentiveCents,
 					lineSalesCents: toSafeInt(row.lineSalesCents),
 					unitTotalCostCents: 0,
 					lineCostCents: 0,
@@ -245,10 +259,11 @@ export async function listReportOrders(
 			});
 			const { cost: lineCostCents } = calculateLineTotals({
 				status: row.status,
+				salesChannel: channel,
 				priceCents: row.priceCents,
 				quantity: row.quantity,
 				discountCents: row.discountCents,
-				incentiveCents: row.incentiveCents,
+				incentiveCents: effectiveIncentiveCents,
 				unitTotalCostCents,
 			});
 
@@ -262,8 +277,9 @@ export async function listReportOrders(
 				sku: row.sku,
 				quantity: row.quantity,
 				priceCents: row.priceCents,
+				sellingPriceCents,
 				discountCents: row.discountCents,
-				incentiveCents: row.incentiveCents,
+				incentiveCents: effectiveIncentiveCents,
 				lineSalesCents: toSafeInt(row.lineSalesCents),
 				unitTotalCostCents,
 				lineCostCents,
@@ -278,10 +294,10 @@ export async function listReportOrders(
 
 interface RawAggRow {
 	totalLines: number;
-	totalUnits: bigint;
-	totalSales: bigint;
+	totalUnits: string;
+	totalSales: string;
 	cancelledLines: number;
-	cancelledSales: bigint;
+	cancelledSales: string;
 }
 
 export async function getReportOrdersSummary(
@@ -315,18 +331,18 @@ export async function getReportOrdersSummary(
 						COUNT(*)::int AS "totalLines",
 						COALESCE(SUM(
 							CASE WHEN r."statusKey" IN ('cancelled', 'canceled')
-								THEN -r."quantity"::bigint
-								ELSE r."quantity"::bigint
+								THEN -r."quantity"::numeric
+								ELSE r."quantity"::numeric
 							END
-						), 0)::bigint AS "totalUnits",
+						), 0)::numeric(38, 0)::text AS "totalUnits",
 						COALESCE(SUM(
-							(r."priceCents"::bigint * r."quantity"::bigint - r."discountCents"::bigint + r."incentiveCents"::bigint)
-							* CASE WHEN r."statusKey" IN ('cancelled', 'canceled') THEN -1::bigint ELSE 1::bigint END
-						), 0)::bigint AS "totalSales",
+							((r."priceCents"::numeric + CASE WHEN r."salesChannel" = 'WALMART' THEN r."incentiveCents"::numeric ELSE 0::numeric END) * r."quantity"::numeric - r."discountCents"::numeric)
+							* CASE WHEN r."statusKey" IN ('cancelled', 'canceled') THEN -1::numeric ELSE 1::numeric END
+						), 0)::numeric(38, 0)::text AS "totalSales",
 						COUNT(*) FILTER (WHERE r."statusKey" IN ('cancelled', 'canceled'))::int AS "cancelledLines",
 						COALESCE(SUM(
-							-(r."priceCents"::bigint * r."quantity"::bigint - r."discountCents"::bigint + r."incentiveCents"::bigint)
-						) FILTER (WHERE r."statusKey" IN ('cancelled', 'canceled')), 0)::bigint AS "cancelledSales"
+							-((r."priceCents"::numeric + CASE WHEN r."salesChannel" = 'WALMART' THEN r."incentiveCents"::numeric ELSE 0::numeric END) * r."quantity"::numeric - r."discountCents"::numeric)
+						) FILTER (WHERE r."statusKey" IN ('cancelled', 'canceled')), 0)::numeric(38, 0)::text AS "cancelledSales"
 					FROM "report_order_line" r
 					WHERE r."reportId" = ${params.reportId}::uuid
 						AND r."workspaceId" = ${workspace.id}::uuid
@@ -340,7 +356,6 @@ export async function getReportOrdersSummary(
 						FROM "report_order_line" r
 						WHERE r."reportId" = ${params.reportId}::uuid
 							AND r."workspaceId" = ${workspace.id}::uuid
-							AND r."statusKey" NOT IN ('cancelled', 'canceled')
 						GROUP BY r."orderId"
 					) distinct_orders
 				`,
@@ -419,7 +434,7 @@ export async function deleteReportOrderLine(
 				FROM "report"
 				WHERE "id" = ${params.reportId}::uuid
 					AND "workspaceId" = ${workspace.id}::uuid
-				FOR UPDATE
+				FOR SHARE
 			`,
 		);
 

@@ -1,0 +1,995 @@
+"use client";
+
+import { EditIcon, TrashIcon } from "@assistra/icons";
+import {
+	formatCents,
+	formatCostCentsForInput,
+	parseCostInput,
+	REPORT_MAX_FIXED_EXPENSES,
+	type ReportFixedExpenseDto,
+	type ReportStatus,
+	reportFixedExpenseInputSchema,
+	type SalesChannel,
+} from "@workspace/shared";
+import { Alert, AlertDescription } from "@workspace/ui/components/alert";
+import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogHeader,
+	AlertDialogTitle,
+} from "@workspace/ui/components/alert-dialog";
+import { Button } from "@workspace/ui/components/button";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogHeader,
+	DialogTitle,
+} from "@workspace/ui/components/dialog";
+import { Input } from "@workspace/ui/components/input";
+import { Label } from "@workspace/ui/components/label";
+import { Skeleton } from "@workspace/ui/components/skeleton";
+import { toast } from "@workspace/ui/components/toast";
+import { cn } from "@workspace/ui/lib/utils";
+import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type BadgeTone, StatusBadge } from "@/components/status-badge";
+import { toReportSummaryMutationError } from "../errors";
+import {
+	formatReportDateRange,
+	formatReportMetricCell,
+	formatSignedCents,
+} from "../format";
+import {
+	useCreateReportFixedExpenseMutation,
+	useDeleteReportFixedExpenseMutation,
+	usePatchReportSummaryInputsMutation,
+	useReportSummaryQuery,
+	useUpdateReportFixedExpenseMutation,
+} from "../hooks";
+import { REPORT_CHANNEL_LABELS, REPORT_STATUS_LABELS } from "../labels";
+import { ReportCostCellInput } from "./report-cost-cell-input";
+
+const CHANNEL_TONES: Record<SalesChannel, BadgeTone> = {
+	AMAZON: "warning",
+	SHOPIFY: "success",
+	WALMART: "info",
+};
+
+const REPORT_STATUS_TONES: Record<ReportStatus, BadgeTone> = {
+	DRAFT: "neutral",
+	DONE: "success",
+};
+
+interface ReportSummaryModalReport {
+	id: string;
+	name: string;
+	salesChannel: SalesChannel;
+	dateFrom: string;
+	dateTo: string;
+	status: ReportStatus;
+}
+
+interface ReportSummaryModalProps {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+	mode: "edit" | "view";
+	workspaceId: string;
+	report: ReportSummaryModalReport;
+	onFailedInputChange?: (hasFailed: boolean) => void;
+}
+
+type InputFieldKey = "canadaProfitsCents" | "reimbursementsInputCents";
+
+export function ReportSummaryModal({
+	open,
+	onOpenChange,
+	mode,
+	workspaceId,
+	report,
+	onFailedInputChange,
+}: ReportSummaryModalProps) {
+	const isEdit = mode === "edit";
+	const isDone = report.status === "DONE";
+
+	const {
+		data: summary,
+		isLoading,
+		isError,
+		refetch,
+	} = useReportSummaryQuery(workspaceId, report.id, {
+		enabled: open && Boolean(workspaceId && report.id),
+	});
+
+	const createExpenseMutation = useCreateReportFixedExpenseMutation(
+		workspaceId,
+		report.id,
+	);
+	const updateExpenseMutation = useUpdateReportFixedExpenseMutation(
+		workspaceId,
+		report.id,
+	);
+	const deleteExpenseMutation = useDeleteReportFixedExpenseMutation(
+		workspaceId,
+		report.id,
+	);
+	const patchInputsMutation = usePatchReportSummaryInputsMutation(
+		workspaceId,
+		report.id,
+	);
+
+	// Inline add fixed expense form state (edit mode only)
+	const addNameInputRef = useRef<HTMLInputElement | null>(null);
+	const [addName, setAddName] = useState("");
+	const [addAmount, setAddAmount] = useState("");
+	const [addFormError, setAddFormError] = useState<string | null>(null);
+
+	// Inline row edit state (edit mode only)
+	const [editingExpenseId, setEditingExpenseId] = useState<string | null>(null);
+	const [editName, setEditName] = useState("");
+	const [editAmount, setEditAmount] = useState("");
+	const [editRowError, setEditRowError] = useState<string | null>(null);
+	const [deletingExpenseId, setDeletingExpenseId] = useState<string | null>(
+		null,
+	);
+
+	// Summary input drafts (Canada profits & Reimbursements)
+	const [inputDrafts, setInputDrafts] = useState<Record<InputFieldKey, string>>(
+		{
+			canadaProfitsCents: "0.00",
+			reimbursementsInputCents: "0.00",
+		},
+	);
+	const [inputDirty, setInputDirty] = useState<Record<InputFieldKey, boolean>>({
+		canadaProfitsCents: false,
+		reimbursementsInputCents: false,
+	});
+	const [inputErrors, setInputErrors] = useState<
+		Partial<Record<InputFieldKey, string>>
+	>({});
+	const [inputSaving, setInputSaving] = useState<
+		Record<InputFieldKey, boolean>
+	>({
+		canadaProfitsCents: false,
+		reimbursementsInputCents: false,
+	});
+	const [inputSavedStatus, setInputSavedStatus] = useState<
+		Partial<Record<InputFieldKey, "saved" | "failed">>
+	>({});
+	const [liveAnnouncement, setLiveAnnouncement] = useState("");
+	const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
+
+	// Sync server values into non-dirty summary inputs
+	useEffect(() => {
+		if (!summary) return;
+		setInputDrafts((prev) => ({
+			canadaProfitsCents: inputDirty.canadaProfitsCents
+				? prev.canadaProfitsCents
+				: formatCostCentsForInput(summary.canadaProfitsCents),
+			reimbursementsInputCents: inputDirty.reimbursementsInputCents
+				? prev.reimbursementsInputCents
+				: formatCostCentsForInput(summary.reimbursementsInputCents),
+		}));
+	}, [
+		summary,
+		inputDirty.canadaProfitsCents,
+		inputDirty.reimbursementsInputCents,
+	]);
+
+	useEffect(() => {
+		const hasFailed =
+			inputSavedStatus.canadaProfitsCents === "failed" ||
+			inputSavedStatus.reimbursementsInputCents === "failed";
+		onFailedInputChange?.(hasFailed);
+	}, [inputSavedStatus, onFailedInputChange]);
+
+	// Reset transient form state when closing
+	useEffect(() => {
+		if (open) return;
+		setAddName("");
+		setAddAmount("");
+		setAddFormError(null);
+		setEditingExpenseId(null);
+		setEditName("");
+		setEditAmount("");
+		setEditRowError(null);
+		setInputDirty({
+			canadaProfitsCents: false,
+			reimbursementsInputCents: false,
+		});
+		setInputErrors({});
+		setInputSavedStatus({});
+		setConfirmDiscardOpen(false);
+	}, [open]);
+
+	const fixedExpenses = summary?.fixedExpenses ?? [];
+	const atExpenseLimit = fixedExpenses.length >= REPORT_MAX_FIXED_EXPENSES;
+
+	const hasUncommittedChanges =
+		isEdit &&
+		(addName.trim().length > 0 ||
+			addAmount.trim().length > 0 ||
+			editingExpenseId !== null ||
+			inputDirty.canadaProfitsCents ||
+			inputDirty.reimbursementsInputCents ||
+			Boolean(inputErrors.canadaProfitsCents) ||
+			Boolean(inputErrors.reimbursementsInputCents));
+
+	const handleDialogOpenChange = (nextOpen: boolean) => {
+		if (!nextOpen && hasUncommittedChanges) {
+			setConfirmDiscardOpen(true);
+			return;
+		}
+		onOpenChange(nextOpen);
+	};
+
+	const handleAddExpenseSubmit = async (event: FormEvent) => {
+		event.preventDefault();
+		if (!isEdit || atExpenseLimit) return;
+		setAddFormError(null);
+
+		let amountCents: number;
+		try {
+			amountCents = parseCostInput(addAmount);
+		} catch (err) {
+			setAddFormError(
+				err instanceof RangeError
+					? "Amount is too large. Enter an amount like 12.50"
+					: "Enter an amount like 12.50",
+			);
+			return;
+		}
+
+		const parsed = reportFixedExpenseInputSchema.safeParse({
+			name: addName,
+			amount: amountCents,
+		});
+		if (!parsed.success) {
+			setAddFormError(
+				"Enter a fixed cost name (1 to 100 characters) and a valid amount.",
+			);
+			return;
+		}
+
+		try {
+			await createExpenseMutation.mutateAsync(parsed.data);
+			setAddName("");
+			setAddAmount("");
+			setLiveAnnouncement("Fixed cost added");
+			addNameInputRef.current?.focus();
+		} catch (err) {
+			const message = toReportSummaryMutationError(err, { isDone });
+			setAddFormError(message);
+			setLiveAnnouncement("Error adding fixed cost");
+			toast.add({ title: message, type: "error" });
+		}
+	};
+
+	const startEditingExpense = (expense: ReportFixedExpenseDto) => {
+		setEditingExpenseId(expense.id);
+		setEditName(expense.name);
+		setEditAmount(formatCostCentsForInput(expense.amountCents));
+		setEditRowError(null);
+	};
+
+	const cancelEditingExpense = () => {
+		setEditingExpenseId(null);
+		setEditName("");
+		setEditAmount("");
+		setEditRowError(null);
+	};
+
+	const handleSaveEditedExpense = async (expenseId: string) => {
+		setEditRowError(null);
+		let amountCents: number;
+		try {
+			amountCents = parseCostInput(editAmount);
+		} catch (err) {
+			setEditRowError(
+				err instanceof RangeError
+					? "Amount is too large. Enter an amount like 12.50"
+					: "Enter an amount like 12.50",
+			);
+			return;
+		}
+
+		const parsed = reportFixedExpenseInputSchema.safeParse({
+			name: editName,
+			amount: amountCents,
+		});
+		if (!parsed.success) {
+			setEditRowError(
+				"Enter a fixed cost name (1 to 100 characters) and a valid amount.",
+			);
+			return;
+		}
+
+		try {
+			await updateExpenseMutation.mutateAsync({
+				expenseId,
+				input: parsed.data,
+			});
+			setEditingExpenseId(null);
+			setLiveAnnouncement("Fixed cost updated");
+		} catch (err) {
+			const message = toReportSummaryMutationError(err, { isDone });
+			setEditRowError(message);
+			setLiveAnnouncement("Error updating fixed cost");
+			toast.add({ title: message, type: "error" });
+		}
+	};
+
+	const handleDeleteExpense = async (expenseId: string) => {
+		setDeletingExpenseId(expenseId);
+		try {
+			await deleteExpenseMutation.mutateAsync(expenseId);
+			if (editingExpenseId === expenseId) {
+				cancelEditingExpense();
+			}
+			setLiveAnnouncement("Fixed cost deleted");
+		} catch (err) {
+			const message = toReportSummaryMutationError(err, { isDone });
+			setLiveAnnouncement("Error deleting fixed cost");
+			toast.add({ title: message, type: "error" });
+		} finally {
+			setDeletingExpenseId(null);
+		}
+	};
+
+	const handleSummaryInputChange = (field: InputFieldKey, nextVal: string) => {
+		setInputDrafts((prev) => ({ ...prev, [field]: nextVal }));
+		setInputDirty((prev) => ({ ...prev, [field]: true }));
+		setInputErrors((prev) => {
+			const next = { ...prev };
+			delete next[field];
+			return next;
+		});
+		setInputSavedStatus((prev) => {
+			const next = { ...prev };
+			delete next[field];
+			return next;
+		});
+	};
+
+	const handleSummaryInputRevert = (field: InputFieldKey) => {
+		const savedCents = summary?.[field] ?? 0;
+		setInputDrafts((prev) => ({
+			...prev,
+			[field]: formatCostCentsForInput(savedCents),
+		}));
+		setInputDirty((prev) => ({ ...prev, [field]: false }));
+		setInputErrors((prev) => {
+			const next = { ...prev };
+			delete next[field];
+			return next;
+		});
+		setInputSavedStatus((prev) => {
+			const next = { ...prev };
+			delete next[field];
+			return next;
+		});
+	};
+
+	const handleSummaryInputCommit = async (
+		field: InputFieldKey,
+		cents: number,
+	) => {
+		setInputSaving((prev) => ({ ...prev, [field]: true }));
+		setInputErrors((prev) => {
+			const next = { ...prev };
+			delete next[field];
+			return next;
+		});
+		setLiveAnnouncement("Saving...");
+
+		try {
+			await patchInputsMutation.mutateAsync(
+				field === "canadaProfitsCents"
+					? { canadaProfitsCents: cents }
+					: { reimbursementsInputCents: cents },
+			);
+			setInputDirty((prev) => ({ ...prev, [field]: false }));
+			setInputDrafts((prev) => ({
+				...prev,
+				[field]: formatCostCentsForInput(cents),
+			}));
+			setInputSavedStatus((prev) => ({ ...prev, [field]: "saved" }));
+			setLiveAnnouncement("Saved");
+		} catch (err) {
+			const message = toReportSummaryMutationError(err, { isDone });
+			// Keep typed draft value intact on failure
+			setInputErrors((prev) => ({ ...prev, [field]: message }));
+			setInputSavedStatus((prev) => ({ ...prev, [field]: "failed" }));
+			setLiveAnnouncement("Error saving");
+			toast.add({ title: message, type: "error" });
+		} finally {
+			setInputSaving((prev) => ({ ...prev, [field]: false }));
+		}
+	};
+
+	const totalSalesFmt = formatReportMetricCell(
+		summary?.totals ?? null,
+		"totalSales",
+	);
+	const reimbursementsFmt = formatReportMetricCell(
+		summary?.totals ?? null,
+		"reimbursements",
+	);
+	const totalIncomeFmt = formatReportMetricCell(
+		summary?.totals ?? null,
+		"totalIncome",
+	);
+	const totalCostFmt = formatReportMetricCell(
+		summary?.totals ?? null,
+		"totalCost",
+	);
+	const fixedExpensesFmt = formatReportMetricCell(
+		summary?.totals ?? null,
+		"fixedExpenses",
+	);
+	const operatingExpenseFmt = formatReportMetricCell(
+		summary?.totals ?? null,
+		"operatingExpense",
+	);
+	const netProfitFmt = formatReportMetricCell(
+		summary?.totals ?? null,
+		"netProfit",
+	);
+	const netProfitPctFmt = formatReportMetricCell(
+		summary?.totals ?? null,
+		"netProfitPercent",
+	);
+
+	return (
+		<>
+			<Dialog open={open} onOpenChange={handleDialogOpenChange}>
+				<DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
+					<div className="sr-only" aria-live="polite" aria-atomic="true">
+						{liveAnnouncement}
+					</div>
+
+					<DialogHeader>
+						<div className="flex flex-wrap items-center gap-2">
+							<DialogTitle>
+								{isEdit ? "Add Fixed Costs" : report.name}
+							</DialogTitle>
+							{!isEdit ? (
+								<>
+									<StatusBadge
+										status={report.salesChannel}
+										label={REPORT_CHANNEL_LABELS[report.salesChannel]}
+										tone={CHANNEL_TONES[report.salesChannel]}
+									/>
+									<StatusBadge
+										status={report.status}
+										label={REPORT_STATUS_LABELS[report.status]}
+										tone={REPORT_STATUS_TONES[report.status]}
+									/>
+								</>
+							) : null}
+						</div>
+						<DialogDescription>
+							{isEdit
+								? "Add fixed expenses and adjustments, and review the live profit breakdown."
+								: formatReportDateRange(report.dateFrom, report.dateTo)}
+						</DialogDescription>
+					</DialogHeader>
+
+					{isLoading ? (
+						<div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+							<Skeleton className="h-64 w-full rounded-xl" />
+							<Skeleton className="h-64 w-full rounded-xl" />
+						</div>
+					) : isError ? (
+						<div className="flex items-center justify-between rounded-xl border border-border bg-muted/20 p-4 text-sm">
+							<span className="text-muted-foreground">
+								Unable to load report summary.
+							</span>
+							<Button
+								type="button"
+								variant="outline"
+								size="sm"
+								onClick={() => void refetch()}
+							>
+								Retry
+							</Button>
+						</div>
+					) : (
+						<div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+							{/* Left column: Fixed expenses */}
+							<div className="flex flex-col gap-4 rounded-xl border border-border bg-muted/15 p-4">
+								<div className="flex items-center justify-between">
+									<h3 className="text-sm font-semibold text-foreground">
+										Fixed expenses
+									</h3>
+									<span className="text-xs text-muted-foreground tabular-nums">
+										{fixedExpenses.length} / {REPORT_MAX_FIXED_EXPENSES}
+									</span>
+								</div>
+
+								{isEdit && atExpenseLimit ? (
+									<Alert variant="warning">
+										<AlertDescription className="text-foreground">
+											Maximum of {REPORT_MAX_FIXED_EXPENSES} fixed expenses per
+											report reached. Delete an existing item to add another.
+										</AlertDescription>
+									</Alert>
+								) : null}
+
+								{isEdit ? (
+									<form
+										onSubmit={(e) => void handleAddExpenseSubmit(e)}
+										className="flex flex-col gap-2.5 rounded-lg border border-border bg-background p-3"
+									>
+										<div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_120px]">
+											<div className="flex flex-col gap-1">
+												<Label
+													htmlFor="fixed-expense-name"
+													className="text-xs text-muted-foreground"
+												>
+													Expense name
+												</Label>
+												<Input
+													ref={addNameInputRef}
+													id="fixed-expense-name"
+													type="text"
+													maxLength={100}
+													placeholder="e.g. Warehouse rent"
+													value={addName}
+													disabled={
+														atExpenseLimit || createExpenseMutation.isPending
+													}
+													onChange={(e) => {
+														setAddName(e.target.value);
+														setAddFormError(null);
+													}}
+													className="h-8 text-xs"
+												/>
+											</div>
+											<div className="flex flex-col gap-1">
+												<Label
+													htmlFor="fixed-expense-amount"
+													className="text-xs text-muted-foreground"
+												>
+													Amount ($)
+												</Label>
+												<Input
+													id="fixed-expense-amount"
+													type="text"
+													inputMode="decimal"
+													placeholder="0.00"
+													value={addAmount}
+													disabled={
+														atExpenseLimit || createExpenseMutation.isPending
+													}
+													onChange={(e) => {
+														setAddAmount(e.target.value);
+														setAddFormError(null);
+													}}
+													className="h-8 text-right text-xs tabular-nums"
+												/>
+											</div>
+										</div>
+										{addFormError ? (
+											<p role="alert" className="text-xs text-destructive">
+												{addFormError}
+											</p>
+										) : null}
+										<div className="flex justify-end">
+											<Button
+												type="submit"
+												size="sm"
+												disabled={
+													atExpenseLimit || createExpenseMutation.isPending
+												}
+											>
+												{createExpenseMutation.isPending
+													? "Adding..."
+													: "Add expense"}
+											</Button>
+										</div>
+									</form>
+								) : null}
+
+								<div className="flex max-h-64 flex-col gap-2 overflow-y-auto pr-1">
+									{fixedExpenses.length === 0 ? (
+										<p className="py-6 text-center text-xs text-muted-foreground">
+											No fixed expenses added.
+										</p>
+									) : (
+										fixedExpenses.map((expense) => {
+											if (isEdit && editingExpenseId === expense.id) {
+												return (
+													<div
+														key={expense.id}
+														className="flex flex-col gap-2 rounded-lg border border-border bg-background p-2.5"
+													>
+														<div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_110px]">
+															<Input
+																type="text"
+																maxLength={100}
+																aria-label={`Edit name for ${expense.name}`}
+																value={editName}
+																disabled={updateExpenseMutation.isPending}
+																onChange={(e) => {
+																	setEditName(e.target.value);
+																	setEditRowError(null);
+																}}
+																className="h-8 text-xs"
+															/>
+															<Input
+																type="text"
+																inputMode="decimal"
+																aria-label={`Edit amount for ${expense.name}`}
+																value={editAmount}
+																disabled={updateExpenseMutation.isPending}
+																onChange={(e) => {
+																	setEditAmount(e.target.value);
+																	setEditRowError(null);
+																}}
+																className="h-8 text-right text-xs tabular-nums"
+															/>
+														</div>
+														{editRowError ? (
+															<p
+																role="alert"
+																className="text-xs text-destructive"
+															>
+																{editRowError}
+															</p>
+														) : null}
+														<div className="flex justify-end gap-1.5">
+															<Button
+																type="button"
+																variant="ghost"
+																size="xs"
+																disabled={updateExpenseMutation.isPending}
+																onClick={cancelEditingExpense}
+															>
+																Cancel
+															</Button>
+															<Button
+																type="button"
+																size="xs"
+																disabled={updateExpenseMutation.isPending}
+																onClick={() =>
+																	void handleSaveEditedExpense(expense.id)
+																}
+															>
+																{updateExpenseMutation.isPending
+																	? "Saving..."
+																	: "Save"}
+															</Button>
+														</div>
+													</div>
+												);
+											}
+
+											return (
+												<div
+													key={expense.id}
+													className="flex items-center justify-between gap-2 rounded-lg border border-border bg-background px-3 py-2 text-xs"
+												>
+													<span className="min-w-0 truncate font-medium text-foreground">
+														{expense.name}
+													</span>
+													<div className="flex shrink-0 items-center gap-1.5">
+														<span className="font-medium text-foreground tabular-nums">
+															{formatCents(expense.amountCents)}
+														</span>
+														{isEdit ? (
+															<>
+																<Button
+																	type="button"
+																	variant="ghost"
+																	size="icon"
+																	aria-label={`Edit fixed expense ${expense.name}`}
+																	className="size-7 text-muted-foreground hover:text-foreground"
+																	onClick={() => startEditingExpense(expense)}
+																>
+																	<EditIcon className="size-3.5" />
+																</Button>
+																<Button
+																	type="button"
+																	variant="ghost"
+																	size="icon"
+																	aria-label={`Delete fixed expense ${expense.name}`}
+																	disabled={deletingExpenseId === expense.id}
+																	className="size-7 text-muted-foreground hover:text-destructive"
+																	onClick={() =>
+																		void handleDeleteExpense(expense.id)
+																	}
+																>
+																	<TrashIcon className="size-3.5" />
+																</Button>
+															</>
+														) : null}
+													</div>
+												</div>
+											);
+										})
+									)}
+								</div>
+							</div>
+
+							{/* Right column: Profit summary breakdown */}
+							<div className="flex flex-col gap-3 rounded-xl border border-border bg-muted/15 p-4">
+								<h3 className="text-sm font-semibold text-foreground">
+									Profit summary
+								</h3>
+
+								<dl className="flex flex-col gap-2.5 text-sm">
+									<div className="flex items-center justify-between gap-3">
+										<dt className="text-muted-foreground">Total Sales</dt>
+										<dd
+											className={cn(
+												"font-medium tabular-nums",
+												totalSalesFmt.isNegative
+													? "text-destructive"
+													: "text-foreground",
+											)}
+										>
+											{totalSalesFmt.text}
+										</dd>
+									</div>
+
+									<div className="flex items-start justify-between gap-3">
+										<dt className="pt-1.5 text-muted-foreground">
+											Add Canada profits
+										</dt>
+										<dd className="flex flex-col items-end gap-0.5">
+											{isEdit ? (
+												<>
+													<ReportCostCellInput
+														value={inputDrafts.canadaProfitsCents}
+														savedCents={summary?.canadaProfitsCents ?? 0}
+														ariaLabel="Add Canada profits"
+														rowIndex={0}
+														field="cogs"
+														isSaving={inputSaving.canadaProfitsCents}
+														errorMessage={inputErrors.canadaProfitsCents}
+														onChange={(val) =>
+															handleSummaryInputChange(
+																"canadaProfitsCents",
+																val,
+															)
+														}
+														onCommit={(cents) =>
+															void handleSummaryInputCommit(
+																"canadaProfitsCents",
+																cents,
+															)
+														}
+														onRevert={() =>
+															handleSummaryInputRevert("canadaProfitsCents")
+														}
+														onValidationError={(msg) =>
+															setInputErrors((prev) => ({
+																...prev,
+																canadaProfitsCents: msg,
+															}))
+														}
+													/>
+													{inputSaving.canadaProfitsCents ? (
+														<span className="text-[11px] text-muted-foreground">
+															Saving...
+														</span>
+													) : inputSavedStatus.canadaProfitsCents ===
+														"saved" ? (
+														<span className="text-[11px] text-muted-foreground">
+															Saved
+														</span>
+													) : null}
+												</>
+											) : (
+												<span className="font-medium text-foreground tabular-nums">
+													{
+														formatSignedCents(summary?.canadaProfitsCents ?? 0)
+															.text
+													}
+												</span>
+											)}
+										</dd>
+									</div>
+
+									<div className="flex items-start justify-between gap-3">
+										<dt className="pt-1.5 text-muted-foreground">
+											Add Reimbursements
+										</dt>
+										<dd className="flex flex-col items-end gap-0.5">
+											{isEdit ? (
+												<>
+													<ReportCostCellInput
+														value={inputDrafts.reimbursementsInputCents}
+														savedCents={summary?.reimbursementsInputCents ?? 0}
+														ariaLabel="Add Reimbursements"
+														rowIndex={1}
+														field="cogs"
+														isSaving={inputSaving.reimbursementsInputCents}
+														errorMessage={inputErrors.reimbursementsInputCents}
+														onChange={(val) =>
+															handleSummaryInputChange(
+																"reimbursementsInputCents",
+																val,
+															)
+														}
+														onCommit={(cents) =>
+															void handleSummaryInputCommit(
+																"reimbursementsInputCents",
+																cents,
+															)
+														}
+														onRevert={() =>
+															handleSummaryInputRevert(
+																"reimbursementsInputCents",
+															)
+														}
+														onValidationError={(msg) =>
+															setInputErrors((prev) => ({
+																...prev,
+																reimbursementsInputCents: msg,
+															}))
+														}
+													/>
+													{inputSaving.reimbursementsInputCents ? (
+														<span className="text-[11px] text-muted-foreground">
+															Saving...
+														</span>
+													) : inputSavedStatus.reimbursementsInputCents ===
+														"saved" ? (
+														<span className="text-[11px] text-muted-foreground">
+															Saved
+														</span>
+													) : null}
+												</>
+											) : (
+												<span className="font-medium text-foreground tabular-nums">
+													{
+														formatSignedCents(
+															summary?.reimbursementsInputCents ?? 0,
+														).text
+													}
+												</span>
+											)}
+										</dd>
+									</div>
+
+									<div className="flex items-center justify-between gap-3 border-t border-border pt-2">
+										<dt className="text-muted-foreground">Reimbursements</dt>
+										<dd
+											className={cn(
+												"font-medium tabular-nums",
+												reimbursementsFmt.isNegative
+													? "text-destructive"
+													: "text-foreground",
+											)}
+										>
+											{reimbursementsFmt.text}
+										</dd>
+									</div>
+
+									<div className="flex items-center justify-between gap-3">
+										<dt className="font-medium text-foreground">
+											Total Income
+										</dt>
+										<dd
+											className={cn(
+												"font-semibold tabular-nums",
+												totalIncomeFmt.isNegative
+													? "text-destructive"
+													: "text-foreground",
+											)}
+										>
+											{totalIncomeFmt.text}
+										</dd>
+									</div>
+
+									<div className="flex items-center justify-between gap-3 border-t border-border pt-2">
+										<dt className="text-muted-foreground">Total Cost</dt>
+										<dd
+											className={cn(
+												"font-medium tabular-nums",
+												totalCostFmt.isNegative
+													? "text-destructive"
+													: "text-foreground",
+											)}
+										>
+											{totalCostFmt.text}
+										</dd>
+									</div>
+
+									<div className="flex items-center justify-between gap-3">
+										<dt className="text-muted-foreground">Fixed Expenses</dt>
+										<dd
+											className={cn(
+												"font-medium tabular-nums",
+												fixedExpensesFmt.isNegative
+													? "text-destructive"
+													: "text-foreground",
+											)}
+										>
+											{fixedExpensesFmt.text}
+										</dd>
+									</div>
+
+									<div className="flex items-center justify-between gap-3">
+										<dt className="font-medium text-foreground">
+											Operating Expense
+										</dt>
+										<dd
+											className={cn(
+												"font-semibold tabular-nums",
+												operatingExpenseFmt.isNegative
+													? "text-destructive"
+													: "text-foreground",
+											)}
+										>
+											{operatingExpenseFmt.text}
+										</dd>
+									</div>
+
+									<div className="flex items-center justify-between gap-3 border-t border-border pt-2.5">
+										<dt className="font-semibold text-foreground">
+											Net Profit
+										</dt>
+										<dd className="flex items-center gap-2 tabular-nums">
+											<span
+												className={cn(
+													"font-semibold",
+													netProfitFmt.isNegative
+														? "text-destructive"
+														: "text-foreground",
+												)}
+											>
+												{netProfitFmt.text}
+											</span>
+											<span
+												className={cn(
+													"text-xs font-medium",
+													netProfitPctFmt.isNegative
+														? "text-destructive"
+														: "text-muted-foreground",
+												)}
+											>
+												({netProfitPctFmt.text})
+											</span>
+										</dd>
+									</div>
+								</dl>
+							</div>
+						</div>
+					)}
+				</DialogContent>
+			</Dialog>
+
+			<AlertDialog
+				open={confirmDiscardOpen}
+				onOpenChange={setConfirmDiscardOpen}
+			>
+				<AlertDialogContent>
+					<AlertDialogHeader>
+						<AlertDialogTitle>Discard unsaved changes?</AlertDialogTitle>
+						<AlertDialogDescription>
+							You have uncommitted edits in this dialog. Closing now will
+							discard them.
+						</AlertDialogDescription>
+					</AlertDialogHeader>
+					<AlertDialogFooter>
+						<AlertDialogCancel>Keep editing</AlertDialogCancel>
+						<AlertDialogAction
+							onClick={() => {
+								setConfirmDiscardOpen(false);
+								onOpenChange(false);
+							}}
+						>
+							Discard
+						</AlertDialogAction>
+					</AlertDialogFooter>
+				</AlertDialogContent>
+			</AlertDialog>
+		</>
+	);
+}

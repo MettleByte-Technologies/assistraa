@@ -32,7 +32,6 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 } from "@workspace/ui/components/alert-dialog";
-import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import {
 	Dialog,
@@ -105,9 +104,6 @@ export function ReportUploadDialog({
 	const [mapping, setMapping] = useState<
 		Partial<Record<ImportTargetField, number>>
 	>({});
-	const [autoMappedFields, setAutoMappedFields] = useState<
-		Set<ImportTargetField>
-	>(new Set());
 	const [mappingError, setMappingError] = useState<string | null>(null);
 	const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
 
@@ -118,7 +114,6 @@ export function ReportUploadDialog({
 		setSelectedFile(null);
 		setPreview(null);
 		setMapping({});
-		setAutoMappedFields(new Set());
 		setMappingError(null);
 		setDiscardConfirmOpen(false);
 	}, []);
@@ -210,13 +205,6 @@ export function ReportUploadDialog({
 			setSelectedFile(file);
 			setPreview(parsedPreview);
 			setMapping(suggested);
-			setAutoMappedFields(
-				new Set(
-					(Object.keys(suggested) as ImportTargetField[]).filter(
-						(k) => suggested[k] !== undefined,
-					),
-				),
-			);
 			setPanel("map");
 		} catch {
 			setFileError("Could not read the selected file. Please try again.");
@@ -293,8 +281,8 @@ export function ReportUploadDialog({
 					}
 				}}
 			>
-				<DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
-					<DialogHeader>
+				<DialogContent className="flex max-h-[90vh] flex-col gap-4 overflow-hidden sm:max-w-4xl">
+					<DialogHeader className="shrink-0">
 						<DialogTitle>
 							{panel === "choose" ? "Upload CSV file" : "Map CSV columns"}
 						</DialogTitle>
@@ -305,241 +293,238 @@ export function ReportUploadDialog({
 						</DialogDescription>
 					</DialogHeader>
 
-					{panel === "choose" ? (
-						<div className="flex flex-col gap-4">
-							<input
-								ref={fileInputRef}
-								type="file"
-								accept=".csv,text/csv"
-								className="sr-only"
-								aria-label="Choose CSV file"
-								onChange={(e) => {
-									const file = e.target.files?.[0];
-									if (file) {
-										void processFile(file);
-									}
-									e.target.value = "";
-								}}
-							/>
+					<div className="min-h-0 flex-1 overflow-y-auto pr-1">
+						{panel === "choose" ? (
+							<div className="flex flex-col gap-4">
+								<input
+									ref={fileInputRef}
+									type="file"
+									accept=".csv,text/csv"
+									className="sr-only"
+									aria-label="Choose CSV file"
+									onChange={(e) => {
+										const file = e.target.files?.[0];
+										if (file) {
+											void processFile(file);
+										}
+										e.target.value = "";
+									}}
+								/>
 
-							<button
-								type="button"
-								onClick={() => fileInputRef.current?.click()}
-								onDragOver={(e) => {
-									e.preventDefault();
-									setIsDragging(true);
-								}}
-								onDragLeave={() => setIsDragging(false)}
-								onDrop={(e) => {
-									e.preventDefault();
-									setIsDragging(false);
-									const file = e.dataTransfer.files?.[0];
-									if (file) {
-										void processFile(file);
-									}
-								}}
-								className={cn(
-									"flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-6 py-12 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-									isDragging
-										? "border-primary bg-primary/5"
-										: "border-border bg-muted/20 hover:border-primary/50 hover:bg-muted/40",
-								)}
-							>
-								<div className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
-									<IconUpload className="size-6" aria-hidden="true" />
-								</div>
-								<div className="flex flex-col gap-1">
-									<span className="text-sm font-medium text-foreground">
-										Drop your CSV file here, or click to browse
-									</span>
-									<span className="text-xs text-muted-foreground">
-										UTF-8 comma-separated .csv • Up to 50 MB • Up to 200,000
-										rows
-									</span>
-								</div>
-							</button>
-
-							{fileError ? (
-								<Alert variant="destructive">
-									<AlertTitle>Cannot use this file</AlertTitle>
-									<AlertDescription>{fileError}</AlertDescription>
-								</Alert>
-							) : null}
-
-							<div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/20 px-4 py-3 text-xs text-muted-foreground">
-								<span>Need a template with the expected 14 columns?</span>
-								<a
-									href="/samples/report-import-sample.csv"
-									download="report-import-sample.csv"
-									className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
+								<button
+									type="button"
+									onClick={() => fileInputRef.current?.click()}
+									onDragOver={(e) => {
+										e.preventDefault();
+										setIsDragging(true);
+									}}
+									onDragLeave={() => setIsDragging(false)}
+									onDrop={(e) => {
+										e.preventDefault();
+										setIsDragging(false);
+										const file = e.dataTransfer.files?.[0];
+										if (file) {
+											void processFile(file);
+										}
+									}}
+									className={cn(
+										"flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed px-6 py-12 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+										isDragging
+											? "border-primary bg-primary/5"
+											: "border-border bg-muted/20 hover:border-primary/50 hover:bg-muted/40",
+									)}
 								>
-									<IconDownload className="size-3.5" aria-hidden="true" />
-									Download sample file
-								</a>
-							</div>
-						</div>
-					) : (
-						<div className="flex flex-col gap-4">
-							<div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/20 px-4 py-2.5 text-xs">
-								<span className="inline-flex items-center gap-2 font-medium text-foreground">
-									<IconFileSpreadsheet
-										className="size-4 text-primary"
-										aria-hidden="true"
-									/>
-									{preview?.header.length ?? 0} columns detected
-								</span>
-								<span className="font-medium text-muted-foreground tabular-nums">
-									{requiredMappedCount} of {REQUIRED_FIELDS.length} required
-									fields mapped
-								</span>
-							</div>
+									<div className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+										<IconUpload className="size-6" aria-hidden="true" />
+									</div>
+									<div className="flex flex-col gap-1">
+										<span className="text-sm font-medium text-foreground">
+											Drop your CSV file here, or click to browse
+										</span>
+										<span className="text-xs text-muted-foreground">
+											UTF-8 comma-separated .csv • Up to 50 MB • Up to 200,000
+											rows
+										</span>
+									</div>
+								</button>
 
-							<div className="overflow-x-auto rounded-xl border border-border">
-								<Table>
-									<TableHeader>
-										<TableRow className="bg-muted/50 hover:bg-muted/50">
-											<TableHead className="min-w-[180px]">Field</TableHead>
-											<TableHead className="min-w-[220px]">
-												CSV Column
-											</TableHead>
-											<TableHead className="min-w-[260px]">
-												Sample Values (first 3 rows)
-											</TableHead>
-										</TableRow>
-									</TableHeader>
-									<TableBody>
-										{REPORT_IMPORT_TARGET_FIELDS.map((field) => {
-											const meta = REPORT_IMPORT_FIELD_META[field];
-											const mappedIdx = mapping[field];
-											const isAuto =
-												mappedIdx !== undefined && autoMappedFields.has(field);
-											const samples =
-												mappedIdx !== undefined && preview
-													? preview.rows.map((r) => r[mappedIdx] ?? "")
-													: [];
+								{fileError ? (
+									<Alert variant="destructive">
+										<AlertTitle>Cannot use this file</AlertTitle>
+										<AlertDescription>{fileError}</AlertDescription>
+									</Alert>
+								) : null}
 
-											return (
-												<TableRow key={field}>
-													<TableCell className="align-middle">
-														<div className="flex flex-wrap items-center gap-2">
-															<span className="font-medium text-foreground">
+								<div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/20 px-4 py-3 text-xs text-muted-foreground">
+									<span>Need a template with the expected 14 columns?</span>
+									<a
+										href="/samples/report-import-sample.csv"
+										download="report-import-sample.csv"
+										className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
+									>
+										<IconDownload className="size-3.5" aria-hidden="true" />
+										Download sample file
+									</a>
+								</div>
+							</div>
+						) : (
+							<div className="flex flex-col gap-3">
+								<div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/20 px-3 py-2 text-xs">
+									<span className="inline-flex items-center gap-2 font-medium text-foreground">
+										<IconFileSpreadsheet
+											className="size-4 text-primary"
+											aria-hidden="true"
+										/>
+										{preview?.header.length ?? 0} columns detected
+									</span>
+									<span className="font-medium text-muted-foreground tabular-nums">
+										{requiredMappedCount} of {REQUIRED_FIELDS.length} required
+										fields mapped
+									</span>
+								</div>
+
+								<div className="overflow-x-auto rounded-xl border border-border">
+									<Table>
+										<TableHeader>
+											<TableRow className="bg-muted/50 hover:bg-muted/50">
+												<TableHead className="h-8 min-w-[170px] px-3 py-1.5 text-xs">
+													Field
+												</TableHead>
+												<TableHead className="h-8 min-w-[210px] px-3 py-1.5 text-xs">
+													CSV Column
+												</TableHead>
+												<TableHead className="h-8 min-w-[240px] px-3 py-1.5 text-xs">
+													Sample Values (first 3 rows)
+												</TableHead>
+											</TableRow>
+										</TableHeader>
+										<TableBody>
+											{REPORT_IMPORT_TARGET_FIELDS.map((field) => {
+												const meta = REPORT_IMPORT_FIELD_META[field];
+												const mappedIdx = mapping[field];
+												const samples =
+													mappedIdx !== undefined && preview
+														? preview.rows.map((r) => r[mappedIdx] ?? "")
+														: [];
+
+												return (
+													<TableRow key={field}>
+														<TableCell className="px-3 py-1.5 align-middle">
+															<span className="inline-flex items-center gap-1 text-xs font-medium text-foreground">
 																{meta.label}
-															</span>
-															{meta.required ? (
-																<Badge
-																	variant="secondary"
-																	className="text-[10px]"
-																>
-																	Required
-																</Badge>
-															) : null}
-															{isAuto ? (
-																<Badge
-																	variant="outline"
-																	className="text-[10px] text-primary"
-																>
-																	Auto-mapped
-																</Badge>
-															) : null}
-														</div>
-													</TableCell>
-													<TableCell className="align-middle">
-														<Select
-															value={
-																mappedIdx !== undefined
-																	? String(mappedIdx)
-																	: "NONE"
-															}
-															onValueChange={(val) => {
-																if (val !== null) {
-																	handleColumnChange(field, val);
-																}
-															}}
-														>
-															<SelectTrigger
-																aria-label={`Map ${meta.label}`}
-																className="w-full"
-															>
-																<SelectValue>
-																	{mappedIdx !== undefined
-																		? (preview?.header[mappedIdx] ??
-																			`Column ${mappedIdx + 1}`)
-																		: meta.required
-																			? "Select column..."
-																			: "Not mapped"}
-																</SelectValue>
-															</SelectTrigger>
-															<SelectContent>
-																{!meta.required ? (
-																	<SelectItem value="NONE">
-																		Not mapped
-																	</SelectItem>
-																) : null}
-																{headerOptions.map((opt) => {
-																	const takenBy = usedColumnIndexes.get(
-																		opt.idx,
-																	);
-																	const isDisabled =
-																		takenBy !== undefined && takenBy !== field;
-																	return (
-																		<SelectItem
-																			key={opt.key}
-																			value={String(opt.idx)}
-																			disabled={isDisabled}
-																		>
-																			{opt.label}
-																			{isDisabled
-																				? ` (${REPORT_IMPORT_FIELD_META[takenBy].label})`
-																				: ""}
-																		</SelectItem>
-																	);
-																})}
-															</SelectContent>
-														</Select>
-													</TableCell>
-													<TableCell className="align-middle">
-														{mappedIdx !== undefined && samples.length > 0 ? (
-															<div className="flex flex-wrap gap-1.5">
-																{samples
-																	.map((val, rowNum) => ({
-																		key: `${field}-r${rowNum}`,
-																		val,
-																	}))
-																	.map((item) => (
+																{meta.required ? (
+																	<>
 																		<span
-																			key={item.key}
-																			className="max-w-[140px] truncate rounded bg-muted px-2 py-0.5 text-xs text-muted-foreground"
-																			title={item.val}
+																			className="text-destructive"
+																			aria-hidden="true"
 																		>
-																			{item.val === "" ? "—" : item.val}
+																			*
 																		</span>
-																	))}
-															</div>
-														) : (
-															<span className="text-xs text-muted-foreground">
-																—
+																		<span className="sr-only">(required)</span>
+																	</>
+																) : null}
 															</span>
-														)}
-													</TableCell>
-												</TableRow>
-											);
-										})}
-									</TableBody>
-								</Table>
+														</TableCell>
+														<TableCell className="px-3 py-1.5 align-middle">
+															<Select
+																value={
+																	mappedIdx !== undefined
+																		? String(mappedIdx)
+																		: "NONE"
+																}
+																onValueChange={(val) => {
+																	if (val !== null) {
+																		handleColumnChange(field, val);
+																	}
+																}}
+															>
+																<SelectTrigger
+																	size="sm"
+																	aria-label={`Map ${meta.label}`}
+																	className="h-8 w-full text-xs"
+																>
+																	<SelectValue>
+																		{mappedIdx !== undefined
+																			? (preview?.header[mappedIdx] ??
+																				`Column ${mappedIdx + 1}`)
+																			: meta.required
+																				? "Select column..."
+																				: "Not mapped"}
+																	</SelectValue>
+																</SelectTrigger>
+																<SelectContent>
+																	{!meta.required ? (
+																		<SelectItem value="NONE">
+																			Not mapped
+																		</SelectItem>
+																	) : null}
+																	{headerOptions.map((opt) => {
+																		const takenBy = usedColumnIndexes.get(
+																			opt.idx,
+																		);
+																		const isDisabled =
+																			takenBy !== undefined &&
+																			takenBy !== field;
+																		return (
+																			<SelectItem
+																				key={opt.key}
+																				value={String(opt.idx)}
+																				disabled={isDisabled}
+																			>
+																				{opt.label}
+																				{isDisabled
+																					? ` (${REPORT_IMPORT_FIELD_META[takenBy].label})`
+																					: ""}
+																			</SelectItem>
+																		);
+																	})}
+																</SelectContent>
+															</Select>
+														</TableCell>
+														<TableCell className="px-3 py-1.5 align-middle">
+															{mappedIdx !== undefined && samples.length > 0 ? (
+																<div className="flex flex-wrap gap-1">
+																	{samples
+																		.map((val, rowNum) => ({
+																			key: `${field}-r${rowNum}`,
+																			val,
+																		}))
+																		.map((item) => (
+																			<span
+																				key={item.key}
+																				className="max-w-[140px] truncate rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"
+																				title={item.val}
+																			>
+																				{item.val === "" ? "—" : item.val}
+																			</span>
+																		))}
+																</div>
+															) : (
+																<span className="text-xs text-muted-foreground">
+																	—
+																</span>
+															)}
+														</TableCell>
+													</TableRow>
+												);
+											})}
+										</TableBody>
+									</Table>
+								</div>
+
+								{mappingError || submitError ? (
+									<Alert variant="destructive">
+										<AlertTitle>Cannot start upload</AlertTitle>
+										<AlertDescription>
+											{submitError ?? mappingError}
+										</AlertDescription>
+									</Alert>
+								) : null}
 							</div>
+						)}
+					</div>
 
-							{mappingError || submitError ? (
-								<Alert variant="destructive">
-									<AlertTitle>Cannot start upload</AlertTitle>
-									<AlertDescription>
-										{submitError ?? mappingError}
-									</AlertDescription>
-								</Alert>
-							) : null}
-						</div>
-					)}
-
-					<DialogFooter className="gap-2 sm:justify-between">
+					<DialogFooter className="shrink-0 gap-2 sm:justify-between">
 						<div>
 							{panel === "map" ? (
 								<Button

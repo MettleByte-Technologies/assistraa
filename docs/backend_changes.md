@@ -146,3 +146,15 @@
       Files: `packages/shared/src/reports/{reports.schema,reports.test}.ts`, `apps/api/src/modules/reports/{reports.orders,reports.service,reports.controller,reports.routes,reports.db.test}.ts`
       Notes: `unitTotalCostCents` / `lineCostCents` / `cogsMissing` computed in TypeScript via `calculateReportVariantUnitCost` / `calculateLineTotals` (0/0/true if cost snapshot missing).
       Open: Step 3 cost editing, fixed costs, and report totals/export come in later tasks.
+
+## Verify Costs (R4) [done]
+
+- [x] Added `GET /reports/:reportId/costs`, `GET .../costs/summary`, and `PATCH .../costs/:variantId` (`600/5m` per-user limit, `DRAFT` + `COMPLETED` import only, single-`UPDATE` partial fields, last write wins)
+- [x] 2,000-variant benchmark (`assistra_test`, 97,037 lines): list p1 `25.1 ms`, last p40 `20.0 ms`, `units` sort `50.4 ms`, search `8.4 ms`, `missingOnly` `13.3 ms`, summary `76.2 ms`, `PATCH` `13.8 ms`
+      Files: `packages/shared/src/reports/{reports.calc,reports.schema,reports.test}.ts`, `apps/api/src/modules/reports/{reports.costs,reports.controller,reports.routes,reports.costs.db.test}.ts`
+
+## Fixed Costs, Complete & Delete (R5) [done]
+
+- [x] Migrated `Report` (`canadaProfitsCents`, `reimbursementsInputCents`, nullable `BigInt` snapshot totals + `netProfitPercentHundredths`, `doneAt`) and `ReportFixedExpense` (`(reportId, createdAt)` index); added `fixed-expenses` CRUD, `PATCH /summary-inputs`, `GET /summary`, `POST /complete`, and `DELETE /:reportId`
+- [x] Added `FOR UPDATE` (`complete`, `delete`, `fixed-expense` create) / `FOR SHARE` (draft writes) row locks, `NUMERIC` SQL sums with safe-integer checks, post-finalize `ANALYZE` on `report_order_line`/`report_variant_cost`, and `DONE` snapshot totals on `GET /reports`
+      Files: `apps/api/prisma/{schema.prisma,migrations/20261216104915_*}`, `packages/shared/src/reports/reports.schema.ts`, `apps/api/src/modules/reports/{reports.summary,reports.costs,reports.orders,reports.service,reports.finalize,reports.controller,reports.routes,reports.summary.db.test}.ts`

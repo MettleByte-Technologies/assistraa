@@ -1,19 +1,28 @@
 import type {
 	ApiErrorResponse,
 	ApiSuccessResponse,
+	CreateReportFixedExpenseInput,
 	CreateReportImportInput,
 	CreateReportInput,
 	MissingSkuListResponseDto,
 	MissingSkuUpdateInput,
 	MissingSkuUpdateResponseDto,
 	Paginated,
+	PatchReportSummaryInputsInput,
+	PatchReportVariantCostInput,
+	ReportCostsQuery,
+	ReportCostsSummaryDto,
 	ReportDto,
+	ReportFixedExpenseDto,
 	ReportImportDto,
 	ReportListItemDto,
 	ReportListQuery,
 	ReportOrderLineDto,
 	ReportOrdersQuery,
 	ReportOrdersSummaryDto,
+	ReportSummaryDto,
+	ReportVariantCostDto,
+	UpdateReportFixedExpenseInput,
 } from "@workspace/shared";
 import { ApiError, http } from "@/lib/axios";
 import { env } from "@/lib/env";
@@ -96,6 +105,123 @@ export function deleteReportOrderLine(
 	return http.delete<void>(
 		`${basePath(workspaceId)}/${reportId}/orders/${lineId}`,
 	);
+}
+
+export function listReportCosts(
+	workspaceId: string,
+	reportId: string,
+	query: ReportCostsQuery,
+): Promise<Paginated<ReportVariantCostDto>> {
+	return http.get<Paginated<ReportVariantCostDto>>(
+		`${basePath(workspaceId)}/${reportId}/costs`,
+		{
+			params: {
+				page: query.page,
+				pageSize: query.pageSize,
+				sortBy: query.sortBy,
+				sortDir: query.sortDir,
+				...(query.search ? { search: query.search } : {}),
+				...(query.missingOnly ? { missingOnly: "true" } : {}),
+			},
+		},
+	);
+}
+
+export function getReportCostsSummary(
+	workspaceId: string,
+	reportId: string,
+): Promise<ReportCostsSummaryDto> {
+	return http.get<ReportCostsSummaryDto>(
+		`${basePath(workspaceId)}/${reportId}/costs/summary`,
+	);
+}
+
+export function patchReportCost(
+	workspaceId: string,
+	reportId: string,
+	variantId: string,
+	input: PatchReportVariantCostInput,
+): Promise<ReportVariantCostDto> {
+	return http.patch<ReportVariantCostDto, PatchReportVariantCostInput>(
+		`${basePath(workspaceId)}/${reportId}/costs/${variantId}`,
+		input,
+	);
+}
+
+export function listReportFixedExpenses(
+	workspaceId: string,
+	reportId: string,
+): Promise<ReportFixedExpenseDto[]> {
+	return http.get<ReportFixedExpenseDto[]>(
+		`${basePath(workspaceId)}/${reportId}/fixed-expenses`,
+	);
+}
+
+export function createReportFixedExpense(
+	workspaceId: string,
+	reportId: string,
+	input: CreateReportFixedExpenseInput,
+): Promise<ReportFixedExpenseDto> {
+	return http.post<ReportFixedExpenseDto, CreateReportFixedExpenseInput>(
+		`${basePath(workspaceId)}/${reportId}/fixed-expenses`,
+		input,
+	);
+}
+
+export function updateReportFixedExpense(
+	workspaceId: string,
+	reportId: string,
+	expenseId: string,
+	input: UpdateReportFixedExpenseInput,
+): Promise<ReportFixedExpenseDto> {
+	return http.patch<ReportFixedExpenseDto, UpdateReportFixedExpenseInput>(
+		`${basePath(workspaceId)}/${reportId}/fixed-expenses/${expenseId}`,
+		input,
+	);
+}
+
+export function deleteReportFixedExpense(
+	workspaceId: string,
+	reportId: string,
+	expenseId: string,
+): Promise<void> {
+	return http.delete<void>(
+		`${basePath(workspaceId)}/${reportId}/fixed-expenses/${expenseId}`,
+	);
+}
+
+export function patchReportSummaryInputs(
+	workspaceId: string,
+	reportId: string,
+	input: PatchReportSummaryInputsInput,
+): Promise<ReportSummaryDto> {
+	return http.patch<ReportSummaryDto, PatchReportSummaryInputsInput>(
+		`${basePath(workspaceId)}/${reportId}/summary-inputs`,
+		input,
+	);
+}
+
+export function getReportSummary(
+	workspaceId: string,
+	reportId: string,
+): Promise<ReportSummaryDto> {
+	return http.get<ReportSummaryDto>(
+		`${basePath(workspaceId)}/${reportId}/summary`,
+	);
+}
+
+export function completeReport(
+	workspaceId: string,
+	reportId: string,
+): Promise<ReportDto> {
+	return http.post<ReportDto>(`${basePath(workspaceId)}/${reportId}/complete`);
+}
+
+export function deleteReport(
+	workspaceId: string,
+	reportId: string,
+): Promise<void> {
+	return http.delete<void>(`${basePath(workspaceId)}/${reportId}`);
 }
 
 export function createReportImport(

@@ -150,11 +150,11 @@ export function ReportOrdersTable({
 				),
 			},
 			{
-				id: "priceCents",
-				accessorKey: "priceCents",
+				id: "sellingPriceCents",
+				accessorKey: "sellingPriceCents",
 				enableSorting: false,
 				header: () => (
-					<div className="whitespace-nowrap text-right">Item Price</div>
+					<div className="whitespace-nowrap text-right">Selling Price</div>
 				),
 				cell: ({ row }) => {
 					const cancelled = isCancelledStatus(row.original.status);
@@ -165,7 +165,7 @@ export function ReportOrdersTable({
 								cancelled ? "text-destructive" : "text-foreground",
 							)}
 						>
-							{formatCents(row.original.priceCents)}
+							{formatCents(row.original.sellingPriceCents)}
 						</div>
 					);
 				},
@@ -213,7 +213,7 @@ export function ReportOrdersTable({
 				accessorKey: "lineSalesCents",
 				enableSorting: false,
 				header: () => (
-					<div className="whitespace-nowrap text-right">Line Total</div>
+					<div className="whitespace-nowrap text-right">Total Sales</div>
 				),
 				cell: ({ row }) => {
 					const formatted = formatSignedCents(row.original.lineSalesCents);

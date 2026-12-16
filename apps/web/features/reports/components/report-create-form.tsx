@@ -16,12 +16,14 @@ import {
 	AlertTitle,
 } from "@workspace/ui/components/alert";
 import { Button } from "@workspace/ui/components/button";
+import { DatePicker } from "@workspace/ui/components/date-picker";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
 import { cn } from "@workspace/ui/lib/utils";
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
+import { NavTabs, type NavTabValueItem } from "@/components/nav-tabs";
 import { useCurrentUser } from "@/features/auth/hooks";
 import { ApiError } from "@/lib/axios";
 import { getReportImport } from "../api";
@@ -78,7 +80,6 @@ export function ReportCreateForm({
 	const workspaceId = user?.activeWorkspaceId ?? "";
 
 	const nameId = useId();
-	const channelGroupId = useId();
 	const fromId = useId();
 	const toId = useId();
 
@@ -111,6 +112,17 @@ export function ReportCreateForm({
 	});
 
 	const selectedChannel = watch("salesChannel");
+	const dateFrom = watch("dateFrom");
+	const dateTo = watch("dateTo");
+
+	const channelTabs = useMemo<readonly NavTabValueItem<SalesChannel>[]>(
+		() =>
+			SALES_CHANNELS.map((channel) => ({
+				label: REPORT_CHANNEL_LABELS[channel],
+				value: channel,
+			})),
+		[],
+	);
 
 	const handleOpenUploadDialog = async () => {
 		setSubmitError(null);
@@ -206,43 +218,24 @@ export function ReportCreateForm({
 					</div>
 
 					<div className="flex flex-col gap-2">
-						<Label id={channelGroupId}>Sales channel</Label>
+						<Label>Sales channel</Label>
 						<div
-							role="radiogroup"
-							aria-labelledby={channelGroupId}
-							className="flex flex-wrap gap-2"
+							className={cn(
+								(isLocked || isSubmitting) && "pointer-events-none opacity-60",
+							)}
 						>
-							{SALES_CHANNELS.map((channel: SalesChannel) => {
-								const active = selectedChannel === channel;
-								const optionDisabled = isLocked || isSubmitting;
-								return (
-									<label
-										key={channel}
-										className={cn(
-											"relative inline-flex cursor-pointer items-center rounded-full border px-4 py-2 text-sm font-medium transition-colors focus-within:ring-2 focus-within:ring-ring",
-											optionDisabled && "cursor-not-allowed opacity-60",
-											active
-												? "border-primary bg-primary text-primary-foreground shadow-xs"
-												: "border-border bg-background text-foreground hover:bg-muted/60",
-										)}
-									>
-										<input
-											type="radio"
-											name="salesChannel"
-											value={channel}
-											checked={active}
-											disabled={optionDisabled}
-											onChange={() =>
-												setValue("salesChannel", channel, {
-													shouldValidate: true,
-												})
-											}
-											className="sr-only"
-										/>
-										{REPORT_CHANNEL_LABELS[channel]}
-									</label>
-								);
-							})}
+							<NavTabs
+								items={channelTabs}
+								value={selectedChannel}
+								onValueChange={(channel) => {
+									if (isLocked || isSubmitting) return;
+									setValue("salesChannel", channel, {
+										shouldValidate: true,
+									});
+								}}
+								ariaLabel="Sales channel"
+								layoutId="report-create-channel-tabs"
+							/>
 						</div>
 						{errors.salesChannel ? (
 							<p role="alert" className="text-xs text-destructive">
@@ -254,12 +247,17 @@ export function ReportCreateForm({
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 						<div className="flex flex-col gap-2">
 							<Label htmlFor={fromId}>From Date</Label>
-							<Input
+							<DatePicker
 								id={fromId}
-								type="date"
+								value={dateFrom}
 								disabled={isLocked || isSubmitting}
 								aria-invalid={Boolean(errors.dateFrom)}
-								{...register("dateFrom")}
+								placeholder="Select start date"
+								onChange={(val) =>
+									setValue("dateFrom", val, {
+										shouldValidate: true,
+									})
+								}
 							/>
 							{errors.dateFrom ? (
 								<p role="alert" className="text-xs text-destructive">
@@ -269,12 +267,17 @@ export function ReportCreateForm({
 						</div>
 						<div className="flex flex-col gap-2">
 							<Label htmlFor={toId}>To Date</Label>
-							<Input
+							<DatePicker
 								id={toId}
-								type="date"
+								value={dateTo}
 								disabled={isLocked || isSubmitting}
 								aria-invalid={Boolean(errors.dateTo)}
-								{...register("dateTo")}
+								placeholder="Select end date"
+								onChange={(val) =>
+									setValue("dateTo", val, {
+										shouldValidate: true,
+									})
+								}
 							/>
 							{errors.dateTo ? (
 								<p role="alert" className="text-xs text-destructive">

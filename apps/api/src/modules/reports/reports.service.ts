@@ -16,6 +16,7 @@ import {
 	escapeLikePattern,
 	resolveWorkspaceCatalogAccess,
 } from "../catalog/catalog-lookup";
+import { toSafeInt } from "./reports.costs";
 import { abortActiveIngest } from "./reports.ingest";
 
 export interface ReportRow {
@@ -199,6 +200,14 @@ const reportListSelect = {
 	dateTo: true,
 	status: true,
 	createdAt: true,
+	totalSalesCents: true,
+	reimbursementsCents: true,
+	totalIncomeCents: true,
+	operatingExpenseCents: true,
+	fixedExpensesCents: true,
+	totalCostCents: true,
+	netProfitCents: true,
+	netProfitPercentHundredths: true,
 } as const;
 
 export async function listReports(
@@ -269,7 +278,29 @@ export async function listReports(
 			dateTo: formatDateOnly(row.dateTo),
 			status: row.status,
 			createdAt: row.createdAt.toISOString(),
-			totals: null,
+			totals:
+				row.status === "DONE" &&
+				row.totalSalesCents !== null &&
+				row.reimbursementsCents !== null &&
+				row.totalIncomeCents !== null &&
+				row.operatingExpenseCents !== null &&
+				row.fixedExpensesCents !== null &&
+				row.totalCostCents !== null &&
+				row.netProfitCents !== null
+					? {
+							totalSales: toSafeInt(row.totalSalesCents),
+							reimbursements: toSafeInt(row.reimbursementsCents),
+							totalIncome: toSafeInt(row.totalIncomeCents),
+							operatingExpense: toSafeInt(row.operatingExpenseCents),
+							fixedExpenses: toSafeInt(row.fixedExpensesCents),
+							totalCost: toSafeInt(row.totalCostCents),
+							netProfit: toSafeInt(row.netProfitCents),
+							netProfitPercent:
+								row.netProfitPercentHundredths !== null
+									? toSafeInt(row.netProfitPercentHundredths) / 100
+									: null,
+						}
+					: null,
 		})),
 		page,
 		pageSize,

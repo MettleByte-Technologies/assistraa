@@ -1,6 +1,6 @@
 "use client";
 
-import { TrashIcon } from "@assistra/icons";
+import { EditIcon, EyeIcon, TrashIcon } from "@assistra/icons";
 import type { ColumnDef, SortingState } from "@tanstack/react-table";
 import type {
 	ReportListItemDto,
@@ -8,11 +8,6 @@ import type {
 	SalesChannel,
 } from "@workspace/shared";
 import { Button } from "@workspace/ui/components/button";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@workspace/ui/components/tooltip";
 import { cn } from "@workspace/ui/lib/utils";
 import Link from "next/link";
 import { type ReactNode, useMemo } from "react";
@@ -28,6 +23,7 @@ import {
 	type ReportMetricKey,
 } from "../format";
 import { REPORT_CHANNEL_LABELS, REPORT_STATUS_LABELS } from "../labels";
+import { getReportEntryHref } from "../navigation";
 
 const CHANNEL_TONES: Record<SalesChannel, BadgeTone> = {
 	AMAZON: "warning",
@@ -75,6 +71,8 @@ interface ReportsTableProps {
 	onPageChange: (nextPage: number) => void;
 	onPageSizeChange: (nextPageSize: number) => void;
 	onRowClick?: (report: ReportListItemDto) => void;
+	onViewReport: (report: ReportListItemDto) => void;
+	onDeleteReport: (report: ReportListItemDto) => void;
 }
 
 export function ReportsTable({
@@ -93,6 +91,8 @@ export function ReportsTable({
 	onPageChange,
 	onPageSizeChange,
 	onRowClick,
+	onViewReport,
+	onDeleteReport,
 }: ReportsTableProps) {
 	const pageCount = Math.max(1, Math.ceil(total / pageSize));
 
@@ -106,13 +106,34 @@ export function ReportsTable({
 					<DataTableColumnHeader column={column} title="Report Name" />
 				),
 				cell: ({ row }) => (
-					<Link
-						href={`/reports/${row.original.id}`}
-						onClick={(e) => e.stopPropagation()}
-						className="block max-w-[240px] truncate font-medium text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-					>
-						{row.original.name}
-					</Link>
+					<div className="flex max-w-[240px] flex-col gap-0.5">
+						{row.original.status === "DONE" ? (
+							<button
+								type="button"
+								onClick={(e) => {
+									e.stopPropagation();
+									onViewReport(row.original);
+								}}
+								className="block truncate text-left font-medium text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+							>
+								{row.original.name}
+							</button>
+						) : (
+							<Link
+								href={getReportEntryHref(row.original)}
+								onClick={(e) => e.stopPropagation()}
+								className="block truncate font-medium text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+							>
+								{row.original.name}
+							</Link>
+						)}
+						<span className="truncate text-xs text-muted-foreground tabular-nums">
+							{formatReportDateRange(
+								row.original.dateFrom,
+								row.original.dateTo,
+							)}
+						</span>
+					</div>
 				),
 			},
 			{
@@ -130,16 +151,6 @@ export function ReportsTable({
 						/>
 					);
 				},
-			},
-			{
-				id: "dateRange",
-				enableSorting: false,
-				header: "Date Range",
-				cell: ({ row }) => (
-					<span className="whitespace-nowrap text-muted-foreground tabular-nums">
-						{formatReportDateRange(row.original.dateFrom, row.original.dateTo)}
-					</span>
-				),
 			},
 			...METRIC_COLUMNS.map(
 				(metric): ColumnDef<ReportListItemDto, unknown> => ({
@@ -187,34 +198,61 @@ export function ReportsTable({
 				enableSorting: false,
 				meta: { sticky: "right" } satisfies DataTableColumnMeta,
 				header: () => <span className="sr-only">Actions</span>,
-				cell: () => (
-					<div className="flex items-center justify-end">
-						<Tooltip>
-							<TooltipTrigger
-								render={
-									<Button
-										type="button"
-										variant="ghost"
-										size="icon"
-										aria-disabled="true"
-										aria-label="Delete report (coming soon)"
-										className="size-8 cursor-not-allowed opacity-50"
-										onClick={(e) => {
-											e.preventDefault();
-											e.stopPropagation();
-										}}
-									>
-										<TrashIcon className="size-4" />
-									</Button>
-								}
-							/>
-							<TooltipContent>Coming soon</TooltipContent>
-						</Tooltip>
-					</div>
-				),
+				cell: ({ row }) => {
+					const report = row.original;
+					const isDone = report.status === "DONE";
+					return (
+						<div className="flex items-center justify-end gap-1">
+							{isDone ? (
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon"
+									aria-label={`View report ${report.name}`}
+									className="size-8 text-muted-foreground hover:text-foreground"
+									onClick={(e) => {
+										e.stopPropagation();
+										onViewReport(report);
+									}}
+								>
+									<EyeIcon className="size-4" />
+								</Button>
+							) : (
+								<Button
+									nativeButton={false}
+									variant="ghost"
+									size="icon"
+									aria-label={`Edit report ${report.name}`}
+									className="size-8 text-muted-foreground hover:text-foreground"
+									render={
+										<Link
+											href={getReportEntryHref(report)}
+											onClick={(e) => e.stopPropagation()}
+										/>
+									}
+								>
+									<EditIcon className="size-4" />
+								</Button>
+							)}
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon"
+								aria-label={`Delete report ${report.name}`}
+								className="size-8 text-muted-foreground hover:text-destructive"
+								onClick={(e) => {
+									e.stopPropagation();
+									onDeleteReport(report);
+								}}
+							>
+								<TrashIcon className="size-4" />
+							</Button>
+						</div>
+					);
+				},
 			},
 		],
-		[],
+		[onDeleteReport, onViewReport],
 	);
 
 	return (

@@ -3,18 +3,25 @@
 import { IconCheck } from "@tabler/icons-react";
 import { Badge } from "@workspace/ui/components/badge";
 import { cn } from "@workspace/ui/lib/utils";
+import type { ReactNode } from "react";
 
 export interface StepperStepItem {
 	key: string;
 	title: string;
 	description?: string;
 	available?: boolean;
+	href?: string;
 }
 
 interface StepperProps {
 	steps: readonly StepperStepItem[];
 	currentStepIndex: number;
 	onStepSelect?: (index: number) => void;
+	renderStepLink?: (args: {
+		href: string;
+		className: string;
+		children: ReactNode;
+	}) => ReactNode;
 	allowFreeNavigation?: boolean;
 	orientation?: "horizontal" | "vertical";
 	variant?: "default" | "reports";
@@ -25,6 +32,7 @@ export function Stepper({
 	steps,
 	currentStepIndex,
 	onStepSelect,
+	renderStepLink,
 	allowFreeNavigation = false,
 	orientation = "horizontal",
 	variant = "default",
@@ -60,23 +68,8 @@ export function Stepper({
 						const isAvailable = step.available !== false;
 						const isCurrent = isAvailable && index === currentStepIndex;
 						const isCompleted = isAvailable && index < currentStepIndex;
-
-						return (
-							<li
-								key={step.key}
-								aria-current={isCurrent ? "step" : undefined}
-								aria-disabled={!isAvailable ? "true" : undefined}
-								aria-label={
-									!isAvailable
-										? `${index + 1}. ${step.title}, coming soon`
-										: undefined
-								}
-								className={cn(
-									"flex items-center gap-2.5",
-									index < steps.length - 1 &&
-										"flex-1 after:mx-2 after:h-px after:flex-1 after:bg-border after:content-['']",
-								)}
-							>
+						const stepContent = (
+							<>
 								<span
 									className={cn(
 										"flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold tabular-nums transition-colors",
@@ -115,6 +108,36 @@ export function Stepper({
 										</Badge>
 									) : null}
 								</span>
+							</>
+						);
+
+						const linkHref =
+							isCompleted && isAvailable && step.href ? step.href : undefined;
+
+						return (
+							<li
+								key={step.key}
+								aria-current={isCurrent ? "step" : undefined}
+								aria-disabled={!isAvailable ? "true" : undefined}
+								aria-label={
+									!isAvailable
+										? `${index + 1}. ${step.title}, coming soon`
+										: undefined
+								}
+								className={cn(
+									"flex items-center gap-2.5",
+									index < steps.length - 1 &&
+										"flex-1 after:mx-2 after:h-px after:flex-1 after:bg-border after:content-['']",
+								)}
+							>
+								{linkHref && renderStepLink
+									? renderStepLink({
+											href: linkHref,
+											className:
+												"flex items-center gap-2.5 rounded-lg px-1 py-0.5 transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+											children: stepContent,
+										})
+									: stepContent}
 							</li>
 						);
 					})}

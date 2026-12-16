@@ -29,12 +29,7 @@ import {
 } from "@workspace/ui/components/empty";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { toast } from "@workspace/ui/components/toast";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipProvider,
-	TooltipTrigger,
-} from "@workspace/ui/components/tooltip";
+import { TooltipProvider } from "@workspace/ui/components/tooltip";
 import { cn } from "@workspace/ui/lib/utils";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -51,6 +46,7 @@ import {
 	useReportQuery,
 } from "../hooks";
 import { REPORT_CHANNEL_LABELS, REPORT_STATUS_LABELS } from "../labels";
+import { getReportEntryHref } from "../navigation";
 import {
 	ReportOrdersFilterPopover,
 	type ReportOrdersFilterValues,
@@ -86,22 +82,25 @@ export function ReportReviewScreen({ reportId }: ReportReviewScreenProps) {
 	const {
 		data: report,
 		isLoading: isReportLoading,
+		isFetching: isReportFetching,
 		isError: isReportError,
 		error: reportError,
 		refetch: refetchReport,
 	} = useReportQuery(workspaceId, reportId);
 
-	// Redirect when report has no completed import
+	// Redirect when report has no completed import (wait for any active refetch to settle)
 	useEffect(() => {
-		if (!report) return;
-		if (!report.latestImport) {
-			router.replace("/reports/new");
-			return;
+		if (!report || isReportFetching) return;
+		if (report.latestImport?.status !== "COMPLETED") {
+			router.replace(
+				getReportEntryHref({
+					id: reportId,
+					status: "DRAFT",
+					latestImport: report.latestImport,
+				}),
+			);
 		}
-		if (report.latestImport.status !== "COMPLETED") {
-			router.replace(`/reports/${reportId}/import/${report.latestImport.id}`);
-		}
-	}, [report, reportId, router]);
+	}, [report, isReportFetching, reportId, router]);
 
 	const isReadyForReview =
 		Boolean(report) && report?.latestImport?.status === "COMPLETED";
@@ -599,21 +598,12 @@ export function ReportReviewScreen({ reportId }: ReportReviewScreenProps) {
 							>
 								Back to reports
 							</Button>
-							<Tooltip>
-								<TooltipTrigger
-									render={
-										<Button
-											type="button"
-											aria-disabled="true"
-											className="cursor-not-allowed opacity-50"
-											onClick={(e) => e.preventDefault()}
-										>
-											Next
-										</Button>
-									}
-								/>
-								<TooltipContent>Coming soon</TooltipContent>
-							</Tooltip>
+							<Button
+								nativeButton={false}
+								render={<Link href={`/reports/${reportId}/costs`} />}
+							>
+								Next
+							</Button>
 						</div>
 					</div>
 				) : null}

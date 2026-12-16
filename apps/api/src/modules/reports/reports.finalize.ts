@@ -811,7 +811,7 @@ export async function finalizeReportImport(
 									r."quantity",
 									r."priceCents",
 									r."discountCents",
-									r."incentiveCents",
+									CASE WHEN ${meta.report.salesChannel}::text = 'WALMART' THEN r."incentiveCents" ELSE 0 END,
 									now()
 								FROM "report_import_row" r
 								JOIN "tmp_sku_variant" tv ON tv."skuKey" = r."skuKey"
@@ -887,6 +887,9 @@ export async function finalizeReportImport(
 					timeout: REPORT_FINALIZE_TX_TIMEOUT_MS,
 				},
 			);
+
+			await db.$executeRaw(Prisma.sql`ANALYZE "report_order_line"`);
+			await db.$executeRaw(Prisma.sql`ANALYZE "report_variant_cost"`);
 
 			return toReportImportDto(completed);
 		} catch (err) {

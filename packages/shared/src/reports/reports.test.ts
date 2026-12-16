@@ -8,15 +8,29 @@ import {
 	calculateReportVariantUnitCost,
 	isCancelledStatus,
 	lineSign,
+	parseCostInput,
 } from "./reports.calc";
+import {
+	applyCostSaveError,
+	applyCostSaveSuccess,
+	changeCostFieldDraft,
+	createCostRowState,
+	enqueueCostSave,
+	hasRowFailedSave,
+	hasRowPendingSave,
+	retryCostSave,
+	revertCostFieldDraft,
+} from "./reports.cost-queue";
 import {
 	REPORT_IMPORT_LIMITS,
 	REPORT_STATUSES,
 	reportStatusSchema,
 } from "./reports.enums";
 import {
+	patchReportVariantCostSchema,
 	REPORT_MAX_FIXED_EXPENSES,
 	REPORT_MAX_LINE_QUANTITY,
+	reportCostsQuerySchema,
 	reportFixedExpenseInputSchema,
 	reportLineQuantitySchema,
 	reportListQuerySchema,
@@ -170,37 +184,41 @@ describe("calculateReportVariantUnitCost", () => {
 });
 
 describe("calculateLineTotals", () => {
-	it("computes the sample line sales and signed cancelled totals", () => {
-		// price 79.26, quantity 3, discount 10.68, incentive 4.08 -> 23118 cents
-		const normal = calculateLineTotals({
+	it("computes selling price with Walmart-only incentive and signed total sales", () => {
+		// Non-Walmart: incentive ignored -> (7926 * 3) - 1068 = 22710 cents
+		const amazon = calculateLineTotals({
 			status: "Shipped",
+			salesChannel: "AMAZON",
 			priceCents: 7926,
 			quantity: 3,
 			discountCents: 1068,
 			incentiveCents: 408,
 			unitTotalCostCents: 3500,
 		});
-		expect(normal).toEqual({ sales: 23118, cost: 10500 });
+		expect(amazon).toEqual({ sales: 22710, cost: 10500 });
 
-		const pending = calculateLineTotals({
+		// Walmart: sellingPrice = 7926 + 408 = 8334 -> (8334 * 3) - 1068 = 23934 cents
+		const walmart = calculateLineTotals({
 			status: "Pending",
+			salesChannel: "WALMART",
 			priceCents: 7926,
 			quantity: 3,
 			discountCents: 1068,
 			incentiveCents: 408,
 			unitTotalCostCents: 3500,
 		});
-		expect(pending).toEqual({ sales: 23118, cost: 10500 });
+		expect(walmart).toEqual({ sales: 23934, cost: 10500 });
 
 		const cancelled = calculateLineTotals({
 			status: "Cancelled",
+			salesChannel: "WALMART",
 			priceCents: 7926,
 			quantity: 3,
 			discountCents: 1068,
 			incentiveCents: 408,
 			unitTotalCostCents: 3500,
 		});
-		expect(cancelled).toEqual({ sales: -23118, cost: -10500 });
+		expect(cancelled).toEqual({ sales: -23934, cost: -10500 });
 	});
 });
 
@@ -454,5 +472,251 @@ describe("reportOrdersQuerySchema", () => {
 		expect(
 			reportOrdersQuerySchema.safeParse({ sortBy: "lineSalesCents" }).success,
 		).toBe(false);
+	});
+});
+
+describe("parseCostInput & Step 3 cost schemas", () => {
+	it("parses valid cost strings including blank, trimmed, decimals, and 3-digit comma groups", () => {
+		expect(parseCostInput("")).toBe(0);
+		expect(parseCostInput("   ")).toBe(0);
+		expect(parseCostInput("1,234.50")).toBe(123450);
+		expect(parseCostInput("12,345")).toBe(1234500);
+		expect(parseCostInput("1234.5")).toBe(123450);
+		expect(parseCostInput(" 12 ")).toBe(1200);
+		expect(parseCostInput("0.00")).toBe(0);
+		expect(parseCostInput((MAX_MONEY_CENTS / 100).toFixed(2))).toBe(
+			MAX_MONEY_CENTS,
+		);
+	});
+
+	it("rejects invalid commas, leading/trailing dots, exponents, currency symbols, negatives, and over-cap values", () => {
+		for (const bad of [
+			"1,5",
+			"12,34",
+			".5",
+			"5.",
+			"1,23,456",
+			"1e3",
+			"-1",
+			"$12.00",
+			"12.345",
+			"abc",
+		]) {
+			expect(() => parseCostInput(bad)).toThrow();
+		}
+		expect(() =>
+			parseCostInput(((MAX_MONEY_CENTS + 1) / 100).toFixed(2)),
+		).toThrow(RangeError);
+	});
+
+	it("validates reportCostsQuerySchema and patchReportVariantCostSchema", () => {
+		expect(reportCostsQuerySchema.parse({})).toEqual({
+			page: 1,
+			pageSize: 20,
+			search: undefined,
+			missingOnly: false,
+			sortBy: "productName",
+			sortDir: "asc",
+		});
+		expect(
+			reportCostsQuerySchema.parse({
+				missingOnly: "true",
+				sortBy: "units",
+				sortDir: "desc",
+			}),
+		).toMatchObject({
+			missingOnly: true,
+			sortBy: "units",
+			sortDir: "desc",
+		});
+
+		expect(patchReportVariantCostSchema.safeParse({}).success).toBe(false);
+		expect(
+			patchReportVariantCostSchema.safeParse({ cogs: 100, extra: 1 }).success,
+		).toBe(false);
+		expect(patchReportVariantCostSchema.safeParse({ cogs: -1 }).success).toBe(
+			false,
+		);
+		expect(patchReportVariantCostSchema.safeParse({ cogs: 1.5 }).success).toBe(
+			false,
+		);
+		expect(
+			patchReportVariantCostSchema.safeParse({
+				cogs: MAX_MONEY_CENTS + 1,
+			}).success,
+		).toBe(false);
+		expect(
+			patchReportVariantCostSchema.safeParse({ cogs: 0, otherCosts: 250 })
+				.success,
+		).toBe(true);
+	});
+});
+
+describe("per-row cost save queue", () => {
+	const baseDto = {
+		variantId: "01950000-0000-7000-8000-000000000001",
+		productName: "Desk Lamp",
+		variantName: "White",
+		sku: "SKU-001",
+		units: 10,
+		salesPriceCents: 5000,
+		cogs: 1000,
+		prepAndLabel: 100,
+		channelInbound: 50,
+		shippingCost: 200,
+		inboundWarehouse: 25,
+		otherCosts: 0,
+		sellerFeeCents: 750,
+		unitTotalCostCents: 2125,
+		cogsMissing: false,
+	};
+
+	it("handles the same field edited twice quickly without reverting to the first save", () => {
+		let state = createCostRowState(baseDto);
+		state = changeCostFieldDraft(state, "cogs", "12.50");
+		const first = enqueueCostSave(state, "cogs", 1250);
+		state = first.nextState;
+
+		state = changeCostFieldDraft(state, "cogs", "15.00");
+		const second = enqueueCostSave(state, "cogs", 1500);
+		state = second.nextState;
+		expect(hasRowPendingSave(state)).toBe(true);
+
+		// First response arrives after the second save was already queued
+		state = applyCostSaveSuccess(state, first.request, {
+			...baseDto,
+			cogs: 1250,
+			unitTotalCostCents: 2375,
+		});
+		expect(state.drafts.cogs).toBe("15.00");
+		expect(state.saved.cogs).toBe(1000);
+		expect(state.unitTotalCostCents).toBe(2125);
+		expect(hasRowPendingSave(state)).toBe(true);
+
+		// Second response arrives
+		state = applyCostSaveSuccess(state, second.request, {
+			...baseDto,
+			cogs: 1500,
+			unitTotalCostCents: 2625,
+		});
+		expect(state.drafts.cogs).toBe("15.00");
+		expect(state.saved.cogs).toBe(1500);
+		expect(state.unitTotalCostCents).toBe(2625);
+		expect(hasRowPendingSave(state)).toBe(false);
+	});
+
+	it("handles two fields of one row edited quickly with out-of-order responses", () => {
+		let state = createCostRowState(baseDto);
+		state = changeCostFieldDraft(state, "cogs", "12.00");
+		const first = enqueueCostSave(state, "cogs", 1200);
+		state = first.nextState;
+
+		state = changeCostFieldDraft(state, "shippingCost", "3.00");
+		const second = enqueueCostSave(state, "shippingCost", 300);
+		state = second.nextState;
+
+		// Newer request finishes first
+		state = applyCostSaveSuccess(state, second.request, {
+			...baseDto,
+			cogs: 1200,
+			shippingCost: 300,
+			unitTotalCostCents: 2425,
+		});
+		expect(state.saved.shippingCost).toBe(300);
+		expect(state.unitTotalCostCents).toBe(2425);
+
+		// Older request finishes second: updates cogs saved value, keeps newer totals
+		state = applyCostSaveSuccess(state, first.request, {
+			...baseDto,
+			cogs: 1200,
+			unitTotalCostCents: 2325,
+		});
+		expect(state.saved.cogs).toBe(1200);
+		expect(state.saved.shippingCost).toBe(300);
+		expect(state.unitTotalCostCents).toBe(2425);
+	});
+
+	it("preserves a failed save when another field on the same row is edited", () => {
+		let state = createCostRowState(baseDto);
+		state = changeCostFieldDraft(state, "cogs", "14.00");
+		const failedReq = enqueueCostSave(state, "cogs", 1400);
+		state = failedReq.nextState;
+
+		state = applyCostSaveError(state, failedReq.request, "Network error");
+		expect(hasRowFailedSave(state)).toBe(true);
+		expect(state.saveErrors.cogs).toBe("Network error");
+
+		// Editing another field keeps the failed cogs state intact
+		state = changeCostFieldDraft(state, "otherCosts", "2.00");
+		const otherReq = enqueueCostSave(state, "otherCosts", 200);
+		state = otherReq.nextState;
+		state = applyCostSaveSuccess(state, otherReq.request, {
+			...baseDto,
+			otherCosts: 200,
+			unitTotalCostCents: 2325,
+		});
+
+		expect(state.saved.otherCosts).toBe(200);
+		expect(hasRowFailedSave(state)).toBe(true);
+		expect(state.saveErrors.cogs).toBe("Network error");
+	});
+
+	it("retries a failed save and clears the error state on success", () => {
+		let state = createCostRowState(baseDto);
+		state = changeCostFieldDraft(state, "cogs", "16.00");
+		const first = enqueueCostSave(state, "cogs", 1600);
+		state = first.nextState;
+		state = applyCostSaveError(state, first.request, "Server unavailable");
+		expect(hasRowFailedSave(state)).toBe(true);
+
+		const retried = retryCostSave(state);
+		expect(retried).not.toBeNull();
+		if (!retried) return;
+		expect(retried.request.payload).toEqual({ cogs: 1600 });
+		state = retried.nextState;
+		expect(hasRowFailedSave(state)).toBe(false);
+		expect(hasRowPendingSave(state)).toBe(true);
+
+		state = applyCostSaveSuccess(state, retried.request, {
+			...baseDto,
+			cogs: 1600,
+			unitTotalCostCents: 2725,
+		});
+		expect(state.saved.cogs).toBe(1600);
+		expect(state.drafts.cogs).toBe("16.00");
+		expect(hasRowFailedSave(state)).toBe(false);
+		expect(hasRowPendingSave(state)).toBe(false);
+	});
+
+	it("ignores a success response arriving after a newer typed value", () => {
+		let state = createCostRowState(baseDto);
+		state = changeCostFieldDraft(state, "cogs", "12.50");
+		const first = enqueueCostSave(state, "cogs", 1250);
+		state = first.nextState;
+
+		// User types a newer value while the first PATCH is still in flight
+		state = changeCostFieldDraft(state, "cogs", "15.00");
+
+		state = applyCostSaveSuccess(state, first.request, {
+			...baseDto,
+			cogs: 1250,
+			unitTotalCostCents: 2375,
+		});
+
+		expect(state.drafts.cogs).toBe("15.00");
+		expect(state.saved.cogs).toBe(1000);
+	});
+
+	it("reverts draft and clears failed state on Escape", () => {
+		let state = createCostRowState(baseDto);
+		state = changeCostFieldDraft(state, "otherCosts", "12.00");
+		const req = enqueueCostSave(state, "otherCosts", 1200);
+		state = applyCostSaveError(req.nextState, req.request, "Failed");
+		expect(hasRowFailedSave(state)).toBe(true);
+
+		state = revertCostFieldDraft(state, "otherCosts");
+		expect(state.drafts.otherCosts).toBe("0.00");
+		expect(hasRowFailedSave(state)).toBe(false);
+		expect(state.saveErrors.otherCosts).toBeUndefined();
 	});
 });

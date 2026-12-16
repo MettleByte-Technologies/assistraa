@@ -333,6 +333,7 @@ export interface ReportOrderLineDto {
 	sku: string;
 	quantity: number;
 	priceCents: number;
+	sellingPriceCents: number;
 	discountCents: number;
 	incentiveCents: number;
 	lineSalesCents: number;
@@ -357,4 +358,118 @@ export interface ReportOrdersSummaryDto {
 	uniqueSkus: number;
 	missingCostVariants: number;
 	statusBreakdown: ReportStatusBreakdownItemDto[];
+}
+
+export const REPORT_COST_SORT_FIELDS = ["productName", "sku", "units"] as const;
+export type ReportCostSortField = (typeof REPORT_COST_SORT_FIELDS)[number];
+
+export const reportCostsQuerySchema = paginationQuerySchema.extend({
+	search: optionalNonEmptyString(z.string().trim().max(100)),
+	missingOnly: z.preprocess((val) => {
+		if (val === "true" || val === true) return true;
+		if (val === "false" || val === false || val === "" || val === undefined) {
+			return false;
+		}
+		return val;
+	}, z.boolean().default(false)),
+	sortBy: z.enum(REPORT_COST_SORT_FIELDS).default("productName"),
+	sortDir: z.enum(["asc", "desc"]).default("asc"),
+});
+
+export type ReportCostsQuery = z.infer<typeof reportCostsQuerySchema>;
+
+export const patchReportVariantCostSchema = z
+	.object({
+		cogs: moneyCentsSchema.optional(),
+		prepAndLabel: moneyCentsSchema.optional(),
+		channelInbound: moneyCentsSchema.optional(),
+		shippingCost: moneyCentsSchema.optional(),
+		inboundWarehouse: moneyCentsSchema.optional(),
+		otherCosts: moneyCentsSchema.optional(),
+	})
+	.strict()
+	.refine(
+		(data) => Object.values(data).some((v) => v !== undefined),
+		"At least one cost field must be provided",
+	);
+
+export type PatchReportVariantCostInput = z.infer<
+	typeof patchReportVariantCostSchema
+>;
+
+export interface ReportVariantCostDto {
+	variantId: string;
+	productName: string;
+	variantName: string | null;
+	sku: string;
+	units: number;
+	salesPriceCents: number;
+	cogs: number;
+	prepAndLabel: number;
+	channelInbound: number;
+	shippingCost: number;
+	inboundWarehouse: number;
+	otherCosts: number;
+	sellerFeeCents: number;
+	unitTotalCostCents: number;
+	cogsMissing: boolean;
+}
+
+export interface ReportCostsSummaryDto {
+	totalVariants: number;
+	missingCogsVariants: number;
+	totalCostCents: number;
+}
+
+export const createReportFixedExpenseSchema =
+	reportFixedExpenseInputSchema.strict();
+
+export type CreateReportFixedExpenseInput = z.infer<
+	typeof createReportFixedExpenseSchema
+>;
+
+export const updateReportFixedExpenseSchema = reportFixedExpenseInputSchema
+	.partial()
+	.strict()
+	.refine(
+		(data) => data.name !== undefined || data.amount !== undefined,
+		"At least one field must be provided",
+	);
+
+export type UpdateReportFixedExpenseInput = z.infer<
+	typeof updateReportFixedExpenseSchema
+>;
+
+export const patchReportSummaryInputsSchema = z
+	.object({
+		canadaProfitsCents: moneyCentsSchema.optional(),
+		reimbursementsInputCents: moneyCentsSchema.optional(),
+	})
+	.strict()
+	.refine(
+		(data) =>
+			data.canadaProfitsCents !== undefined ||
+			data.reimbursementsInputCents !== undefined,
+		"At least one summary input must be provided",
+	);
+
+export type PatchReportSummaryInputsInput = z.infer<
+	typeof patchReportSummaryInputsSchema
+>;
+
+export interface ReportFixedExpenseDto {
+	id: string;
+	reportId: string;
+	name: string;
+	amountCents: number;
+	createdAt: string;
+	updatedAt: string;
+}
+
+export interface ReportSummaryDto {
+	totals: ReportTotalsDto;
+	canadaProfitsCents: number;
+	reimbursementsInputCents: number;
+	fixedExpenses: ReportFixedExpenseDto[];
+	doneAt: string | null;
 }

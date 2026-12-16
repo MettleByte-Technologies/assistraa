@@ -2446,6 +2446,7 @@ describe("listReportOrders, getReportOrdersSummary & ReportDto.latestImport", ()
 		for (const item of fullMain.items) {
 			const shared = calculateLineTotals({
 				status: item.status,
+				salesChannel: "AMAZON",
 				priceCents: item.priceCents,
 				quantity: item.quantity,
 				discountCents: item.discountCents,
@@ -2485,7 +2486,7 @@ describe("listReportOrders, getReportOrdersSummary & ReportDto.latestImport", ()
 			0,
 		);
 		expect(summary.totalLines).toBe(4);
-		expect(summary.totalOrders).toBe(2); // ORD-100%, ORD-400-MAX (cancelled excluded)
+		expect(summary.totalOrders).toBe(4); // includes cancelled orders matching table
 		expect(summary.totalUnits).toBe(listUnitsSum);
 		expect(summary.totalSales).toBe(listSalesSum);
 		expect(summary.cancelledLines).toBe(2);

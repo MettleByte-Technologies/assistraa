@@ -217,6 +217,7 @@ model Workspace {
   reportImports        ReportImport[]
   reportOrderLines     ReportOrderLine[]
   reportVariantCosts   ReportVariantCost[]
+  reportFixedExpenses  ReportFixedExpense[]
 
   @@index([orgId])
   @@index([deletedAt])
@@ -532,15 +533,27 @@ model Report {
   salesChannel SalesChannel
   dateFrom     DateTime     @db.Date
   dateTo       DateTime     @db.Date
-  status       ReportStatus @default(DRAFT)
-  createdById  String       @db.Uuid
-  createdBy    User         @relation("ReportCreator", fields: [createdById], references: [id])
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
+  status                   ReportStatus @default(DRAFT)
+  canadaProfitsCents       Int          @default(0)
+  reimbursementsInputCents Int          @default(0)
+  totalSalesCents          BigInt?
+  reimbursementsCents      BigInt?
+  totalIncomeCents         BigInt?
+  operatingExpenseCents    BigInt?
+  fixedExpensesCents       BigInt?
+  totalCostCents           BigInt?
+  netProfitCents           BigInt?
+  netProfitPercentHundredths BigInt?
+  doneAt                   DateTime?
+  createdById              String       @db.Uuid
+  createdBy                User         @relation("ReportCreator", fields: [createdById], references: [id])
+  createdAt                DateTime     @default(now())
+  updatedAt                DateTime     @updatedAt
 
-  imports      ReportImport[]
-  orderLines   ReportOrderLine[]
-  variantCosts ReportVariantCost[]
+  imports       ReportImport[]
+  orderLines    ReportOrderLine[]
+  variantCosts  ReportVariantCost[]
+  fixedExpenses ReportFixedExpense[]
 
   @@index([workspaceId, createdAt])
   @@map("report")
@@ -664,4 +677,19 @@ model ReportVariantCost {
 
   @@unique([reportId, variantId])
   @@map("report_variant_cost")
+}
+
+model ReportFixedExpense {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  reportId    String    @db.Uuid
+  report      Report    @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  workspaceId String    @db.Uuid
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name        String
+  amountCents Int
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([reportId, createdAt])
+  @@map("report_fixed_expense")
 }

@@ -5,7 +5,7 @@ import type { ReportStatusBreakdownItemDto } from "@workspace/shared";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import { Checkbox } from "@workspace/ui/components/checkbox";
-import { Input } from "@workspace/ui/components/input";
+import { DateRangePicker } from "@workspace/ui/components/date-picker";
 import { Label } from "@workspace/ui/components/label";
 import {
 	Popover,
@@ -34,8 +34,7 @@ export function ReportOrdersFilterPopover({
 	onClear,
 }: ReportOrdersFilterPopoverProps) {
 	const [open, setOpen] = useState(false);
-	const fromId = useId();
-	const toId = useId();
+	const rangeId = useId();
 
 	const [draftStatuses, setDraftStatuses] = useState<string[]>([]);
 	const [draftFrom, setDraftFrom] = useState("");
@@ -157,43 +156,25 @@ export function ReportOrdersFilterPopover({
 						)}
 					</div>
 
-					<div className="grid grid-cols-2 gap-3">
-						<div className="flex flex-col gap-1.5">
-							<Label htmlFor={fromId}>Order date from</Label>
-							<Input
-								id={fromId}
-								type="date"
-								value={draftFrom}
-								onChange={(e) => {
-									setDraftFrom(e.target.value);
-									setFromError(null);
-								}}
-								aria-invalid={Boolean(fromError)}
-							/>
-							{fromError ? (
-								<p role="alert" className="text-xs text-destructive">
-									{fromError}
-								</p>
-							) : null}
-						</div>
-						<div className="flex flex-col gap-1.5">
-							<Label htmlFor={toId}>Order date to</Label>
-							<Input
-								id={toId}
-								type="date"
-								value={draftTo}
-								onChange={(e) => {
-									setDraftTo(e.target.value);
-									setToError(null);
-								}}
-								aria-invalid={Boolean(toError)}
-							/>
-							{toError ? (
-								<p role="alert" className="text-xs text-destructive">
-									{toError}
-								</p>
-							) : null}
-						</div>
+					<div className="flex flex-col gap-1.5">
+						<Label htmlFor={rangeId}>Order date range</Label>
+						<DateRangePicker
+							id={rangeId}
+							from={draftFrom}
+							to={draftTo}
+							onChange={({ from, to }) => {
+								setDraftFrom(from);
+								setDraftTo(to);
+								setFromError(null);
+								setToError(null);
+							}}
+							aria-invalid={Boolean(fromError || toError)}
+						/>
+						{fromError || toError ? (
+							<p role="alert" className="text-xs text-destructive">
+								{fromError ?? toError}
+							</p>
+						) : null}
 					</div>
 
 					<div className="flex items-center justify-end gap-2 pt-1">

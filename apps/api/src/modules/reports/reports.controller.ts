@@ -1,15 +1,25 @@
 import {
+	createReportFixedExpenseSchema,
 	createReportImportSchema,
 	createReportSchema,
 	missingSkuUpdateSchema,
+	patchReportSummaryInputsSchema,
+	patchReportVariantCostSchema,
+	reportCostsQuerySchema,
 	reportListQuerySchema,
 	reportOrdersQuerySchema,
+	updateReportFixedExpenseSchema,
 } from "@workspace/shared";
 import type { Request, Response } from "express";
 import { z } from "zod";
 import { boss, QUEUES } from "../../jobs/boss";
 import { prisma } from "../../lib/prisma";
 import { sendSuccess } from "../../lib/response";
+import {
+	getReportCostsSummary,
+	listReportCosts,
+	patchReportVariantCost,
+} from "./reports.costs";
 import {
 	enqueueReportImportFinalize,
 	REPORT_FINALIZE_JOB_EXPIRE_SECONDS,
@@ -34,11 +44,23 @@ import {
 	getReportImport,
 	listReports,
 } from "./reports.service";
+import {
+	completeReport,
+	createReportFixedExpense,
+	deleteReport,
+	deleteReportFixedExpense,
+	getReportSummary,
+	listReportFixedExpenses,
+	patchReportSummaryInputs,
+	updateReportFixedExpense,
+} from "./reports.summary";
 
 const workspaceIdSchema = z.uuid();
 const reportIdSchema = z.uuid();
 const importIdSchema = z.uuid();
 const lineIdSchema = z.uuid();
+const variantIdSchema = z.uuid();
+const expenseIdSchema = z.uuid();
 
 export async function listReportsController(req: Request, res: Response) {
 	const workspaceId = workspaceIdSchema.parse(req.params.workspaceId);
@@ -114,6 +136,51 @@ export async function deleteReportOrderLineController(
 		lineId,
 	});
 	res.status(204).send();
+}
+
+export async function listReportCostsController(req: Request, res: Response) {
+	const workspaceId = workspaceIdSchema.parse(req.params.workspaceId);
+	const reportId = reportIdSchema.parse(req.params.reportId);
+	const query = reportCostsQuerySchema.parse(req.query);
+	const data = await listReportCosts(prisma, {
+		userId: res.locals.authUser.id,
+		workspaceId,
+		reportId,
+		query,
+	});
+	sendSuccess(res, data);
+}
+
+export async function getReportCostsSummaryController(
+	req: Request,
+	res: Response,
+) {
+	const workspaceId = workspaceIdSchema.parse(req.params.workspaceId);
+	const reportId = reportIdSchema.parse(req.params.reportId);
+	const data = await getReportCostsSummary(prisma, {
+		userId: res.locals.authUser.id,
+		workspaceId,
+		reportId,
+	});
+	sendSuccess(res, data);
+}
+
+export async function patchReportVariantCostController(
+	req: Request,
+	res: Response,
+) {
+	const workspaceId = workspaceIdSchema.parse(req.params.workspaceId);
+	const reportId = reportIdSchema.parse(req.params.reportId);
+	const variantId = variantIdSchema.parse(req.params.variantId);
+	const input = patchReportVariantCostSchema.parse(req.body);
+	const data = await patchReportVariantCost(prisma, {
+		userId: res.locals.authUser.id,
+		workspaceId,
+		reportId,
+		variantId,
+		input,
+	});
+	sendSuccess(res, data);
 }
 
 export async function createReportImportController(
@@ -248,4 +315,117 @@ export async function finalizeReportImportController(
 		},
 	});
 	sendSuccess(res, data, 202);
+}
+
+export async function listReportFixedExpensesController(
+	req: Request,
+	res: Response,
+) {
+	const workspaceId = workspaceIdSchema.parse(req.params.workspaceId);
+	const reportId = reportIdSchema.parse(req.params.reportId);
+	const data = await listReportFixedExpenses(prisma, {
+		userId: res.locals.authUser.id,
+		workspaceId,
+		reportId,
+	});
+	sendSuccess(res, data);
+}
+
+export async function createReportFixedExpenseController(
+	req: Request,
+	res: Response,
+) {
+	const workspaceId = workspaceIdSchema.parse(req.params.workspaceId);
+	const reportId = reportIdSchema.parse(req.params.reportId);
+	const input = createReportFixedExpenseSchema.parse(req.body);
+	const data = await createReportFixedExpense(prisma, {
+		userId: res.locals.authUser.id,
+		workspaceId,
+		reportId,
+		input,
+	});
+	sendSuccess(res, data, 201);
+}
+
+export async function updateReportFixedExpenseController(
+	req: Request,
+	res: Response,
+) {
+	const workspaceId = workspaceIdSchema.parse(req.params.workspaceId);
+	const reportId = reportIdSchema.parse(req.params.reportId);
+	const expenseId = expenseIdSchema.parse(req.params.expenseId);
+	const input = updateReportFixedExpenseSchema.parse(req.body);
+	const data = await updateReportFixedExpense(prisma, {
+		userId: res.locals.authUser.id,
+		workspaceId,
+		reportId,
+		expenseId,
+		input,
+	});
+	sendSuccess(res, data);
+}
+
+export async function deleteReportFixedExpenseController(
+	req: Request,
+	res: Response,
+) {
+	const workspaceId = workspaceIdSchema.parse(req.params.workspaceId);
+	const reportId = reportIdSchema.parse(req.params.reportId);
+	const expenseId = expenseIdSchema.parse(req.params.expenseId);
+	await deleteReportFixedExpense(prisma, {
+		userId: res.locals.authUser.id,
+		workspaceId,
+		reportId,
+		expenseId,
+	});
+	res.status(204).send();
+}
+
+export async function patchReportSummaryInputsController(
+	req: Request,
+	res: Response,
+) {
+	const workspaceId = workspaceIdSchema.parse(req.params.workspaceId);
+	const reportId = reportIdSchema.parse(req.params.reportId);
+	const input = patchReportSummaryInputsSchema.parse(req.body);
+	const data = await patchReportSummaryInputs(prisma, {
+		userId: res.locals.authUser.id,
+		workspaceId,
+		reportId,
+		input,
+	});
+	sendSuccess(res, data);
+}
+
+export async function getReportSummaryController(req: Request, res: Response) {
+	const workspaceId = workspaceIdSchema.parse(req.params.workspaceId);
+	const reportId = reportIdSchema.parse(req.params.reportId);
+	const data = await getReportSummary(prisma, {
+		userId: res.locals.authUser.id,
+		workspaceId,
+		reportId,
+	});
+	sendSuccess(res, data);
+}
+
+export async function completeReportController(req: Request, res: Response) {
+	const workspaceId = workspaceIdSchema.parse(req.params.workspaceId);
+	const reportId = reportIdSchema.parse(req.params.reportId);
+	const data = await completeReport(prisma, {
+		userId: res.locals.authUser.id,
+		workspaceId,
+		reportId,
+	});
+	sendSuccess(res, data);
+}
+
+export async function deleteReportController(req: Request, res: Response) {
+	const workspaceId = workspaceIdSchema.parse(req.params.workspaceId);
+	const reportId = reportIdSchema.parse(req.params.reportId);
+	await deleteReport(prisma, {
+		userId: res.locals.authUser.id,
+		workspaceId,
+		reportId,
+	});
+	res.status(204).send();
 }

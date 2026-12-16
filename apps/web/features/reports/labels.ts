@@ -31,6 +31,32 @@ export const REPORT_ORDER_DELETE_ERROR_LABELS = {
 		"This order line could not be found. It may have already been deleted.",
 } as const;
 
+export const REPORT_COST_PATCH_ERROR_LABELS = {
+	NOT_COMPLETED: "Costs can only be edited after the latest import completes.",
+	REPORT_DONE: "Costs cannot be edited on a Done report.",
+	NOT_FOUND:
+		"This variant cost row could not be found or has no remaining order lines.",
+	INVALID_AMOUNT:
+		"Invalid cost amount. Enter a non-negative amount like 12.50.",
+	RATE_LIMIT:
+		"Too many cost updates in a short time. Please wait a moment and try again.",
+} as const;
+
+export const REPORT_SUMMARY_ERROR_LABELS = {
+	REPORT_DONE:
+		"This report has already been saved and can no longer be edited.",
+	NOT_COMPLETED:
+		"This report can only be edited after its latest import completes.",
+	NO_ORDER_LINES:
+		"Add or import at least one order line before saving this report.",
+	MAX_FIXED_EXPENSES: "A report can have at most 100 fixed expenses.",
+	DELETE_IMPORT_RUNNING:
+		"This report cannot be deleted while an import is still in progress.",
+	NOT_FOUND: "This report or item could not be found.",
+	VALIDATION: "Please check the entered values and try again.",
+	RATE_LIMIT: "Too many requests. Please wait a moment and try again.",
+} as const;
+
 export const REPORT_IMPORT_STATUS_LABELS: Record<ReportImportStatus, string> = {
 	UPLOADING: "Uploading",
 	NEEDS_SKUS: "Missing SKUs",

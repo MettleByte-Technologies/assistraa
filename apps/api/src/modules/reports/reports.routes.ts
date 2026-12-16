@@ -8,18 +8,29 @@ import express, {
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import {
 	cancelReportImportController,
+	completeReportController,
 	createReportController,
+	createReportFixedExpenseController,
 	createReportImportController,
+	deleteReportController,
+	deleteReportFixedExpenseController,
 	deleteReportOrderLineController,
 	finalizeReportImportController,
 	getReportController,
+	getReportCostsSummaryController,
 	getReportImportController,
 	getReportOrdersSummaryController,
+	getReportSummaryController,
 	listMissingSkusController,
+	listReportCostsController,
+	listReportFixedExpensesController,
 	listReportOrdersController,
 	listReportsController,
+	patchReportSummaryInputsController,
+	patchReportVariantCostController,
 	skipMissingSkusController,
 	updateMissingSkusController,
+	updateReportFixedExpenseController,
 	uploadReportImportFileController,
 } from "./reports.controller";
 import { REPORT_UPLOAD_REQUEST_TIMEOUT_MS } from "./reports.ingest";
@@ -64,6 +75,15 @@ export const importStatusLimiter = rateLimit({
 		extractAuthUserId(res.locals) ?? ipKeyGenerator(req.ip ?? "127.0.0.1"),
 });
 
+const reportCostAutoSaveLimiter = rateLimit({
+	windowMs: 5 * 60 * 1000,
+	limit: 600,
+	standardHeaders: true,
+	legacyHeaders: false,
+	keyGenerator: (req: Request, res: Response) =>
+		extractAuthUserId(res.locals) ?? ipKeyGenerator(req.ip ?? "127.0.0.1"),
+});
+
 function extendUploadTimeout(
 	req: Request,
 	res: Response,
@@ -94,6 +114,14 @@ reportsRoutes.delete(
 	"/:reportId/orders/:lineId",
 	reportWriteLimiter,
 	deleteReportOrderLineController,
+);
+reportsRoutes.get("/:reportId/costs", listReportCostsController);
+reportsRoutes.get("/:reportId/costs/summary", getReportCostsSummaryController);
+reportsRoutes.patch(
+	"/:reportId/costs/:variantId",
+	express.json(),
+	reportCostAutoSaveLimiter,
+	patchReportVariantCostController,
 );
 reportsRoutes.post(
 	"/:reportId/imports",
@@ -137,3 +165,38 @@ reportsRoutes.post(
 	reportWriteLimiter,
 	finalizeReportImportController,
 );
+
+reportsRoutes.get(
+	"/:reportId/fixed-expenses",
+	listReportFixedExpensesController,
+);
+reportsRoutes.post(
+	"/:reportId/fixed-expenses",
+	express.json(),
+	reportWriteLimiter,
+	createReportFixedExpenseController,
+);
+reportsRoutes.patch(
+	"/:reportId/fixed-expenses/:expenseId",
+	express.json(),
+	reportWriteLimiter,
+	updateReportFixedExpenseController,
+);
+reportsRoutes.delete(
+	"/:reportId/fixed-expenses/:expenseId",
+	reportWriteLimiter,
+	deleteReportFixedExpenseController,
+);
+reportsRoutes.patch(
+	"/:reportId/summary-inputs",
+	express.json(),
+	reportCostAutoSaveLimiter,
+	patchReportSummaryInputsController,
+);
+reportsRoutes.get("/:reportId/summary", getReportSummaryController);
+reportsRoutes.post(
+	"/:reportId/complete",
+	reportWriteLimiter,
+	completeReportController,
+);
+reportsRoutes.delete("/:reportId", reportWriteLimiter, deleteReportController);

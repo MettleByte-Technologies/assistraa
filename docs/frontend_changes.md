@@ -116,3 +116,16 @@
       Files: `apps/web/app/(app)/reports/[reportId]/page.tsx`, `apps/web/features/reports/{api,hooks,labels,errors,format}.ts`, `apps/web/features/reports/components/*`
       Notes: `ReportWizardShell` defaults unchanged; Step 2 uses `max-w-7xl`. `"Next"` button stays disabled with `"Coming soon"` tooltip.
       Open: Verify Costs (Step 3), Fixed Costs (Step 4), and Done/Export come in later tasks.
+
+## Verify Costs (R4) [done]
+
+- [x] Added `/reports/[reportId]/costs` (Step 3) with `ReportCostsScreen`, `ReportCostsTable` (sticky Product/Status, KPIs, warning banner, `Missing costs only` switch), `ReportCostCellInput` (`parseCostInput`, Enter/Blur save, Escape revert), and enabled Step 2 `Next` link
+- [x] Added `listReportCosts`, `getReportCostsSummary`, `patchReportCost` (updates cached list rows in place, invalidates summary/orders/detail), screen-level per-row save queue (`Error - Retry` on failure, `beforeunload` + link-navigation guard, `aria-live` status)
+      Files: `packages/shared/src/reports/{reports.cost-queue,reports.test}.ts`, `packages/ui/src/components/stepper.tsx`, `apps/web/app/(app)/reports/[reportId]/costs/page.tsx`, `apps/web/features/reports/{api,hooks,labels,errors}.ts`, `apps/web/features/reports/components/*`
+      Notes: `Next` stays disabled (`Coming soon`) in R4; in R5 its label will be `"Continue"` and it must wait for pending saves.
+
+## Fixed Costs, Save, View & Delete (R5) [done]
+
+- [x] Added `/reports/[reportId]/fixed-costs` (`ReportFixedCostsScreen`) with 8 KPI cards, reused `ReportOrdersTable`, **Add Fixed Costs** split modal (`ReportSummaryModal` in `"edit"` mode), and **Save report** confirmation/redirect (`409` refresh, scoped `useIsMutating`)
+- [x] Enabled Step 3 **Continue** (disabled `"Saving..."` while pending), `"N changes failed to save"` + **Retry all** banner, `getReportEntryHref` helper, and `/reports` list `DONE` totals, **Edit**/**View**/**Delete** actions, and read-only View modal
+      Files: `apps/web/app/(app)/reports/[reportId]/fixed-costs/page.tsx`, `apps/web/features/reports/{api,hooks,labels,errors,navigation,cost-queue-store}.ts`, `apps/web/features/reports/components/*`
