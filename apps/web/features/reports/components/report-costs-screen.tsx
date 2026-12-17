@@ -36,7 +36,6 @@ import {
 	TooltipProvider,
 	TooltipTrigger,
 } from "@workspace/ui/components/tooltip";
-import { cn } from "@workspace/ui/lib/utils";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -62,6 +61,7 @@ import {
 import { REPORT_CHANNEL_LABELS, REPORT_STATUS_LABELS } from "../labels";
 import { getReportEntryHref } from "../navigation";
 import { ReportCostsTable } from "./report-costs-table";
+import { ReportKpiPanel } from "./report-kpi-panel";
 import { ReportWizardShell } from "./report-wizard-shell";
 
 const CHANNEL_TONES: Record<SalesChannel, BadgeTone> = {
@@ -392,6 +392,43 @@ export function ReportCostsScreen({ reportId }: ReportCostsScreenProps) {
 				reportId={reportId}
 				maxWidthClassName="max-w-7xl"
 				cardClassName="max-w-7xl"
+				footer={
+					!showInitialLoading && isReadyForCosts && report ? (
+						<>
+							<Button
+								nativeButton={false}
+								variant="outline"
+								render={<Link href={`/reports/${reportId}`} />}
+							>
+								Back
+							</Button>
+							{hasPendingSaves ? (
+								<Tooltip>
+									<TooltipTrigger
+										render={
+											<Button
+												type="button"
+												aria-disabled="true"
+												className="cursor-not-allowed opacity-50"
+												onClick={(e) => e.preventDefault()}
+											>
+												Saving...
+											</Button>
+										}
+									/>
+									<TooltipContent>Saving...</TooltipContent>
+								</Tooltip>
+							) : (
+								<Button
+									nativeButton={false}
+									render={<Link href={`/reports/${reportId}/fixed-costs`} />}
+								>
+									Continue
+								</Button>
+							)}
+						</>
+					) : undefined
+				}
 			>
 				<Empty className="py-12">
 					<EmptyHeader>
@@ -418,6 +455,43 @@ export function ReportCostsScreen({ reportId }: ReportCostsScreenProps) {
 				reportId={reportId}
 				maxWidthClassName="max-w-7xl"
 				cardClassName="max-w-7xl"
+				footer={
+					!showInitialLoading && isReadyForCosts && report ? (
+						<>
+							<Button
+								nativeButton={false}
+								variant="outline"
+								render={<Link href={`/reports/${reportId}`} />}
+							>
+								Back
+							</Button>
+							{hasPendingSaves ? (
+								<Tooltip>
+									<TooltipTrigger
+										render={
+											<Button
+												type="button"
+												aria-disabled="true"
+												className="cursor-not-allowed opacity-50"
+												onClick={(e) => e.preventDefault()}
+											>
+												Saving...
+											</Button>
+										}
+									/>
+									<TooltipContent>Saving...</TooltipContent>
+								</Tooltip>
+							) : (
+								<Button
+									nativeButton={false}
+									render={<Link href={`/reports/${reportId}/fixed-costs`} />}
+								>
+									Continue
+								</Button>
+							)}
+						</>
+					) : undefined
+				}
 			>
 				<Empty className="py-12">
 					<EmptyHeader>
@@ -460,6 +534,43 @@ export function ReportCostsScreen({ reportId }: ReportCostsScreenProps) {
 				reportId={reportId}
 				maxWidthClassName="max-w-7xl"
 				cardClassName="max-w-7xl"
+				footer={
+					!showInitialLoading && isReadyForCosts && report ? (
+						<>
+							<Button
+								nativeButton={false}
+								variant="outline"
+								render={<Link href={`/reports/${reportId}`} />}
+							>
+								Back
+							</Button>
+							{hasPendingSaves ? (
+								<Tooltip>
+									<TooltipTrigger
+										render={
+											<Button
+												type="button"
+												aria-disabled="true"
+												className="cursor-not-allowed opacity-50"
+												onClick={(e) => e.preventDefault()}
+											>
+												Saving...
+											</Button>
+										}
+									/>
+									<TooltipContent>Saving...</TooltipContent>
+								</Tooltip>
+							) : (
+								<Button
+									nativeButton={false}
+									render={<Link href={`/reports/${reportId}/fixed-costs`} />}
+								>
+									Continue
+								</Button>
+							)}
+						</>
+					) : undefined
+				}
 			>
 				{showInitialLoading || !isReadyForCosts ? (
 					<div className="flex flex-col gap-6">
@@ -467,12 +578,8 @@ export function ReportCostsScreen({ reportId }: ReportCostsScreenProps) {
 							<Skeleton className="h-7 w-64" />
 							<Skeleton className="h-4 w-48" />
 						</div>
-						<div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-							{["c1", "c2", "c3"].map((k) => (
-								<Skeleton key={k} className="h-20 w-full rounded-xl" />
-							))}
-						</div>
 						<Skeleton className="h-72 w-full rounded-xl" />
+						<Skeleton className="h-20 w-full rounded-xl" />
 					</div>
 				) : report ? (
 					<div className="flex flex-col gap-6">
@@ -528,63 +635,6 @@ export function ReportCostsScreen({ reportId }: ReportCostsScreenProps) {
 								</AlertDescription>
 							</Alert>
 						) : null}
-
-						{isSummaryLoading ? (
-							<div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-								{["s1", "s2", "s3"].map((k) => (
-									<Skeleton key={k} className="h-20 w-full rounded-xl" />
-								))}
-							</div>
-						) : isSummaryError ? (
-							<div className="flex items-center justify-between rounded-xl border border-border bg-muted/20 px-4 py-3 text-sm">
-								<span className="text-muted-foreground">
-									Unable to load cost summary KPIs.
-								</span>
-								<Button
-									type="button"
-									variant="outline"
-									size="sm"
-									onClick={() => void refetchSummary()}
-								>
-									Retry
-								</Button>
-							</div>
-						) : (
-							<div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-								<div className="rounded-xl border border-border bg-muted/20 p-3.5">
-									<p className="text-xs text-muted-foreground">Variants</p>
-									<p className="mt-1 text-lg font-semibold text-foreground tabular-nums">
-										{(summary?.totalVariants ?? 0).toLocaleString()}
-									</p>
-								</div>
-								<div className="rounded-xl border border-border bg-muted/20 p-3.5">
-									<p className="text-xs text-muted-foreground">Missing COGS</p>
-									<p
-										className={cn(
-											"mt-1 text-lg font-semibold tabular-nums",
-											missingCogsCount > 0
-												? "text-amber-600 dark:text-amber-400"
-												: "text-foreground",
-										)}
-									>
-										{missingCogsCount.toLocaleString()}
-									</p>
-								</div>
-								<div className="rounded-xl border border-border bg-muted/20 p-3.5">
-									<p className="text-xs text-muted-foreground">Total cost</p>
-									<p
-										className={cn(
-											"mt-1 text-lg font-semibold tabular-nums",
-											totalCostFormatted.isNegative
-												? "text-destructive"
-												: "text-foreground",
-										)}
-									>
-										{totalCostFormatted.text}
-									</p>
-								</div>
-							</div>
-						)}
 
 						{isCostsError ? (
 							<Empty className="py-12">
@@ -666,39 +716,48 @@ export function ReportCostsScreen({ reportId }: ReportCostsScreenProps) {
 							/>
 						)}
 
-						<div className="flex items-center justify-between border-t border-border pt-4">
-							<Button
-								nativeButton={false}
-								variant="outline"
-								render={<Link href={`/reports/${reportId}`} />}
-							>
-								Back
-							</Button>
-							{hasPendingSaves ? (
-								<Tooltip>
-									<TooltipTrigger
-										render={
-											<Button
-												type="button"
-												aria-disabled="true"
-												className="cursor-not-allowed opacity-50"
-												onClick={(e) => e.preventDefault()}
-											>
-												Saving...
-											</Button>
-										}
-									/>
-									<TooltipContent>Saving...</TooltipContent>
-								</Tooltip>
-							) : (
+						{isSummaryLoading ? (
+							<Skeleton className="h-20 w-full rounded-xl" />
+						) : isSummaryError ? (
+							<div className="flex items-center justify-between rounded-xl border border-border bg-muted/20 px-4 py-3 text-sm">
+								<span className="text-muted-foreground">
+									Unable to load cost summary KPIs.
+								</span>
 								<Button
-									nativeButton={false}
-									render={<Link href={`/reports/${reportId}/fixed-costs`} />}
+									type="button"
+									variant="outline"
+									size="sm"
+									onClick={() => void refetchSummary()}
 								>
-									Continue
+									Retry
 								</Button>
-							)}
-						</div>
+							</div>
+						) : (
+							<ReportKpiPanel
+								columns={3}
+								items={[
+									{
+										key: "totalVariants",
+										label: "Variants",
+										value: (summary?.totalVariants ?? 0).toLocaleString(),
+									},
+									{
+										key: "missingCogsVariants",
+										label: "Missing COGS",
+										value: missingCogsCount.toLocaleString(),
+										tone: missingCogsCount > 0 ? "warning" : "muted",
+									},
+									{
+										key: "totalCostCents",
+										label: "Total cost",
+										value: totalCostFormatted.text,
+										tone: totalCostFormatted.isNegative
+											? "destructive"
+											: "default",
+									},
+								]}
+							/>
+						)}
 					</div>
 				) : null}
 			</ReportWizardShell>

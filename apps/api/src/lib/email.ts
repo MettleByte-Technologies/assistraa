@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import nodemailer from "nodemailer";
@@ -6,10 +6,13 @@ import { env } from "../config/env";
 import { logger } from "./logger";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const TEMPLATE_PATH = path.resolve(
-	__dirname,
-	"../config/template/email-template.html",
-);
+const TEMPLATE_CANDIDATES = [
+	path.resolve(__dirname, "config/template/email-template.html"),
+	path.resolve(__dirname, "../config/template/email-template.html"),
+];
+const TEMPLATE_PATH =
+	TEMPLATE_CANDIDATES.find((candidate) => existsSync(candidate)) ??
+	(TEMPLATE_CANDIDATES[1] as string);
 
 export type OtpEmailPurpose = "email-verification" | "sign-in";
 

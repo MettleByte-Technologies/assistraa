@@ -3,6 +3,7 @@
 import { RefreshIcon } from "@assistra/icons";
 import { IconCheck, IconLoader2 } from "@tabler/icons-react";
 import {
+	isCancelledStatus,
 	REPORT_FINALIZE_PHASES,
 	type ReportImportErrorCode,
 } from "@workspace/shared";
@@ -21,7 +22,6 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 } from "@workspace/ui/components/alert-dialog";
-import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import { Progress } from "@workspace/ui/components/progress";
 import { Skeleton } from "@workspace/ui/components/skeleton";
@@ -33,10 +33,18 @@ import {
 	TableHeader,
 	TableRow,
 } from "@workspace/ui/components/table";
+import { toast } from "@workspace/ui/components/toast";
 import { cn } from "@workspace/ui/lib/utils";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import {
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+	useSyncExternalStore,
+} from "react";
+import { StatusBadge } from "@/components/status-badge";
 import { useCurrentUser } from "@/features/auth/hooks";
 import { toReportApiError } from "../errors";
 import {
@@ -58,7 +66,7 @@ import {
 	getUploadSession,
 	subscribeUploadSessions,
 } from "../upload-session";
-import { MissingSkuModal } from "./missing-sku-modal";
+import { MissingSkuSection } from "./missing-sku-section";
 import { ReportCreateForm } from "./report-create-form";
 import { ReportWizardShell } from "./report-wizard-shell";
 
@@ -117,10 +125,13 @@ export function ReportImportSession({
 
 	const [retryMode, setRetryMode] = useState(false);
 	const [skipConfirmOpen, setSkipConfirmOpen] = useState(false);
-	const [missingSkuModalOpen, setMissingSkuModalOpen] = useState(false);
+	const [skipRemainingCount, setSkipRemainingCount] = useState<number | null>(
+		null,
+	);
 	const [actionError, setActionError] = useState<string | null>(null);
 	const [elapsedNow, setElapsedNow] = useState(() => Date.now());
 	const [announcedPhase, setAnnouncedPhase] = useState<string>("");
+	const redirectedOnCompleteRef = useRef(false);
 
 	const shouldLoadReport =
 		retryMode ||
@@ -158,6 +169,43 @@ export function ReportImportSession({
 		window.addEventListener("beforeunload", handler);
 		return () => window.removeEventListener("beforeunload", handler);
 	}, [uploadSession?.status]);
+
+	// Redirect straight to Step 2 (Review Orders) once finalization completes
+	useEffect(() => {
+		if (
+			!workspaceId ||
+			!importDto ||
+			importDto.status !== "COMPLETED" ||
+			redirectedOnCompleteRef.current
+		) {
+			return;
+		}
+		redirectedOnCompleteRef.current = true;
+		const details: string[] = [];
+		if (importDto.createdProducts > 0) {
+			details.push(
+				`${importDto.createdProducts.toLocaleString()} new ${importDto.createdProducts === 1 ? "product" : "products"}`,
+			);
+		}
+		if (importDto.createdVariants > 0) {
+			details.push(
+				`${importDto.createdVariants.toLocaleString()} new ${importDto.createdVariants === 1 ? "variant" : "variants"}`,
+			);
+		}
+		const dupCount =
+			importDto.duplicateInFileRows + importDto.duplicateExistingRows;
+		if (dupCount > 0) {
+			details.push(
+				`${dupCount.toLocaleString()} ${dupCount === 1 ? "duplicate" : "duplicates"} skipped`,
+			);
+		}
+		toast.add({
+			title: `Imported ${importDto.importedRows.toLocaleString()} ${importDto.importedRows === 1 ? "order" : "orders"}`,
+			description: details.length > 0 ? details.join(" • ") : undefined,
+			type: "success",
+		});
+		router.replace(`/reports/${reportId}`);
+	}, [workspaceId, importDto, reportId, router]);
 
 	// Redirect to empty /reports/new when cancelled (unless switching to retry mode)
 	useEffect(() => {
@@ -385,85 +433,68 @@ export function ReportImportSession({
 						</Button>
 					</div>
 				</div>
-			) : importDto && effectiveStatus === "NEEDS_SKUS" ? (
-				<div className="flex flex-col gap-5">
-					<div className="flex flex-col gap-1">
-						<h2 className="type-h2 text-foreground">
-							{importDto.blankSkuRows.toLocaleString()} orders have no SKU
-						</h2>
-						<p className="text-sm text-muted-foreground">
-							Some rows in your CSV have a blank SKU. Add the missing SKUs now,
-							or skip those orders so they are not imported.
-						</p>
-					</div>
-
-					<Alert variant="warning">
-						<AlertTitle>Action needed before importing</AlertTitle>
-						<AlertDescription>
-							Rows without a SKU cannot be matched to catalog products. You can
-							fill them in by product and variant, or skip them.
-						</AlertDescription>
-					</Alert>
-
-					<div className="flex flex-wrap items-center justify-between gap-3">
-						<Button
-							type="button"
-							variant="ghost"
-							disabled={cancelMutation.isPending}
-							onClick={() => void handleCancel()}
-						>
-							Cancel import
-						</Button>
-						<div className="flex flex-wrap items-center gap-2">
-							<Button
-								type="button"
-								variant="outline"
-								disabled={skipMutation.isPending}
-								onClick={() => setSkipConfirmOpen(true)}
-							>
-								Skip them
-							</Button>
-							<Button
-								type="button"
-								onClick={() => setMissingSkuModalOpen(true)}
-							>
-								Add SKUs
-							</Button>
-						</div>
-					</div>
-				</div>
+			) : importDto && effectiveStatus === "NEEDS_SKUS" && workspaceId ? (
+				<MissingSkuSection
+					workspaceId={workspaceId}
+					reportId={reportId}
+					importId={importId}
+					blankSkuRows={importDto.blankSkuRows}
+					isCancelling={cancelMutation.isPending}
+					isSkipping={skipMutation.isPending}
+					onCancelImport={() => void handleCancel()}
+					onRequestSkipRemaining={(remainingOrders) => {
+						setSkipRemainingCount(remainingOrders);
+						setSkipConfirmOpen(true);
+					}}
+					onCompletedToReady={() => {
+						void refetch();
+					}}
+				/>
 			) : importDto && effectiveStatus === "READY" ? (
 				<div className="flex flex-col gap-6">
 					<div className="flex flex-col gap-1">
 						<h2 className="type-h2 text-foreground">Review upload summary</h2>
 						<p className="text-sm text-muted-foreground">
-							Check row counts, order statuses, and any validation issues before
-							importing orders.
+							Verify row counts and order statuses before importing
 						</p>
 					</div>
 
-					<div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-						<div className="rounded-xl border border-border bg-muted/20 p-3">
+					<div className="grid grid-cols-2 divide-y divide-border overflow-hidden rounded-xl border border-border bg-muted/15 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+						<div className="px-4 py-3">
 							<p className="text-xs text-muted-foreground">Rows read</p>
 							<p className="mt-1 text-lg font-semibold text-foreground tabular-nums">
 								{importDto.totalRows.toLocaleString()}
 							</p>
 						</div>
-						<div className="rounded-xl border border-border bg-muted/20 p-3">
+						<div className="px-4 py-3">
 							<p className="text-xs text-muted-foreground">Ready to import</p>
 							<p className="mt-1 text-lg font-semibold text-primary tabular-nums">
 								{readyRows.toLocaleString()}
 							</p>
 						</div>
-						<div className="rounded-xl border border-border bg-muted/20 p-3">
+						<div className="px-4 py-3">
 							<p className="text-xs text-muted-foreground">Invalid</p>
-							<p className="mt-1 text-lg font-semibold text-destructive tabular-nums">
+							<p
+								className={cn(
+									"mt-1 text-lg font-semibold tabular-nums",
+									importDto.invalidRows > 0
+										? "text-destructive"
+										: "text-muted-foreground",
+								)}
+							>
 								{importDto.invalidRows.toLocaleString()}
 							</p>
 						</div>
-						<div className="rounded-xl border border-border bg-muted/20 p-3">
+						<div className="px-4 py-3">
 							<p className="text-xs text-muted-foreground">Skipped</p>
-							<p className="mt-1 text-lg font-semibold text-foreground tabular-nums">
+							<p
+								className={cn(
+									"mt-1 text-lg font-semibold tabular-nums",
+									importDto.skippedRows > 0
+										? "text-foreground"
+										: "text-muted-foreground",
+								)}
+							>
 								{importDto.skippedRows.toLocaleString()}
 							</p>
 						</div>
@@ -480,30 +511,67 @@ export function ReportImportSession({
 					) : null}
 
 					{statusEntries.length > 0 ? (
-						<div className="flex flex-col gap-2">
+						<div className="flex flex-col gap-3">
 							<div className="flex flex-col gap-0.5">
 								<h3 className="text-sm font-semibold text-foreground">
 									Order statuses found
 								</h3>
 								<p className="text-xs text-muted-foreground">
-									&quot;Cancelled&quot; and &quot;Canceled&quot; are treated as
-									cancelled and subtract from sales. All other statuses count
-									normally.
+									Cancelled and Canceled rows subtract from sales; all other
+									statuses count normally
 								</p>
 							</div>
-							<div className="flex flex-wrap gap-2">
-								{statusEntries.map(([statusText, count]) => (
-									<Badge
-										key={statusText}
-										variant="secondary"
-										className="gap-1.5 px-2.5 py-1 text-xs"
-									>
-										<span>{statusText}</span>
-										<span className="font-semibold tabular-nums">
-											{count.toLocaleString()}
-										</span>
-									</Badge>
-								))}
+
+							<div className="flex h-2 w-full overflow-hidden rounded-full bg-muted">
+								{statusEntries.map(([statusText, count], idx) => {
+									const totalStatusRows = statusEntries.reduce(
+										(sum, [, c]) => sum + c,
+										0,
+									);
+									const pct =
+										totalStatusRows > 0 ? (count / totalStatusRows) * 100 : 0;
+									const cancelled = isCancelledStatus(statusText);
+									const activeShade =
+										idx === 0
+											? "bg-primary"
+											: idx === 1
+												? "bg-foreground/45"
+												: idx === 2
+													? "bg-foreground/25"
+													: "bg-foreground/15";
+									return (
+										<div
+											key={statusText}
+											style={{ width: `${pct}%` }}
+											title={`${statusText}: ${count.toLocaleString()}`}
+											className={cn(
+												"h-full first:rounded-l-full last:rounded-r-full",
+												cancelled ? "bg-destructive/75" : activeShade,
+											)}
+										/>
+									);
+								})}
+							</div>
+
+							<div className="grid grid-cols-1 divide-y divide-border overflow-hidden rounded-xl border border-border sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+								{statusEntries.map(([statusText, count]) => {
+									const cancelled = isCancelledStatus(statusText);
+									return (
+										<div
+											key={statusText}
+											className="flex items-center justify-between gap-3 border-border px-3.5 py-2.5 sm:border-b sm:[&:nth-last-child(-n+2)]:border-b-0"
+										>
+											<StatusBadge
+												status={statusText}
+												label={statusText}
+												tone={cancelled ? "destructive" : "neutral"}
+											/>
+											<span className="text-sm font-medium text-foreground tabular-nums">
+												{count.toLocaleString()}
+											</span>
+										</div>
+									);
+								})}
 							</div>
 						</div>
 					) : null}
@@ -660,137 +728,27 @@ export function ReportImportSession({
 					</ol>
 				</div>
 			) : importDto && effectiveStatus === "COMPLETED" ? (
-				<div className="flex flex-col gap-6">
+				<div className="flex flex-col items-center gap-3 py-10 text-center">
+					<div className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary">
+						<IconCheck className="size-5" aria-hidden="true" />
+					</div>
 					<div className="flex flex-col gap-1">
-						<h2 className="type-h2 text-foreground">Import complete</h2>
+						<h2 className="type-h2 text-foreground">
+							{importDto.importedRows.toLocaleString()}{" "}
+							{importDto.importedRows === 1 ? "order" : "orders"} imported
+						</h2>
 						<p className="text-sm text-muted-foreground">
-							Your CSV orders have been processed for this report.
+							Redirecting to Review Orders...
 						</p>
 					</div>
-
-					<div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-						<div className="rounded-xl border border-border bg-muted/20 p-3">
-							<p className="text-xs text-muted-foreground">Imported orders</p>
-							<p className="mt-1 text-lg font-semibold text-primary tabular-nums">
-								{importDto.importedRows.toLocaleString()}
-							</p>
-						</div>
-						<div className="rounded-xl border border-border bg-muted/20 p-3">
-							<p className="text-xs text-muted-foreground">
-								Duplicates (in file)
-							</p>
-							<p className="mt-1 text-lg font-semibold text-foreground tabular-nums">
-								{importDto.duplicateInFileRows.toLocaleString()}
-							</p>
-						</div>
-						<div className="rounded-xl border border-border bg-muted/20 p-3">
-							<p className="text-xs text-muted-foreground">
-								Duplicates (existing)
-							</p>
-							<p className="mt-1 text-lg font-semibold text-foreground tabular-nums">
-								{importDto.duplicateExistingRows.toLocaleString()}
-							</p>
-						</div>
-						<div className="rounded-xl border border-border bg-muted/20 p-3">
-							<p className="text-xs text-muted-foreground">
-								Skipped (missing SKU)
-							</p>
-							<p className="mt-1 text-lg font-semibold text-foreground tabular-nums">
-								{importDto.skippedRows.toLocaleString()}
-							</p>
-						</div>
-					</div>
-
-					<div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-						<div className="rounded-xl border border-border p-3">
-							<p className="text-xs text-muted-foreground">Invalid rows</p>
-							<p className="mt-1 text-base font-semibold text-destructive tabular-nums">
-								{importDto.invalidRows.toLocaleString()}
-							</p>
-						</div>
-						<div className="rounded-xl border border-border p-3">
-							<p className="text-xs text-muted-foreground">
-								New products created
-							</p>
-							<p className="mt-1 text-base font-semibold text-foreground tabular-nums">
-								{importDto.createdProducts.toLocaleString()}
-							</p>
-						</div>
-						<div className="rounded-xl border border-border p-3">
-							<p className="text-xs text-muted-foreground">
-								New variants created
-							</p>
-							<p className="mt-1 text-base font-semibold text-foreground tabular-nums">
-								{importDto.createdVariants.toLocaleString()}
-							</p>
-						</div>
-						<div className="rounded-xl border border-border p-3">
-							<p className="text-xs text-muted-foreground">
-								Fulfillment fallback (FBM)
-							</p>
-							<p className="mt-1 text-base font-semibold text-foreground tabular-nums">
-								{importDto.fulfillmentFallbackRows.toLocaleString()}
-							</p>
-						</div>
-						<div className="rounded-xl border border-border p-3">
-							<p className="text-xs text-muted-foreground">Multi-price SKUs</p>
-							<p className="mt-1 text-base font-semibold text-foreground tabular-nums">
-								{importDto.multiPriceSkus.toLocaleString()}
-							</p>
-						</div>
-						<div className="rounded-xl border border-border p-3">
-							<p className="text-xs text-muted-foreground">Total rows read</p>
-							<p className="mt-1 text-base font-semibold text-foreground tabular-nums">
-								{importDto.totalRows.toLocaleString()}
-							</p>
-						</div>
-					</div>
-
-					{statusEntries.length > 0 ? (
-						<div className="flex flex-col gap-2">
-							<h3 className="text-sm font-semibold text-foreground">
-								Status breakdown
-							</h3>
-							<div className="flex flex-wrap gap-2">
-								{statusEntries.map(([statusText, count]) => (
-									<Badge
-										key={statusText}
-										variant="secondary"
-										className="gap-1.5 px-2.5 py-1 text-xs"
-									>
-										<span>{statusText}</span>
-										<span className="font-semibold tabular-nums">
-											{count.toLocaleString()}
-										</span>
-									</Badge>
-								))}
-							</div>
-						</div>
-					) : null}
-
-					<Alert variant="info">
-						<AlertTitle>Ready for review</AlertTitle>
-						<AlertDescription>
-							Continue to Step 2 to review imported orders. Variant cost
-							verification and fixed expenses steps are coming next.
-						</AlertDescription>
-					</Alert>
-
-					<div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-						<Button
-							nativeButton={false}
-							variant="outline"
-							render={<Link href="/reports" />}
-						>
-							Back to reports
-						</Button>
-						<Button
-							nativeButton={false}
-							render={<Link href={`/reports/${reportId}`} />}
-						>
-							Review orders
-						</Button>
-					</div>
+					<Button
+						nativeButton={false}
+						variant="outline"
+						size="sm"
+						render={<Link href={`/reports/${reportId}`} />}
+					>
+						Continue to Review Orders
+					</Button>
 				</div>
 			) : importDto && effectiveStatus === "FAILED" ? (
 				<div className="flex flex-col gap-5">
@@ -834,7 +792,7 @@ export function ReportImportSession({
 						<AlertDialogTitle>Skip orders without a SKU?</AlertDialogTitle>
 						<AlertDialogDescription>
 							{importDto
-								? `${importDto.blankSkuRows.toLocaleString()} orders with a missing SKU will be marked as skipped and will not be imported.`
+								? `${(skipRemainingCount ?? importDto.blankSkuRows).toLocaleString()} orders with a missing SKU will be marked as skipped and will not be imported.`
 								: "Orders with a missing SKU will not be imported."}
 						</AlertDialogDescription>
 					</AlertDialogHeader>
@@ -851,24 +809,6 @@ export function ReportImportSession({
 					</AlertDialogFooter>
 				</AlertDialogContent>
 			</AlertDialog>
-
-			{workspaceId && importDto ? (
-				<MissingSkuModal
-					open={missingSkuModalOpen}
-					onOpenChange={setMissingSkuModalOpen}
-					workspaceId={workspaceId}
-					reportId={reportId}
-					importId={importId}
-					blankSkuRows={importDto.blankSkuRows}
-					onRequestSkipRemaining={() => {
-						setMissingSkuModalOpen(false);
-						setSkipConfirmOpen(true);
-					}}
-					onCompletedToReady={() => {
-						void refetch();
-					}}
-				/>
-			) : null}
 		</ReportWizardShell>
 	);
 }

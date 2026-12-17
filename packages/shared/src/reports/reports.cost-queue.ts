@@ -1,3 +1,4 @@
+import { formatCostCentsForInput } from "../ecommerce/ecommerce.money";
 import { MAX_MONEY_CENTS } from "../ecommerce/ecommerce.schema";
 import type {
 	PatchReportVariantCostInput,
@@ -38,10 +39,6 @@ export interface EnqueuedCostSave {
 	payload: PatchReportVariantCostInput;
 	fieldSeq: number;
 	overallSeq: number;
-}
-
-export function formatCostCentsForInput(cents: number): string {
-	return (cents / 100).toFixed(2);
 }
 
 export function createCostRowState(dto: ReportVariantCostDto): CostRowState {

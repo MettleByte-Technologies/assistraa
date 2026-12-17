@@ -212,3 +212,20 @@ export function toReportSummaryMutationError(
 	}
 	return mapped.userMessage;
 }
+
+export function toReportExportError(error: unknown): string {
+	const mapped = toReportApiError(error);
+	if (mapped.kind === "conflict") {
+		return "Save the report to export it.";
+	}
+	if (mapped.kind === "not_found") {
+		return "This report could not be found.";
+	}
+	if (mapped.kind === "rate_limit") {
+		return "Too many exports, try again in a minute.";
+	}
+	if (mapped.kind === "forbidden") {
+		return "You do not have permission to export reports.";
+	}
+	return "Unable to export this report. Please try again.";
+}

@@ -122,7 +122,7 @@ export function ReportOrdersFilterPopover({
 								No statuses available.
 							</p>
 						) : (
-							<div className="flex max-h-44 flex-col gap-2 overflow-y-auto pr-1">
+							<div className="flex flex-col gap-2">
 								{statusBreakdown.map((item) => {
 									const checked = draftStatuses.includes(item.statusKey);
 									const checkboxId = `status-filter-${item.statusKey}`;

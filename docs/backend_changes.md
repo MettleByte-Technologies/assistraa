@@ -158,3 +158,20 @@
 - [x] Migrated `Report` (`canadaProfitsCents`, `reimbursementsInputCents`, nullable `BigInt` snapshot totals + `netProfitPercentHundredths`, `doneAt`) and `ReportFixedExpense` (`(reportId, createdAt)` index); added `fixed-expenses` CRUD, `PATCH /summary-inputs`, `GET /summary`, `POST /complete`, and `DELETE /:reportId`
 - [x] Added `FOR UPDATE` (`complete`, `delete`, `fixed-expense` create) / `FOR SHARE` (draft writes) row locks, `NUMERIC` SQL sums with safe-integer checks, post-finalize `ANALYZE` on `report_order_line`/`report_variant_cost`, and `DONE` snapshot totals on `GET /reports`
       Files: `apps/api/prisma/{schema.prisma,migrations/20261216104915_*}`, `packages/shared/src/reports/reports.schema.ts`, `apps/api/src/modules/reports/{reports.summary,reports.costs,reports.orders,reports.service,reports.finalize,reports.controller,reports.routes,reports.summary.db.test}.ts`
+
+## Reports R6 (Exports) [done]
+
+- [x] Added `POST /api/workspaces/:workspaceId/reports/:reportId/export/:format/ticket` (`report:read`, `DONE` only, 10/min per-user limit, 2/user & 4/process CSV concurrency check) and `GET /api/exports/download/:token` (30/min IP limit, 5m timeout, exempt from global 300/15m limiter, single-use HMAC-SHA256 60s token)
+- [x] CSV streams inside one `REPEATABLE READ READ ONLY` transaction (5,000-row keyset batches, BOM, CRLF, formula neutralization on text only, `assertStatementConsistency` before first byte, post-stream count check); PDF uses `pdfkit@0.21.0` (`StandardFont` `Helvetica`/`Helvetica-Bold`, `#2c7381`, `logo.png` copied to `dist/assets`)
+- [x] `pdfkit` built-in fonts do not use `EmbeddedFont.embedProgram()` (`CVE-2026-151173`); re-check `pdfkit` advisory `CVE-2026-151173` for a fixed release (2026-12-17)
+      Files: `packages/shared/src/reports/reports.export*.ts`, `apps/api/src/{lib/assets,app,index}.ts`, `apps/api/src/modules/reports/{reports.export,reports.export-tickets,reports.pdf,reports.controller,reports.routes}.ts`
+      Notes: Ticket store is in-memory (single instance) — an API restart invalidates all unconsumed tickets; multi-instance deployments require a shared store (Redis `GETDEL` or Postgres `DELETE ... RETURNING`). `noExternal: ["@workspace/shared"]` bundles workspace TS sources in `tsup`.
+
+## Margin [done]
+
+- [x] Added `/api/workspaces/:workspaceId/margin` (`GET`, `GET /export`, `PATCH /:variantId`, `POST /bulk/update`, `POST /bulk/delete`, `POST /:variantId/copy`) with `catalog:read`/`catalog:write` and a 60/min write limit
+- [x] Rows join active variants to product/brand; filters brand/ASIN/product/SKU/exact COGS; sort SKU/product name/selling price/updated; DTO reuses `calculateVariantCosts`
+- [x] Bulk update sets variant selling price and parent-product brand; bulk delete soft-deletes variants; copy uses `-COPY`/`-COPY-N` SKUs; export streams the shared CSV builder
+      Files: `packages/shared/src/margin/*`, `apps/api/src/modules/margin/*`, `apps/api/src/modules/workspaces/workspaces.routes.ts`
+      Notes: No migration; single delete reuses bulk delete with one id.
+      Open: CSV import deferred.

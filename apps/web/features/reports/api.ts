@@ -210,6 +210,17 @@ export function getReportSummary(
 	);
 }
 
+export function requestReportExportTicket(
+	workspaceId: string,
+	reportId: string,
+	format: "csv" | "pdf",
+): Promise<{ url: string }> {
+	return http.post<{ url: string }, Record<string, never>>(
+		`${basePath(workspaceId)}/${reportId}/export/${format}/ticket`,
+		{},
+	);
+}
+
 export function completeReport(
 	workspaceId: string,
 	reportId: string,

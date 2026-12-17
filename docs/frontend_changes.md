@@ -129,3 +129,19 @@
 - [x] Added `/reports/[reportId]/fixed-costs` (`ReportFixedCostsScreen`) with 8 KPI cards, reused `ReportOrdersTable`, **Add Fixed Costs** split modal (`ReportSummaryModal` in `"edit"` mode), and **Save report** confirmation/redirect (`409` refresh, scoped `useIsMutating`)
 - [x] Enabled Step 3 **Continue** (disabled `"Saving..."` while pending), `"N changes failed to save"` + **Retry all** banner, `getReportEntryHref` helper, and `/reports` list `DONE` totals, **Edit**/**View**/**Delete** actions, and read-only View modal
       Files: `apps/web/app/(app)/reports/[reportId]/fixed-costs/page.tsx`, `apps/web/features/reports/{api,hooks,labels,errors,navigation,cost-queue-store}.ts`, `apps/web/features/reports/components/*`
+
+## Reports R6 (Exports) [done]
+
+- [x] Added `ReportExportDropdown` (`Export as PDF` / `Export as CSV`) to `ReportsTable` (before `Status` column) and `ReportSummaryModal` view-mode footer
+- [x] Uses `POST .../export/:format/ticket` (`requestReportExportTicket`) then navigates to the single-use download URL so large CSVs stream directly to disk; `DRAFT` rows stay keyboard-focusable (`aria-disabled="true"`) with `"Save the report to export it"` tooltip
+- [x] Added spinner, `"Preparing your download"` / `"Download started"` toasts, double-click lock per report, `aria-live="polite"` announcements, and safe error mapping (`toReportExportError`)
+      Files: `apps/web/features/reports/{api,errors}.ts`, `apps/web/features/reports/components/{report-export-dropdown,reports-table,reports-screen,report-summary-modal}.tsx`
+
+## Margin [done]
+
+- [x] Added `/margin` screen (`MarginScreen`, `MarginTable` with inline auto-saving cost cells, `MarginFilterPopover`, bulk edit/delete dialogs, export menu) with URL query state and empty/error states
+- [x] Moved `parseCostInput` / `formatCostCentsForInput` to `ecommerce.money.ts` and added `applyMarginCosts` for local row recalculation after each save
+- [x] Merged product/variant/SKU into one sticky-left column (checkbox at `left-0`, product at `left-8`), moved Brand to third, and right-aligned money cells under their headers
+      Files: `apps/web/app/(app)/margin/page.tsx`, `apps/web/features/margin/*`, `packages/shared/src/margin/*`, `packages/shared/src/ecommerce/ecommerce.money.ts`
+      Notes: Inline saves merge only the changed field into the cached page, so late responses cannot overwrite other edits.
+      Open: CSV import (shown as "Coming soon").

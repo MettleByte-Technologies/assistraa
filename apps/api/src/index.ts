@@ -1,9 +1,11 @@
 import { app } from "./app";
 import { env } from "./config/env";
 import { startJobs } from "./jobs/boss";
+import { assertRequiredAssetsExist } from "./lib/assets";
 import { logger } from "./lib/logger";
 import { REPORT_UPLOAD_REQUEST_TIMEOUT_MS } from "./modules/reports/reports.ingest";
 
+assertRequiredAssetsExist();
 await startJobs();
 
 const server = app.listen(env.PORT, () => {

@@ -3,8 +3,6 @@ import {
 	calculateSellerFee,
 	computeMarginPercent,
 } from "../ecommerce/ecommerce.margin";
-import { parseMoneyToCents } from "../ecommerce/ecommerce.money";
-import { moneyCentsSchema } from "../ecommerce/ecommerce.schema";
 
 const MIN_SAFE_BIGINT = BigInt(Number.MIN_SAFE_INTEGER);
 const MAX_SAFE_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
@@ -220,33 +218,4 @@ export function calculateReportTotals(
 		netProfit,
 		netProfitPercent,
 	};
-}
-
-const PLAIN_COST_REGEX = /^\d+(\.\d{1,2})?$/;
-const GROUPED_COST_REGEX = /^\d{1,3}(,\d{3})+(\.\d{1,2})?$/;
-
-/**
- * Parses a cost cell string into integer cents.
- * Accepts blank (0), plain non-negative decimals (up to 2 places), or valid
- * 3-digit comma thousands groups (e.g. "1,234.50"). Rejects invalid commas,
- * leading/trailing dots (".5", "5."), negatives, exponents, currency symbols,
- * and values above MAX_MONEY_CENTS.
- */
-export function parseCostInput(raw: string): number {
-	const trimmed = raw.trim();
-	if (trimmed.length === 0) {
-		return 0;
-	}
-
-	if (!PLAIN_COST_REGEX.test(trimmed) && !GROUPED_COST_REGEX.test(trimmed)) {
-		throw new Error(`Invalid cost input: "${raw}"`);
-	}
-
-	const normalized = trimmed.replaceAll(",", "");
-	const cents = parseMoneyToCents(normalized);
-	const parsed = moneyCentsSchema.safeParse(cents);
-	if (!parsed.success) {
-		throw new RangeError("Cost exceeds maximum allowed amount");
-	}
-	return parsed.data;
 }

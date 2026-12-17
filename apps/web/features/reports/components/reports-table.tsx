@@ -24,6 +24,7 @@ import {
 } from "../format";
 import { REPORT_CHANNEL_LABELS, REPORT_STATUS_LABELS } from "../labels";
 import { getReportEntryHref } from "../navigation";
+import { ReportExportDropdown } from "./report-export-dropdown";
 
 const CHANNEL_TONES: Record<SalesChannel, BadgeTone> = {
 	AMAZON: "warning",
@@ -56,6 +57,7 @@ const METRIC_COLUMNS: ReadonlyArray<{
 ];
 
 interface ReportsTableProps {
+	workspaceId: string;
 	items: ReportListItemDto[];
 	total: number;
 	page: number;
@@ -76,6 +78,7 @@ interface ReportsTableProps {
 }
 
 export function ReportsTable({
+	workspaceId,
 	items,
 	total,
 	page,
@@ -178,6 +181,19 @@ export function ReportsTable({
 				}),
 			),
 			{
+				id: "export",
+				enableSorting: false,
+				header: "Export",
+				cell: ({ row }) => (
+					<ReportExportDropdown
+						workspaceId={workspaceId}
+						reportId={row.original.id}
+						reportName={row.original.name}
+						status={row.original.status}
+					/>
+				),
+			},
+			{
 				id: "status",
 				accessorKey: "status",
 				enableSorting: false,
@@ -252,7 +268,7 @@ export function ReportsTable({
 				},
 			},
 		],
-		[onDeleteReport, onViewReport],
+		[onDeleteReport, onViewReport, workspaceId],
 	);
 
 	return (

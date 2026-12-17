@@ -1,6 +1,5 @@
 "use client";
 
-import { Card } from "@workspace/ui/components/card";
 import {
 	Stepper,
 	type StepperStepItem,
@@ -23,6 +22,7 @@ interface ReportWizardShellProps {
 	reportId?: string;
 	maxWidthClassName?: string;
 	cardClassName?: string;
+	footer?: ReactNode;
 	children: ReactNode;
 }
 
@@ -32,6 +32,7 @@ export function ReportWizardShell({
 	reportId,
 	maxWidthClassName = "max-w-4xl",
 	cardClassName = "max-w-3xl",
+	footer,
 	children,
 }: ReportWizardShellProps) {
 	const steps = reportId
@@ -66,10 +67,18 @@ export function ReportWizardShell({
 						</Link>
 					)}
 				/>
-				<Card className={`mx-auto w-full ${cardClassName} p-6 sm:p-8`}>
-					{children}
-				</Card>
+				<div className={`mx-auto w-full ${cardClassName}`}>{children}</div>
 			</div>
+
+			{footer ? (
+				<div className="sticky -bottom-6 z-20 -mx-6 -mb-6 bg-muted/95 px-6 py-3 backdrop-blur-xs">
+					<div
+						className={`mx-auto flex w-full ${maxWidthClassName} items-center justify-between gap-3`}
+					>
+						{footer}
+					</div>
+				</div>
+			) : null}
 		</div>
 	);
 }

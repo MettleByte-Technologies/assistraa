@@ -12,7 +12,9 @@ import {
 } from "@workspace/shared";
 import type { Request, Response } from "express";
 import { z } from "zod";
+import { env } from "../../config/env";
 import { boss, QUEUES } from "../../jobs/boss";
+import { AppError } from "../../lib/app-error";
 import { prisma } from "../../lib/prisma";
 import { sendSuccess } from "../../lib/response";
 import {
@@ -20,6 +22,16 @@ import {
 	listReportCosts,
 	patchReportVariantCost,
 } from "./reports.costs";
+import {
+	assertReportExportable,
+	exportReportPdf,
+	streamReportCsvExport,
+} from "./reports.export";
+import {
+	consumeExportTicket,
+	createExportTicket,
+	hasCsvConcurrencyCapacity,
+} from "./reports.export-tickets";
 import {
 	enqueueReportImportFinalize,
 	REPORT_FINALIZE_JOB_EXPIRE_SECONDS,
@@ -428,4 +440,63 @@ export async function deleteReportController(req: Request, res: Response) {
 		reportId,
 	});
 	res.status(204).send();
+}
+
+const exportFormatSchema = z.enum(["csv", "pdf"]);
+const exportTokenSchema = z.string().min(10).max(200);
+
+export async function createReportExportTicketController(
+	req: Request,
+	res: Response,
+) {
+	const workspaceId = workspaceIdSchema.parse(req.params.workspaceId);
+	const reportId = reportIdSchema.parse(req.params.reportId);
+	const format = exportFormatSchema.parse(req.params.format);
+	const userId = res.locals.authUser.id;
+
+	await assertReportExportable(prisma, { userId, workspaceId, reportId });
+
+	if (format === "csv" && !hasCsvConcurrencyCapacity(userId)) {
+		throw new AppError(
+			429,
+			"Too many exports in progress. Please try again shortly.",
+			"TOO_MANY_REQUESTS",
+		);
+	}
+
+	const { token } = createExportTicket({
+		userId,
+		workspaceId,
+		reportId,
+		format,
+	});
+
+	const host = req.get("host");
+	const baseUrl = host ? `${req.protocol}://${host}` : env.BETTER_AUTH_URL;
+	sendSuccess(res, {
+		url: `${baseUrl}/api/exports/download/${encodeURIComponent(token)}`,
+	});
+}
+
+export async function downloadReportExportByTokenController(
+	req: Request,
+	res: Response,
+) {
+	const token = exportTokenSchema.parse(req.params.token);
+	const ticket = consumeExportTicket(token);
+
+	if (ticket.format === "csv") {
+		await streamReportCsvExport(prisma, req, res, {
+			userId: ticket.userId,
+			workspaceId: ticket.workspaceId,
+			reportId: ticket.reportId,
+		});
+		return;
+	}
+
+	await exportReportPdf(prisma, res, {
+		userId: ticket.userId,
+		workspaceId: ticket.workspaceId,
+		reportId: ticket.reportId,
+	});
 }

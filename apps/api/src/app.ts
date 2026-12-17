@@ -15,6 +15,8 @@ import {
 } from "./lib/storage/storage-registry";
 import { errorHandler } from "./middlewares/error-handler";
 import { invitationsRoutes } from "./modules/invitations/invitations.routes";
+import { downloadReportExportByTokenController } from "./modules/reports/reports.controller";
+import { extendExportTimeout } from "./modules/reports/reports.routes";
 import { usersRoutes } from "./modules/users/users.routes";
 import { createWorkspacesRoutes } from "./modules/workspaces/workspaces.routes";
 
@@ -31,19 +33,37 @@ export function createApp(deps?: {
 		cors({
 			origin: env.WEB_URL,
 			credentials: true,
+			exposedHeaders: ["Content-Disposition"],
 		}),
 	);
 	const reportImportStatusPathRe =
 		/^\/api\/workspaces\/[^/]+\/reports\/[^/]+\/imports\/[^/]+$/;
+	const reportExportPathRe =
+		/^\/api\/(?:exports\/download\/[^/]+|workspaces\/[^/]+\/reports\/[^/]+\/export\/(?:csv|pdf)\/ticket)$/;
 
 	app.use(
 		rateLimit({
 			windowMs: 15 * 60 * 1000,
 			limit: 300,
 			skip: (req) =>
-				req.method === "GET" && reportImportStatusPathRe.test(req.path),
+				(req.method === "GET" && reportImportStatusPathRe.test(req.path)) ||
+				reportExportPathRe.test(req.path),
 		}),
 	);
+
+	const exportDownloadIpLimiter = rateLimit({
+		windowMs: 60 * 1000,
+		limit: 30,
+		standardHeaders: true,
+		legacyHeaders: false,
+		message: {
+			success: false,
+			error: {
+				code: "TOO_MANY_REQUESTS",
+				message: "Too many download requests. Please try again in a minute.",
+			},
+		},
+	});
 
 	const signupIpLimiter = rateLimit({
 		windowMs: 15 * 60 * 1000,
@@ -92,6 +112,12 @@ export function createApp(deps?: {
 	app.use("/api/users", usersRoutes);
 	app.use("/api/workspaces", createWorkspacesRoutes({ imageStorageRegistry }));
 	app.use("/api/invitations", invitationsRoutes);
+	app.get(
+		"/api/exports/download/:token",
+		exportDownloadIpLimiter,
+		extendExportTimeout,
+		downloadReportExportByTokenController,
+	);
 
 	app.get("/health", (_req, res) => {
 		sendSuccess(res, { status: "ok" });

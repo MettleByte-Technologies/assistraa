@@ -251,6 +251,7 @@ export function ReportsScreen() {
 					/>
 				) : (
 					<ReportsTable
+						workspaceId={workspaceId ?? ""}
 						items={items}
 						total={total}
 						page={parsedQuery.page}

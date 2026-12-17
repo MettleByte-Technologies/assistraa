@@ -10,6 +10,7 @@ import {
 	cancelReportImportController,
 	completeReportController,
 	createReportController,
+	createReportExportTicketController,
 	createReportFixedExpenseController,
 	createReportImportController,
 	deleteReportController,
@@ -33,6 +34,7 @@ import {
 	updateReportFixedExpenseController,
 	uploadReportImportFileController,
 } from "./reports.controller";
+import { EXPORT_ROUTE_TIMEOUT_MS } from "./reports.export";
 import { REPORT_UPLOAD_REQUEST_TIMEOUT_MS } from "./reports.ingest";
 
 function extractAuthUserId(locals: Record<string, unknown>): string | null {
@@ -83,6 +85,32 @@ const reportCostAutoSaveLimiter = rateLimit({
 	keyGenerator: (req: Request, res: Response) =>
 		extractAuthUserId(res.locals) ?? ipKeyGenerator(req.ip ?? "127.0.0.1"),
 });
+
+export const reportExportLimiter = rateLimit({
+	windowMs: 60 * 1000,
+	limit: 10,
+	standardHeaders: true,
+	legacyHeaders: false,
+	message: {
+		success: false,
+		error: {
+			code: "TOO_MANY_REQUESTS",
+			message: "Too many export requests. Please try again in a minute.",
+		},
+	},
+	keyGenerator: (req: Request, res: Response) =>
+		extractAuthUserId(res.locals) ?? ipKeyGenerator(req.ip ?? "127.0.0.1"),
+});
+
+export function extendExportTimeout(
+	req: Request,
+	res: Response,
+	next: NextFunction,
+): void {
+	req.setTimeout(EXPORT_ROUTE_TIMEOUT_MS);
+	res.setTimeout(EXPORT_ROUTE_TIMEOUT_MS);
+	next();
+}
 
 function extendUploadTimeout(
 	req: Request,
@@ -198,5 +226,10 @@ reportsRoutes.post(
 	"/:reportId/complete",
 	reportWriteLimiter,
 	completeReportController,
+);
+reportsRoutes.post(
+	"/:reportId/export/:format/ticket",
+	reportExportLimiter,
+	createReportExportTicketController,
 );
 reportsRoutes.delete("/:reportId", reportWriteLimiter, deleteReportController);

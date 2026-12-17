@@ -30,22 +30,27 @@ import { DataTableToolbar } from "./data-table-toolbar";
 
 export interface DataTableColumnMeta {
 	sticky?: "left" | "right";
+	/** Offset class for a second sticky column, e.g. "left-8". */
+	stickyOffsetClassName?: string;
 }
 
 function getStickyClass(
 	meta: unknown,
 	variant: "header" | "cell",
 ): string | undefined {
-	const sticky = (meta as DataTableColumnMeta | undefined)?.sticky;
+	const stickyMeta = meta as DataTableColumnMeta | undefined;
+	const sticky = stickyMeta?.sticky;
 	if (sticky === "left") {
+		const offset = stickyMeta?.stickyOffsetClassName ?? "left-0";
 		return variant === "header"
-			? "sticky left-0 z-20 bg-muted shadow-[1px_0_0_0_var(--color-border)]"
-			: "sticky left-0 z-10 bg-card shadow-[1px_0_0_0_var(--color-border)]";
+			? `sticky ${offset} z-20 bg-muted shadow-[1px_0_0_0_var(--color-border)]`
+			: `sticky ${offset} z-10 bg-card shadow-[1px_0_0_0_var(--color-border)]`;
 	}
 	if (sticky === "right") {
+		const offset = stickyMeta?.stickyOffsetClassName ?? "right-0";
 		return variant === "header"
-			? "sticky right-0 z-20 bg-muted shadow-[-1px_0_0_0_var(--color-border)]"
-			: "sticky right-0 z-10 bg-card shadow-[-1px_0_0_0_var(--color-border)]";
+			? `sticky ${offset} z-20 bg-muted shadow-[-1px_0_0_0_var(--color-border)]`
+			: `sticky ${offset} z-10 bg-card shadow-[-1px_0_0_0_var(--color-border)]`;
 	}
 	return undefined;
 }

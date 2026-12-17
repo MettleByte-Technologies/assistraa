@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SALES_CHANNELS } from "../ecommerce/ecommerce.enums";
 import { calculateVariantCosts } from "../ecommerce/ecommerce.margin";
+import { parseCostInput } from "../ecommerce/ecommerce.money";
 import { MAX_MONEY_CENTS } from "../ecommerce/ecommerce.schema";
 import {
 	calculateLineTotals,
@@ -8,7 +9,6 @@ import {
 	calculateReportVariantUnitCost,
 	isCancelledStatus,
 	lineSign,
-	parseCostInput,
 } from "./reports.calc";
 import {
 	applyCostSaveError,

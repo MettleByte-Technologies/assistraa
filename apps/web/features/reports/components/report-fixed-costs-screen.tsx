@@ -36,7 +36,6 @@ import {
 	TooltipProvider,
 	TooltipTrigger,
 } from "@workspace/ui/components/tooltip";
-import { cn } from "@workspace/ui/lib/utils";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -64,6 +63,7 @@ import {
 } from "../hooks";
 import { REPORT_CHANNEL_LABELS, REPORT_STATUS_LABELS } from "../labels";
 import { getReportEntryHref } from "../navigation";
+import { ReportKpiPanel } from "./report-kpi-panel";
 import {
 	ReportOrdersFilterPopover,
 	type ReportOrdersFilterValues,
@@ -403,6 +403,46 @@ export function ReportFixedCostsScreen({
 				reportId={reportId}
 				maxWidthClassName="max-w-7xl"
 				cardClassName="max-w-7xl"
+				footer={
+					!showInitialLoading && isReadyForStep4 && report ? (
+						<>
+							<Button
+								nativeButton={false}
+								variant="outline"
+								render={<Link href={`/reports/${reportId}/costs`} />}
+							>
+								Back
+							</Button>
+							{hasNoOrderLines ? (
+								<Tooltip>
+									<TooltipTrigger
+										render={
+											<Button
+												type="button"
+												aria-disabled="true"
+												className="cursor-not-allowed opacity-50"
+												onClick={(e) => e.preventDefault()}
+											>
+												Save report
+											</Button>
+										}
+									/>
+									<TooltipContent>
+										Add or import at least one order line before saving.
+									</TooltipContent>
+								</Tooltip>
+							) : (
+								<Button
+									type="button"
+									disabled={isAnyMutationPending}
+									onClick={() => setSaveConfirmOpen(true)}
+								>
+									{isAnyMutationPending ? "Saving..." : "Save report"}
+								</Button>
+							)}
+						</>
+					) : undefined
+				}
 			>
 				<Empty className="py-12">
 					<EmptyHeader>
@@ -429,6 +469,46 @@ export function ReportFixedCostsScreen({
 				reportId={reportId}
 				maxWidthClassName="max-w-7xl"
 				cardClassName="max-w-7xl"
+				footer={
+					!showInitialLoading && isReadyForStep4 && report ? (
+						<>
+							<Button
+								nativeButton={false}
+								variant="outline"
+								render={<Link href={`/reports/${reportId}/costs`} />}
+							>
+								Back
+							</Button>
+							{hasNoOrderLines ? (
+								<Tooltip>
+									<TooltipTrigger
+										render={
+											<Button
+												type="button"
+												aria-disabled="true"
+												className="cursor-not-allowed opacity-50"
+												onClick={(e) => e.preventDefault()}
+											>
+												Save report
+											</Button>
+										}
+									/>
+									<TooltipContent>
+										Add or import at least one order line before saving.
+									</TooltipContent>
+								</Tooltip>
+							) : (
+								<Button
+									type="button"
+									disabled={isAnyMutationPending}
+									onClick={() => setSaveConfirmOpen(true)}
+								>
+									{isAnyMutationPending ? "Saving..." : "Save report"}
+								</Button>
+							)}
+						</>
+					) : undefined
+				}
 			>
 				<Empty className="py-12">
 					<EmptyHeader>
@@ -471,6 +551,46 @@ export function ReportFixedCostsScreen({
 				reportId={reportId}
 				maxWidthClassName="max-w-7xl"
 				cardClassName="max-w-7xl"
+				footer={
+					!showInitialLoading && isReadyForStep4 && report ? (
+						<>
+							<Button
+								nativeButton={false}
+								variant="outline"
+								render={<Link href={`/reports/${reportId}/costs`} />}
+							>
+								Back
+							</Button>
+							{hasNoOrderLines ? (
+								<Tooltip>
+									<TooltipTrigger
+										render={
+											<Button
+												type="button"
+												aria-disabled="true"
+												className="cursor-not-allowed opacity-50"
+												onClick={(e) => e.preventDefault()}
+											>
+												Save report
+											</Button>
+										}
+									/>
+									<TooltipContent>
+										Add or import at least one order line before saving.
+									</TooltipContent>
+								</Tooltip>
+							) : (
+								<Button
+									type="button"
+									disabled={isAnyMutationPending}
+									onClick={() => setSaveConfirmOpen(true)}
+								>
+									{isAnyMutationPending ? "Saving..." : "Save report"}
+								</Button>
+							)}
+						</>
+					) : undefined
+				}
 			>
 				{showInitialLoading || !isReadyForStep4 ? (
 					<div className="flex flex-col gap-6">
@@ -478,12 +598,8 @@ export function ReportFixedCostsScreen({
 							<Skeleton className="h-7 w-64" />
 							<Skeleton className="h-4 w-48" />
 						</div>
-						<div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-							{["k1", "k2", "k3", "k4", "k5", "k6", "k7", "k8"].map((k) => (
-								<Skeleton key={k} className="h-20 w-full rounded-xl" />
-							))}
-						</div>
 						<Skeleton className="h-72 w-full rounded-xl" />
+						<Skeleton className="h-36 w-full rounded-xl" />
 					</div>
 				) : report ? (
 					<div className="flex flex-col gap-6">
@@ -514,57 +630,6 @@ export function ReportFixedCostsScreen({
 								Add Fixed Costs
 							</Button>
 						</div>
-
-						{isSummaryLoading ? (
-							<div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-								{KPI_CARDS.map((card) => (
-									<Skeleton key={card.key} className="h-20 w-full rounded-xl" />
-								))}
-							</div>
-						) : isSummaryError ? (
-							<div className="flex items-center justify-between rounded-xl border border-border bg-muted/20 px-4 py-3 text-sm">
-								<span className="text-muted-foreground">
-									Unable to load report summary KPIs.
-								</span>
-								<Button
-									type="button"
-									variant="outline"
-									size="sm"
-									onClick={() => void refetchSummary()}
-								>
-									Retry
-								</Button>
-							</div>
-						) : (
-							<div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-								{KPI_CARDS.map((card) => {
-									const formatted = formatReportMetricCell(
-										reportSummary?.totals ?? null,
-										card.key,
-									);
-									return (
-										<div
-											key={card.key}
-											className="rounded-xl border border-border bg-muted/20 p-3.5"
-										>
-											<p className="text-xs text-muted-foreground">
-												{card.label}
-											</p>
-											<p
-												className={cn(
-													"mt-1 text-lg font-semibold tabular-nums",
-													formatted.isNegative
-														? "text-destructive"
-														: "text-foreground",
-												)}
-											>
-												{formatted.text}
-											</p>
-										</div>
-									);
-								})}
-							</div>
-						)}
 
 						{isOrdersError ? (
 							<Empty className="py-12">
@@ -649,42 +714,39 @@ export function ReportFixedCostsScreen({
 							/>
 						)}
 
-						<div className="flex items-center justify-between border-t border-border pt-4">
-							<Button
-								nativeButton={false}
-								variant="outline"
-								render={<Link href={`/reports/${reportId}/costs`} />}
-							>
-								Back
-							</Button>
-							{hasNoOrderLines ? (
-								<Tooltip>
-									<TooltipTrigger
-										render={
-											<Button
-												type="button"
-												aria-disabled="true"
-												className="cursor-not-allowed opacity-50"
-												onClick={(e) => e.preventDefault()}
-											>
-												Save report
-											</Button>
-										}
-									/>
-									<TooltipContent>
-										Add or import at least one order line before saving.
-									</TooltipContent>
-								</Tooltip>
-							) : (
+						{isSummaryLoading ? (
+							<Skeleton className="h-36 w-full rounded-xl" />
+						) : isSummaryError ? (
+							<div className="flex items-center justify-between rounded-xl border border-border bg-muted/20 px-4 py-3 text-sm">
+								<span className="text-muted-foreground">
+									Unable to load report summary KPIs.
+								</span>
 								<Button
 									type="button"
-									disabled={isAnyMutationPending}
-									onClick={() => setSaveConfirmOpen(true)}
+									variant="outline"
+									size="sm"
+									onClick={() => void refetchSummary()}
 								>
-									{isAnyMutationPending ? "Saving..." : "Save report"}
+									Retry
 								</Button>
-							)}
-						</div>
+							</div>
+						) : (
+							<ReportKpiPanel
+								columns={4}
+								items={KPI_CARDS.map((card) => {
+									const formatted = formatReportMetricCell(
+										reportSummary?.totals ?? null,
+										card.key,
+									);
+									return {
+										key: card.key,
+										label: card.label,
+										value: formatted.text,
+										tone: formatted.isNegative ? "destructive" : "default",
+									};
+								})}
+							/>
+						)}
 					</div>
 				) : null}
 

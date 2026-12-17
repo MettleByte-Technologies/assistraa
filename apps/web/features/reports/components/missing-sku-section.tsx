@@ -8,16 +8,16 @@ import {
 	AlertTitle,
 } from "@workspace/ui/components/alert";
 import { Button } from "@workspace/ui/components/button";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "@workspace/ui/components/dialog";
 import { Input } from "@workspace/ui/components/input";
 import { Skeleton } from "@workspace/ui/components/skeleton";
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "@workspace/ui/components/table";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "@/lib/axios";
 import { toReportApiError } from "../errors";
@@ -25,27 +25,29 @@ import { useMissingSkusFetcher, useUpdateMissingSkusMutation } from "../hooks";
 
 const BATCH_SIZE = 200;
 
-interface MissingSkuModalProps {
-	open: boolean;
-	onOpenChange: (open: boolean) => void;
+interface MissingSkuSectionProps {
 	workspaceId: string;
 	reportId: string;
 	importId: string;
 	blankSkuRows: number;
+	isCancelling?: boolean;
+	isSkipping?: boolean;
+	onCancelImport: () => void;
 	onRequestSkipRemaining: (remainingOrders: number) => void;
 	onCompletedToReady: () => void;
 }
 
-export function MissingSkuModal({
-	open,
-	onOpenChange,
+export function MissingSkuSection({
 	workspaceId,
 	reportId,
 	importId,
 	blankSkuRows,
+	isCancelling = false,
+	isSkipping = false,
+	onCancelImport,
 	onRequestSkipRemaining,
 	onCompletedToReady,
-}: MissingSkuModalProps) {
+}: MissingSkuSectionProps) {
 	const fetchMissingSkus = useMissingSkusFetcher(
 		workspaceId,
 		reportId,
@@ -74,6 +76,7 @@ export function MissingSkuModal({
 	const [remainingOrders, setRemainingOrders] = useState(blankSkuRows);
 
 	const inputRefs = useRef<Map<string, HTMLInputElement>>(new Map());
+	const hasLoadedRef = useRef(false);
 
 	useEffect(() => {
 		setRemainingOrders(blankSkuRows);
@@ -95,10 +98,11 @@ export function MissingSkuModal({
 	}, [workspaceId, reportId, importId, fetchMissingSkus]);
 
 	useEffect(() => {
-		if (open && groups.length === 0 && !isInitialLoading) {
+		if (!hasLoadedRef.current && workspaceId && reportId && importId) {
+			hasLoadedRef.current = true;
 			void loadFirstPage();
 		}
-	}, [open, groups.length, isInitialLoading, loadFirstPage]);
+	}, [workspaceId, reportId, importId, loadFirstPage]);
 
 	const handleLoadMore = async () => {
 		if (!nextCursor || isLoadingMore) return;
@@ -125,8 +129,8 @@ export function MissingSkuModal({
 		const normalized = normalizeSku(trimmed);
 		if ("code" in normalized) {
 			return /\s/.test(trimmed)
-				? "SKU cannot contain spaces."
-				: "SKU cannot exceed 64 characters.";
+				? "SKU cannot contain spaces"
+				: "SKU cannot exceed 64 characters";
 		}
 		return null;
 	};
@@ -155,7 +159,6 @@ export function MissingSkuModal({
 		});
 	};
 
-	// Detect duplicate SKUs typed across multiple groups
 	const duplicateSkuKeys = useMemo(() => {
 		const counts = new Map<string, number>();
 		for (const group of groups) {
@@ -229,7 +232,6 @@ export function MissingSkuModal({
 
 				if (res.status === "READY" || res.remainingBlankSkuRows === 0) {
 					setSaveProgress(null);
-					onOpenChange(false);
 					onCompletedToReady();
 					return;
 				}
@@ -245,7 +247,7 @@ export function MissingSkuModal({
 							const offending = batch[issue.path[1]];
 							if (offending) {
 								batchErrors[offending.groupKey] =
-									"Invalid SKU (no spaces, max 64 characters).";
+									"Invalid SKU (no spaces, max 64 characters)";
 							}
 						}
 					}
@@ -253,7 +255,7 @@ export function MissingSkuModal({
 						setRowErrors((prev) => ({ ...prev, ...batchErrors }));
 					}
 					setSubmitError(
-						"Some SKUs in this batch were invalid. Please fix them.",
+						"Some SKUs in this batch were invalid. Fix the highlighted rows and try again.",
 					);
 					return;
 				}
@@ -270,67 +272,87 @@ export function MissingSkuModal({
 
 	const hasAnyRowError = Object.keys(rowErrors).length > 0;
 	const isSaving = Boolean(saveProgress);
+	const isBusy = isSaving || isCancelling || isSkipping;
 
 	return (
-		<Dialog
-			open={open}
-			onOpenChange={(next) => !isSaving && onOpenChange(next)}
-		>
-			<DialogContent className="flex max-h-[85vh] flex-col gap-0 p-0 sm:max-w-3xl">
-				<DialogHeader className="border-b border-border px-6 py-4">
-					<DialogTitle>Add Missing SKU</DialogTitle>
-					<DialogDescription>
+		<div className="flex flex-col gap-5">
+			<div className="flex flex-wrap items-end justify-between gap-2">
+				<div className="flex flex-col gap-1">
+					<h2 className="type-h2 text-foreground">
+						{remainingOrders.toLocaleString()}{" "}
+						{remainingOrders === 1 ? "order needs" : "orders need"} a SKU
+					</h2>
+					<p className="text-sm text-muted-foreground">
+						Assign a SKU to each product variant below to match your catalog, or
+						skip remaining orders to exclude them from this import.
+					</p>
+				</div>
+				{!isInitialLoading && groups.length > 0 ? (
+					<span className="text-xs text-muted-foreground tabular-nums">
 						{groups.length.toLocaleString()}
-						{nextCursor ? "+" : ""} product variants shown •{" "}
-						{remainingOrders.toLocaleString()} orders affected
-					</DialogDescription>
-				</DialogHeader>
+						{nextCursor ? "+" : ""} variants
+					</span>
+				) : null}
+			</div>
 
-				<div className="flex-1 overflow-y-auto px-6 py-4">
-					{duplicateSkuKeys.size > 0 ? (
-						<Alert variant="warning" className="mb-4">
-							<IconAlertTriangle className="size-4" aria-hidden="true" />
-							<AlertTitle>Same SKU used for more than one product</AlertTitle>
-							<AlertDescription>
-								One or more SKUs are entered for multiple product groups. You
-								can still submit; finalize will link the SKU to the first
-								matching product.
-							</AlertDescription>
-						</Alert>
-					) : null}
+			{duplicateSkuKeys.size > 0 ? (
+				<Alert variant="warning">
+					<IconAlertTriangle className="size-4" aria-hidden="true" />
+					<AlertTitle>Same SKU used for more than one product</AlertTitle>
+					<AlertDescription>
+						One or more SKUs are entered for multiple product groups. Finalize
+						will link the SKU to the first matching product.
+					</AlertDescription>
+				</Alert>
+			) : null}
 
-					{serverWarnings.length > 0 ? (
-						<Alert variant="warning" className="mb-4">
-							<AlertTitle>SKU assignment notice</AlertTitle>
-							<AlertDescription>
-								<ul className="list-disc pl-4">
-									{serverWarnings.map((w) => (
-										<li key={w}>{w}</li>
-									))}
-								</ul>
-							</AlertDescription>
-						</Alert>
-					) : null}
-
-					{loadError || submitError ? (
-						<Alert variant="destructive" className="mb-4">
-							<AlertTitle>Error</AlertTitle>
-							<AlertDescription>{submitError ?? loadError}</AlertDescription>
-						</Alert>
-					) : null}
-
-					{isInitialLoading ? (
-						<div className="flex flex-col gap-3">
-							{["s1", "s2", "s3", "s4"].map((k) => (
-								<Skeleton key={k} className="h-14 w-full" />
+			{serverWarnings.length > 0 ? (
+				<Alert variant="warning">
+					<AlertTitle>SKU assignment notice</AlertTitle>
+					<AlertDescription>
+						<ul className="list-disc pl-4">
+							{serverWarnings.map((w) => (
+								<li key={w}>{w}</li>
 							))}
-						</div>
-					) : groups.length === 0 ? (
-						<p className="py-8 text-center text-sm text-muted-foreground">
-							No missing-SKU groups remain.
-						</p>
-					) : (
-						<div className="flex flex-col divide-y divide-border">
+						</ul>
+					</AlertDescription>
+				</Alert>
+			) : null}
+
+			{loadError || submitError ? (
+				<Alert variant="destructive">
+					<AlertTitle>Unable to save SKUs</AlertTitle>
+					<AlertDescription>{submitError ?? loadError}</AlertDescription>
+				</Alert>
+			) : null}
+
+			{isInitialLoading ? (
+				<div className="flex flex-col gap-2">
+					{["s1", "s2", "s3", "s4"].map((k) => (
+						<Skeleton key={k} className="h-12 w-full rounded-lg" />
+					))}
+				</div>
+			) : groups.length === 0 ? (
+				<div className="rounded-xl border border-border px-4 py-8 text-center text-sm text-muted-foreground">
+					No missing-SKU variants remain
+				</div>
+			) : (
+				<div className="max-h-[420px] overflow-y-auto rounded-xl border border-border">
+					<Table>
+						<TableHeader className="sticky top-0 z-10 bg-muted/60 backdrop-blur-xs">
+							<TableRow className="hover:bg-transparent">
+								<TableHead className="h-9 px-3 text-xs font-medium text-muted-foreground">
+									Product &amp; Variant
+								</TableHead>
+								<TableHead className="h-9 w-24 px-3 text-right text-xs font-medium text-muted-foreground">
+									Orders
+								</TableHead>
+								<TableHead className="h-9 w-64 px-3 text-xs font-medium text-muted-foreground">
+									SKU
+								</TableHead>
+							</TableRow>
+						</TableHeader>
+						<TableBody>
 							{groups.map((group, idx) => {
 								const val = skuValues[group.groupKey] ?? "";
 								const trimmedLower = val.trim().toLowerCase();
@@ -340,127 +362,122 @@ export function MissingSkuModal({
 								const variantLabel = group.variantName ?? "Default variant";
 
 								return (
-									<div
-										key={group.groupKey}
-										className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
-									>
-										<div className="min-w-0 flex-1">
+									<TableRow key={group.groupKey}>
+										<TableCell className="max-w-[280px] px-3 py-2.5 align-middle">
 											<p
-												className="truncate text-sm text-foreground"
+												className="truncate text-sm font-medium text-foreground"
 												title={group.productName}
 											>
 												{group.productName}
 											</p>
-											<div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-												<span className="font-semibold text-foreground">
-													{variantLabel}
-												</span>
-												<span>•</span>
-												<span className="tabular-nums">
-													{group.rowCount.toLocaleString()}{" "}
-													{group.rowCount === 1 ? "order" : "orders"}
-												</span>
-											</div>
-										</div>
-
-										<div className="flex w-full flex-col gap-1 sm:w-60">
-											<Input
-												ref={(el) => {
-													if (el) inputRefs.current.set(group.groupKey, el);
-													else inputRefs.current.delete(group.groupKey);
-												}}
-												value={val}
-												placeholder="Add SKU"
-												aria-label={`SKU for ${group.productName} ${variantLabel}`}
-												aria-invalid={Boolean(err)}
-												disabled={isSaving}
-												onChange={(e) =>
-													handleSkuChange(group.groupKey, e.target.value)
-												}
-												onBlur={() => handleSkuBlur(group.groupKey)}
-												onKeyDown={(e) => {
-													if (e.key === "Enter") {
-														e.preventDefault();
-														const nextGroup = groups[idx + 1];
-														if (nextGroup) {
-															inputRefs.current
-																.get(nextGroup.groupKey)
-																?.focus();
-														}
+											<p className="truncate text-xs text-muted-foreground">
+												{variantLabel}
+											</p>
+										</TableCell>
+										<TableCell className="px-3 py-2.5 text-right align-middle text-xs text-muted-foreground tabular-nums">
+											{group.rowCount.toLocaleString()}
+										</TableCell>
+										<TableCell className="px-3 py-2.5 align-middle">
+											<div className="flex flex-col gap-1">
+												<Input
+													ref={(el) => {
+														if (el) inputRefs.current.set(group.groupKey, el);
+														else inputRefs.current.delete(group.groupKey);
+													}}
+													value={val}
+													placeholder="Enter SKU"
+													aria-label={`SKU for ${group.productName} ${variantLabel}`}
+													aria-invalid={Boolean(err)}
+													disabled={isBusy}
+													className="h-8 text-sm"
+													onChange={(e) =>
+														handleSkuChange(group.groupKey, e.target.value)
 													}
-												}}
-											/>
-											{err ? (
-												<p role="alert" className="text-xs text-destructive">
-													{err}
-												</p>
-											) : isDup ? (
-												<p className="text-xs text-amber-600 dark:text-amber-400">
-													Used for more than one product
-												</p>
-											) : null}
-										</div>
-									</div>
+													onBlur={() => handleSkuBlur(group.groupKey)}
+													onKeyDown={(e) => {
+														if (e.key === "Enter") {
+															e.preventDefault();
+															const nextGroup = groups[idx + 1];
+															if (nextGroup) {
+																inputRefs.current
+																	.get(nextGroup.groupKey)
+																	?.focus();
+															}
+														}
+													}}
+												/>
+												{err ? (
+													<p role="alert" className="text-xs text-destructive">
+														{err}
+													</p>
+												) : isDup ? (
+													<p className="text-xs text-amber-600 dark:text-amber-400">
+														Used for more than one product
+													</p>
+												) : null}
+											</div>
+										</TableCell>
+									</TableRow>
 								);
 							})}
-						</div>
-					)}
-
-					{nextCursor ? (
-						<div className="mt-4 flex justify-center">
-							<Button
-								type="button"
-								variant="outline"
-								size="sm"
-								disabled={isLoadingMore || isSaving}
-								onClick={() => void handleLoadMore()}
-							>
-								{isLoadingMore ? (
-									<>
-										<IconLoader2
-											className="size-4 animate-spin"
-											aria-hidden="true"
-										/>
-										Loading more...
-									</>
-								) : (
-									"Load more"
-								)}
-							</Button>
-						</div>
-					) : null}
+						</TableBody>
+					</Table>
 				</div>
+			)}
 
-				<DialogFooter className="sticky bottom-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-card px-6 py-4 sm:justify-between">
+			{nextCursor ? (
+				<div className="flex justify-center">
 					<Button
 						type="button"
 						variant="outline"
-						disabled={isSaving}
+						size="sm"
+						disabled={isLoadingMore || isBusy}
+						onClick={() => void handleLoadMore()}
+					>
+						{isLoadingMore ? (
+							<>
+								<IconLoader2
+									className="size-4 animate-spin"
+									aria-hidden="true"
+								/>
+								Loading more...
+							</>
+						) : (
+							"Load more"
+						)}
+					</Button>
+				</div>
+			) : null}
+
+			<div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+				<Button
+					type="button"
+					variant="ghost"
+					disabled={isBusy}
+					onClick={onCancelImport}
+				>
+					{isCancelling ? "Cancelling..." : "Cancel import"}
+				</Button>
+				<div className="flex flex-wrap items-center gap-2">
+					<Button
+						type="button"
+						variant="outline"
+						disabled={isBusy}
 						onClick={() => onRequestSkipRemaining(remainingOrders)}
 					>
-						Skip remaining
+						{isSkipping ? "Skipping..." : "Skip remaining"}
 					</Button>
-					<div className="flex items-center gap-2">
-						<Button
-							type="button"
-							variant="ghost"
-							disabled={isSaving}
-							onClick={() => onOpenChange(false)}
-						>
-							Close
-						</Button>
-						<Button
-							type="button"
-							disabled={filledItems.length === 0 || hasAnyRowError || isSaving}
-							onClick={() => void handleSubmit()}
-						>
-							{saveProgress
-								? `Saving ${saveProgress.currentBatch} of ${saveProgress.totalBatches}...`
-								: `Submit (${filledItems.length})`}
-						</Button>
-					</div>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
+					<Button
+						type="button"
+						disabled={filledItems.length === 0 || hasAnyRowError || isBusy}
+						onClick={() => void handleSubmit()}
+					>
+						{saveProgress
+							? `Saving ${saveProgress.currentBatch} of ${saveProgress.totalBatches}...`
+							: `Submit (${filledItems.length})`}
+					</Button>
+				</div>
+			</div>
+		</div>
 	);
 }

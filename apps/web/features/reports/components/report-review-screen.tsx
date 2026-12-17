@@ -30,7 +30,6 @@ import {
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { toast } from "@workspace/ui/components/toast";
 import { TooltipProvider } from "@workspace/ui/components/tooltip";
-import { cn } from "@workspace/ui/lib/utils";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -47,6 +46,7 @@ import {
 } from "../hooks";
 import { REPORT_CHANNEL_LABELS, REPORT_STATUS_LABELS } from "../labels";
 import { getReportEntryHref } from "../navigation";
+import { ReportKpiPanel } from "./report-kpi-panel";
 import {
 	ReportOrdersFilterPopover,
 	type ReportOrdersFilterValues,
@@ -294,6 +294,25 @@ export function ReportReviewScreen({ reportId }: ReportReviewScreenProps) {
 				currentStepIndex={1}
 				maxWidthClassName="max-w-7xl"
 				cardClassName="max-w-7xl"
+				footer={
+					!showInitialLoading && isReadyForReview && report ? (
+						<>
+							<Button
+								nativeButton={false}
+								variant="outline"
+								render={<Link href="/reports" />}
+							>
+								Back to reports
+							</Button>
+							<Button
+								nativeButton={false}
+								render={<Link href={`/reports/${reportId}/costs`} />}
+							>
+								Next
+							</Button>
+						</>
+					) : undefined
+				}
 			>
 				<Empty className="py-12">
 					<EmptyHeader>
@@ -319,6 +338,25 @@ export function ReportReviewScreen({ reportId }: ReportReviewScreenProps) {
 				currentStepIndex={1}
 				maxWidthClassName="max-w-7xl"
 				cardClassName="max-w-7xl"
+				footer={
+					!showInitialLoading && isReadyForReview && report ? (
+						<>
+							<Button
+								nativeButton={false}
+								variant="outline"
+								render={<Link href="/reports" />}
+							>
+								Back to reports
+							</Button>
+							<Button
+								nativeButton={false}
+								render={<Link href={`/reports/${reportId}/costs`} />}
+							>
+								Next
+							</Button>
+						</>
+					) : undefined
+				}
 			>
 				<Empty className="py-12">
 					<EmptyHeader>
@@ -362,6 +400,25 @@ export function ReportReviewScreen({ reportId }: ReportReviewScreenProps) {
 				currentStepIndex={1}
 				maxWidthClassName="max-w-7xl"
 				cardClassName="max-w-7xl"
+				footer={
+					!showInitialLoading && isReadyForReview && report ? (
+						<>
+							<Button
+								nativeButton={false}
+								variant="outline"
+								render={<Link href="/reports" />}
+							>
+								Back to reports
+							</Button>
+							<Button
+								nativeButton={false}
+								render={<Link href={`/reports/${reportId}/costs`} />}
+							>
+								Next
+							</Button>
+						</>
+					) : undefined
+				}
 			>
 				{showInitialLoading || !isReadyForReview ? (
 					<div className="flex flex-col gap-6">
@@ -398,109 +455,6 @@ export function ReportReviewScreen({ reportId }: ReportReviewScreenProps) {
 								</p>
 							</div>
 						</div>
-
-						{isSummaryLoading ? (
-							<div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-								{["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8"].map((k) => (
-									<Skeleton key={k} className="h-20 w-full rounded-xl" />
-								))}
-							</div>
-						) : isSummaryError ? (
-							<div className="flex items-center justify-between rounded-xl border border-border bg-muted/20 px-4 py-3 text-sm">
-								<span className="text-muted-foreground">
-									Unable to load summary KPIs.
-								</span>
-								<Button
-									type="button"
-									variant="outline"
-									size="sm"
-									onClick={() => void refetchSummary()}
-								>
-									Retry
-								</Button>
-							</div>
-						) : (
-							<div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-								<div className="rounded-xl border border-border bg-muted/20 p-3.5">
-									<p className="text-xs text-muted-foreground">Total orders</p>
-									<p className="mt-1 text-lg font-semibold text-foreground tabular-nums">
-										{(summary?.totalOrders ?? 0).toLocaleString()}
-									</p>
-								</div>
-								<div className="rounded-xl border border-border bg-muted/20 p-3.5">
-									<p className="text-xs text-muted-foreground">Total lines</p>
-									<p className="mt-1 text-lg font-semibold text-foreground tabular-nums">
-										{(summary?.totalLines ?? 0).toLocaleString()}
-									</p>
-								</div>
-								<div className="rounded-xl border border-border bg-muted/20 p-3.5">
-									<p className="text-xs text-muted-foreground">Total units</p>
-									<p
-										className={cn(
-											"mt-1 text-lg font-semibold tabular-nums",
-											totalUnits < 0 ? "text-destructive" : "text-foreground",
-										)}
-									>
-										{totalUnits.toLocaleString()}
-									</p>
-								</div>
-								<div className="rounded-xl border border-border bg-muted/20 p-3.5">
-									<p className="text-xs text-muted-foreground">Total sales</p>
-									<p
-										className={cn(
-											"mt-1 text-lg font-semibold tabular-nums",
-											totalSalesFormatted.isNegative
-												? "text-destructive"
-												: "text-foreground",
-										)}
-									>
-										{totalSalesFormatted.text}
-									</p>
-								</div>
-								<div className="rounded-xl border border-border bg-muted/20 p-3.5">
-									<p className="text-xs text-muted-foreground">
-										Cancelled lines
-									</p>
-									<p className="mt-1 text-lg font-semibold text-foreground tabular-nums">
-										{(summary?.cancelledLines ?? 0).toLocaleString()}
-									</p>
-								</div>
-								<div className="rounded-xl border border-border bg-muted/20 p-3.5">
-									<p className="text-xs text-muted-foreground">
-										Cancelled sales
-									</p>
-									<p
-										className={cn(
-											"mt-1 text-lg font-semibold tabular-nums",
-											cancelledSalesFormatted.isNegative
-												? "text-destructive"
-												: "text-foreground",
-										)}
-									>
-										{cancelledSalesFormatted.text}
-									</p>
-								</div>
-								<div className="rounded-xl border border-border bg-muted/20 p-3.5">
-									<p className="text-xs text-muted-foreground">Unique SKUs</p>
-									<p className="mt-1 text-lg font-semibold text-foreground tabular-nums">
-										{(summary?.uniqueSkus ?? 0).toLocaleString()}
-									</p>
-								</div>
-								<div className="rounded-xl border border-border bg-muted/20 p-3.5">
-									<p className="text-xs text-muted-foreground">Missing costs</p>
-									<p
-										className={cn(
-											"mt-1 text-lg font-semibold tabular-nums",
-											(summary?.missingCostVariants ?? 0) > 0
-												? "text-amber-600 dark:text-amber-400"
-												: "text-foreground",
-										)}
-									>
-										{(summary?.missingCostVariants ?? 0).toLocaleString()}
-									</p>
-								</div>
-							</div>
-						)}
 
 						{isOrdersError ? (
 							<div className="rounded-2xl border border-border bg-card">
@@ -590,21 +544,80 @@ export function ReportReviewScreen({ reportId }: ReportReviewScreenProps) {
 							/>
 						)}
 
-						<div className="flex items-center justify-between border-t border-border pt-4">
-							<Button
-								nativeButton={false}
-								variant="outline"
-								render={<Link href="/reports" />}
-							>
-								Back to reports
-							</Button>
-							<Button
-								nativeButton={false}
-								render={<Link href={`/reports/${reportId}/costs`} />}
-							>
-								Next
-							</Button>
-						</div>
+						{isSummaryLoading ? (
+							<Skeleton className="h-36 w-full rounded-xl" />
+						) : isSummaryError ? (
+							<div className="flex items-center justify-between rounded-xl border border-border bg-muted/20 px-4 py-3 text-sm">
+								<span className="text-muted-foreground">
+									Unable to load summary KPIs.
+								</span>
+								<Button
+									type="button"
+									variant="outline"
+									size="sm"
+									onClick={() => void refetchSummary()}
+								>
+									Retry
+								</Button>
+							</div>
+						) : (
+							<ReportKpiPanel
+								columns={4}
+								items={[
+									{
+										key: "totalOrders",
+										label: "Total orders",
+										value: (summary?.totalOrders ?? 0).toLocaleString(),
+									},
+									{
+										key: "totalLines",
+										label: "Total lines",
+										value: (summary?.totalLines ?? 0).toLocaleString(),
+									},
+									{
+										key: "totalUnits",
+										label: "Total units",
+										value: totalUnits.toLocaleString(),
+										tone: totalUnits < 0 ? "destructive" : "default",
+									},
+									{
+										key: "totalSales",
+										label: "Total sales",
+										value: totalSalesFormatted.text,
+										tone: totalSalesFormatted.isNegative
+											? "destructive"
+											: "default",
+									},
+									{
+										key: "cancelledLines",
+										label: "Cancelled lines",
+										value: (summary?.cancelledLines ?? 0).toLocaleString(),
+									},
+									{
+										key: "cancelledSales",
+										label: "Cancelled sales",
+										value: cancelledSalesFormatted.text,
+										tone: cancelledSalesFormatted.isNegative
+											? "destructive"
+											: "default",
+									},
+									{
+										key: "uniqueSkus",
+										label: "Unique SKUs",
+										value: (summary?.uniqueSkus ?? 0).toLocaleString(),
+									},
+									{
+										key: "missingCostVariants",
+										label: "Missing costs",
+										value: (summary?.missingCostVariants ?? 0).toLocaleString(),
+										tone:
+											(summary?.missingCostVariants ?? 0) > 0
+												? "warning"
+												: "muted",
+									},
+								]}
+							/>
+						)}
 					</div>
 				) : null}
 
