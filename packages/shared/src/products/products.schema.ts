@@ -13,6 +13,7 @@ import {
 	normalizeLookupName,
 } from "../ecommerce/ecommerce.schema";
 import type { MediaAssetDto } from "../media/media.schema";
+import { normalizeHttpUrl } from "../url";
 import {
 	dedupeKeywords,
 	getRichTextVisibleLength,
@@ -88,6 +89,7 @@ const optionalAsinUpdateSchema = z.preprocess(
 export const productLinkSchema = z
 	.string()
 	.trim()
+	.overwrite(normalizeHttpUrl)
 	.max(2048)
 	.url("Invalid URL")
 	.refine((val) => {

@@ -318,7 +318,15 @@ export async function deleteWarehouse(
 		throw new AppError(404, "Warehouse not found");
 	}
 
-	// TODO(PHASE-5): Reject deletion if warehouse has stock.
+	const stockCount = await db.stock.count({
+		where: { warehouseId: existing.id, quantity: { gt: 0 } },
+	});
+	if (stockCount > 0) {
+		throw new AppError(
+			409,
+			"Warehouse has stock. Clear its stock before deleting.",
+		);
+	}
 
 	await db.warehouse.update({
 		where: { id: existing.id },

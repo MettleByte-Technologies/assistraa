@@ -15,7 +15,10 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { useOtpCooldown } from "../use-otp-cooldown";
+import {
+	OTP_RESEND_COOLDOWN_SECONDS,
+	useOtpCooldown,
+} from "../use-otp-cooldown";
 import { FieldErrorMessage } from "./auth-motion";
 
 interface OtpVerificationStepProps {
@@ -29,6 +32,8 @@ interface OtpVerificationStepProps {
 	onResend: () => void | Promise<void>;
 	onBack?: () => void;
 	backLabel?: string;
+	resendAvailableAt?: number | null;
+	onResendCooldownStart?: (resendAt: number) => void;
 }
 
 export function OtpVerificationStep({
@@ -42,20 +47,35 @@ export function OtpVerificationStep({
 	onResend,
 	onBack,
 	backLabel = "Back",
+	resendAvailableAt = null,
+	onResendCooldownStart,
 }: OtpVerificationStepProps) {
 	const [code, setCode] = useState("");
-	const { secondsLeft, canResend, startCooldown } = useOtpCooldown(60);
+	const { secondsLeft, canResend, startCooldown } = useOtpCooldown(
+		OTP_RESEND_COOLDOWN_SECONDS,
+		resendAvailableAt,
+	);
 
 	const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		if (code.length !== 6 || isVerifying) return;
-		await onVerify(code);
+		try {
+			await onVerify(code);
+		} catch {
+			// Error surfaced through errorMessage
+		}
 	};
 
 	const handleResend = async () => {
 		if (!canResend || isResending) return;
-		await onResend();
+		try {
+			await onResend();
+		} catch {
+			// Error surfaced through errorMessage
+			return;
+		}
 		startCooldown();
+		onResendCooldownStart?.(Date.now() + OTP_RESEND_COOLDOWN_SECONDS * 1000);
 	};
 
 	return (

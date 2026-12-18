@@ -448,6 +448,36 @@ describe("Auth OTP & Onboarding", () => {
 		expect(typeof secondOnboard.body.error.message).toBe("string");
 	});
 
+	it("normalizes a company website entered without a scheme", async () => {
+		await signupUser("website@example.com");
+		const otp = sentOtps[0]!.otp;
+
+		const verifyRes = await request(app)
+			.post("/api/auth/email-otp/verify-email")
+			.send({ email: "website@example.com", otp });
+		const cookies = verifyRes.headers["set-cookie"];
+		expect(cookies).toBeDefined();
+
+		const onboardRes = await request(app)
+			.post("/api/users/onboarding")
+			.set("Cookie", cookies!)
+			.send({
+				accountType: "ORGANIZATION",
+				firstName: "Jane",
+				lastName: "Doe",
+				jobRole: "product-manager",
+				industry: "technology",
+				organizationName: "Acme Corp",
+				organizationWebsiteUrl: "acme.example.com",
+			});
+
+		expect(onboardRes.status).toBe(201);
+		const tables = mockPrisma._tables as Record<string, Row[]>;
+		expect(tables.organization?.[0]?.websiteUrl).toBe(
+			"https://acme.example.com",
+		);
+	});
+
 	it("signup with inviteToken ignores a different email in the body and links invitedUserId", async () => {
 		const rawToken = "invite-token-override-test";
 		const invId = generateUuidV7();

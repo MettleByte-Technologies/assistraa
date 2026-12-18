@@ -41,6 +41,7 @@ interface WarehouseRow {
 function makeInMemoryDb() {
 	let seq = 1;
 	const rows: WarehouseRow[] = [];
+	const stockRows: Array<{ warehouseId: string; quantity: number }> = [];
 	const workspaces = [
 		{ id: "ws-1", orgId: "org-1", createdById: "u-1", deletedAt: null },
 		{ id: "ws-2", orgId: "org-1", createdById: "u-1", deletedAt: null },
@@ -243,9 +244,21 @@ function makeInMemoryDb() {
 				return row;
 			},
 		},
+		stock: {
+			count: async ({
+				where,
+			}: {
+				where: { warehouseId: string; quantity: { gt: number } };
+			}) =>
+				stockRows.filter(
+					(s) =>
+						s.warehouseId === where.warehouseId &&
+						s.quantity > where.quantity.gt,
+				).length,
+		},
 	} as unknown as PrismaClient;
 
-	return { db, rows };
+	return { db, rows, stockRows };
 }
 
 const baseInput: CreateWarehouseInput = {
@@ -490,6 +503,38 @@ describe("warehouses service & routes", () => {
 				id: created.id,
 			}),
 		).rejects.toMatchObject({ status: 404 });
+	});
+
+	it("rejects deleting a warehouse that still has stock (409)", async () => {
+		const { db, stockRows } = makeInMemoryDb();
+		const created = await createWarehouse(db, {
+			userId: "u-1",
+			workspaceId: "ws-1",
+			input: baseInput,
+		});
+		stockRows.push({ warehouseId: created.id, quantity: 5 });
+
+		await expect(
+			deleteWarehouse(db, {
+				userId: "u-1",
+				workspaceId: "ws-1",
+				id: created.id,
+			}),
+		).rejects.toMatchObject({
+			status: 409,
+			message: "Warehouse has stock. Clear its stock before deleting.",
+		});
+
+		const stock = stockRows[0];
+		if (!stock) throw new Error("expected a stock row");
+		stock.quantity = 0;
+		await expect(
+			deleteWarehouse(db, {
+				userId: "u-1",
+				workspaceId: "ws-1",
+				id: created.id,
+			}),
+		).resolves.toEqual({ id: created.id });
 	});
 
 	it("paginates, orders by name asc then id, filters by status, and excludes deleted rows", async () => {

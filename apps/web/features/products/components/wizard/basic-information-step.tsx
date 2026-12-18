@@ -24,6 +24,7 @@ import {
 import { Textarea } from "@workspace/ui/components/textarea";
 import { type KeyboardEvent, useState } from "react";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
+import { HttpUrlInput } from "@/components/http-url-input";
 import { LookupSelect } from "@/features/catalog/components/lookup-select";
 import type { ProductFormValues } from "../../form-mapping";
 import { FULFILLMENT_LABELS, SALES_CHANNEL_LABELS } from "../../labels";
@@ -319,16 +320,15 @@ export function BasicInformationStep({
 						</span>
 					</div>
 					<div className="flex items-center gap-2">
-						<Input
+						<HttpUrlInput
 							id="product-link-input"
-							type="url"
 							value={linkDraft}
-							onChange={(e) => {
-								setLinkDraft(e.target.value);
+							onValueChange={(value) => {
+								setLinkDraft(value);
 								if (linkDraftError) setLinkDraftError(null);
 							}}
 							onKeyDown={handleLinkKeyDown}
-							placeholder="https://"
+							placeholder="example.com/product"
 							disabled={links.length >= 10}
 							aria-invalid={Boolean(linkDraftError || linksRootError)}
 						/>

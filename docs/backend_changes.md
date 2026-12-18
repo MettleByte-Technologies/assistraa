@@ -175,3 +175,13 @@
       Files: `packages/shared/src/margin/*`, `apps/api/src/modules/margin/*`, `apps/api/src/modules/workspaces/workspaces.routes.ts`
       Notes: No migration; single delete reuses bulk delete with one id.
       Open: CSV import deferred.
+
+## Inventory [done]
+
+- [x] Added `/api/workspaces/:workspaceId/inventory` (`GET`, `GET /export`, `PATCH /:variantId`, `POST /bulk/update`, `POST /bulk/delete`) with `catalog:read`/`catalog:write` and a 60/min write limit
+- [x] List returns every non-deleted warehouse (ACTIVE + INACTIVE) as dynamic columns with zero-filled stock maps, total stock and `salesPrice * totalStock` value; filters brand/ASIN/product/SKU
+- [x] Stock writes upsert per variant x warehouse (`createMany(skipDuplicates)` + `updateMany`) and can change the parent product fulfillment; bulk delete soft-deletes variants
+- [x] `DELETE /warehouses/:id` now returns `409` while the warehouse has stock (`quantity > 0`)
+      Files: `packages/shared/src/inventory/*`, `apps/api/src/modules/inventory/*`, `apps/api/src/modules/warehouses/warehouses.service.ts`
+      Notes: Fulfillment lives on the product, so editing it from one variant changes all its variants.
+      Open: None.

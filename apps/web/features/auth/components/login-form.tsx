@@ -16,7 +16,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { ApiError } from "@/lib/axios";
 import { fetchCurrentUser } from "../api";
@@ -27,20 +27,24 @@ import {
 	useVerifyLoginOtpMutation,
 	useVerifySignupOtpMutation,
 } from "../hooks";
+import { usePersistedOtpChallenge } from "../use-persisted-otp-challenge";
 import { FieldErrorMessage } from "./auth-motion";
 import { OtpVerificationStep } from "./otp-verification-step";
 
-type OtpChallengeState =
-	| { mode: "two-factor"; email: string }
-	| { mode: "email-verification"; email: string }
-	| null;
+function isExpiredTwoFactorChallenge(error: unknown): boolean {
+	return (
+		error instanceof ApiError &&
+		/two.?factor cookie|sign in again/i.test(error.message)
+	);
+}
 
 export function LoginForm({
 	className,
 	...props
 }: React.ComponentProps<"div">) {
 	const router = useRouter();
-	const [otpChallenge, setOtpChallenge] = useState<OtpChallengeState>(null);
+	const { challenge, setChallenge, clearChallenge, markResendAvailableAt } =
+		usePersistedOtpChallenge("login");
 	const [showPassword, setShowPassword] = useState(false);
 
 	const loginMutation = useLoginMutation();
@@ -59,6 +63,12 @@ export function LoginForm({
 		},
 	});
 
+	useEffect(() => {
+		if (challenge) {
+			form.setValue("email", challenge.email);
+		}
+	}, [challenge, form]);
+
 	const navigateAfterSession = async () => {
 		try {
 			const user = await fetchCurrentUser();
@@ -73,9 +83,10 @@ export function LoginForm({
 		try {
 			const result = await loginMutation.mutateAsync(values);
 			if ("twoFactorRedirect" in result && result.twoFactorRedirect) {
-				setOtpChallenge({ mode: "two-factor", email: values.email });
+				setChallenge({ mode: "two-factor", email: values.email });
 				return;
 			}
+			clearChallenge();
 			await navigateAfterSession();
 		} catch (error) {
 			if (
@@ -83,7 +94,7 @@ export function LoginForm({
 				error.status === 403 &&
 				error.code === "EMAIL_NOT_VERIFIED"
 			) {
-				setOtpChallenge({ mode: "email-verification", email: values.email });
+				setChallenge({ mode: "email-verification", email: values.email });
 			}
 		}
 	};
@@ -95,6 +106,8 @@ export function LoginForm({
 				? "Invalid email or password."
 				: null;
 
+	const otpChallenge =
+		challenge && challenge.mode !== "signup-verification" ? challenge : null;
 	const isTwoFactor = otpChallenge?.mode === "two-factor";
 	const activeVerify = isTwoFactor
 		? verifyLoginOtpMutation
@@ -134,23 +147,40 @@ export function LoginForm({
 							isVerifying={activeVerify.isPending}
 							isResending={activeResend.isPending}
 							errorMessage={otpError}
+							resendAvailableAt={otpChallenge.resendAvailableAt}
+							onResendCooldownStart={markResendAvailableAt}
 							onVerify={async (code) => {
-								if (isTwoFactor) {
-									await verifyLoginOtpMutation.mutateAsync({ code });
+								try {
+									if (isTwoFactor) {
+										await verifyLoginOtpMutation.mutateAsync({ code });
+									} else {
+										await verifySignupOtpMutation.mutateAsync({
+											email: otpChallenge.email,
+											otp: code,
+										});
+									}
+									clearChallenge();
 									await navigateAfterSession();
-								} else {
-									await verifySignupOtpMutation.mutateAsync({
-										email: otpChallenge.email,
-										otp: code,
-									});
-									await navigateAfterSession();
+								} catch (error) {
+									if (isTwoFactor && isExpiredTwoFactorChallenge(error)) {
+										clearChallenge();
+									}
 								}
 							}}
 							onResend={async () => {
-								if (isTwoFactor) {
-									await resendLoginOtpMutation.mutateAsync();
-								} else {
-									await resendSignupOtpMutation.mutateAsync(otpChallenge.email);
+								try {
+									if (isTwoFactor) {
+										await resendLoginOtpMutation.mutateAsync();
+									} else {
+										await resendSignupOtpMutation.mutateAsync(
+											otpChallenge.email,
+										);
+									}
+								} catch (error) {
+									if (isTwoFactor && isExpiredTwoFactorChallenge(error)) {
+										clearChallenge();
+									}
+									throw error;
 								}
 							}}
 							onBack={() => {
@@ -158,7 +188,7 @@ export function LoginForm({
 								resendLoginOtpMutation.reset();
 								verifySignupOtpMutation.reset();
 								resendSignupOtpMutation.reset();
-								setOtpChallenge(null);
+								clearChallenge();
 							}}
 							backLabel="Back to sign in"
 						/>

@@ -41,7 +41,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import type { CurrentUser } from "@/features/auth/api";
 import { useLogoutMutation } from "@/features/auth/hooks";
-import { NAV_META } from "@/features/navigation/nav-registry";
+import { NAV_META, type NavIcon } from "@/features/navigation/nav-registry";
 import {
 	useSwitchWorkspaceMutation,
 	useWorkspacesQuery,
@@ -82,6 +82,33 @@ function getWorkspaceInitials(name: string): string {
 function isRouteActive(pathname: string, href?: string): boolean {
 	if (!href) return false;
 	return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/**
+ * Line icons paint each path's fill before its stroke, so filling every path
+ * directly hides inner lines under the outer shape's fill. When active we stack
+ * a fill-only copy underneath the normal stroke-only copy: yellow fill plus the
+ * complete outline.
+ */
+function NavItemIcon({
+	icon: Icon,
+	active,
+	className,
+}: {
+	icon: NavIcon;
+	active: boolean;
+	className?: string;
+}) {
+	if (!active) {
+		return <Icon className={cn("shrink-0", className)} />;
+	}
+
+	return (
+		<span className={cn("relative inline-flex shrink-0", className)}>
+			<Icon className="absolute inset-0 size-full fill-secondary text-transparent" />
+			<Icon className="relative size-full text-sidebar-primary" />
+		</span>
+	);
 }
 
 function NavItemLink({
@@ -127,12 +154,10 @@ function NavItemLink({
 						}
 					>
 						{Icon ? (
-							<Icon
-								className={cn(
-									"size-6 shrink-0",
-									(active || childActive) &&
-										"text-sidebar-primary [&_path]:fill-secondary",
-								)}
+							<NavItemIcon
+								icon={Icon}
+								active={active || childActive}
+								className="size-6"
 							/>
 						) : null}
 					</PopoverTrigger>
@@ -202,12 +227,7 @@ function NavItemLink({
 					}
 				>
 					{Icon ? (
-						<Icon
-							className={cn(
-								"size-6 shrink-0",
-								active && "text-sidebar-primary [&_path]:fill-secondary",
-							)}
-						/>
+						<NavItemIcon icon={Icon} active={active} className="size-6" />
 					) : null}
 				</TooltipTrigger>
 				<TooltipContent side="right">{node.label}</TooltipContent>
@@ -235,12 +255,7 @@ function NavItemLink({
 						className="flex min-w-0 flex-1 items-center gap-3 py-2 text-base font-medium"
 					>
 						{Icon ? (
-							<Icon
-								className={cn(
-									"size-6 shrink-0",
-									active && "text-sidebar-primary [&_path]:fill-secondary",
-								)}
-							/>
+							<NavItemIcon icon={Icon} active={active} className="size-6" />
 						) : null}
 						<span className="truncate">{node.label}</span>
 					</Link>
@@ -300,11 +315,10 @@ function NavItemLink({
 			)}
 		>
 			{Icon ? (
-				<Icon
-					className={cn(
-						isNested ? "size-5 shrink-0" : "size-6 shrink-0",
-						active && "text-sidebar-primary [&_path]:fill-secondary",
-					)}
+				<NavItemIcon
+					icon={Icon}
+					active={active}
+					className={isNested ? "size-5" : "size-6"}
 				/>
 			) : null}
 			<span className="truncate">{node.label}</span>

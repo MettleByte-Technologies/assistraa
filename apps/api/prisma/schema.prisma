@@ -212,6 +212,7 @@ model Workspace {
   warehouses           Warehouse[]
   products             Product[]
   variants             Variant[]
+  stocks               Stock[]
   mediaAssets          MediaAsset[]
   reports              Report[]
   reportImports        ReportImport[]
@@ -400,6 +401,8 @@ model Warehouse {
   updatedAt     DateTime        @updatedAt
   deletedAt     DateTime?
 
+  stocks Stock[]
+
   @@index([workspaceId, deletedAt])
   @@index([workspaceId, status])
   @@map("warehouse")
@@ -466,12 +469,30 @@ model Variant {
   updatedAt        DateTime    @updatedAt
   deletedAt        DateTime?
 
+  stocks             Stock[]
   reportOrderLines   ReportOrderLine[]
   reportVariantCosts ReportVariantCost[]
 
   @@index([productId])
   @@index([workspaceId, deletedAt])
   @@map("variant")
+}
+
+model Stock {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  workspaceId String    @db.Uuid
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  variantId   String    @db.Uuid
+  variant     Variant   @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  warehouseId String    @db.Uuid
+  warehouse   Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  quantity    Int
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([variantId, warehouseId])
+  @@index([workspaceId, warehouseId])
+  @@map("stock")
 }
 
 model MediaAsset {

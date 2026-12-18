@@ -145,3 +145,12 @@
       Files: `apps/web/app/(app)/margin/page.tsx`, `apps/web/features/margin/*`, `packages/shared/src/margin/*`, `packages/shared/src/ecommerce/ecommerce.money.ts`
       Notes: Inline saves merge only the changed field into the cached page, so late responses cannot overwrite other edits.
       Open: CSV import (shown as "Coming soon").
+
+## Inventory [done]
+
+- [x] Added `/inventory` screen (`InventoryScreen`, `InventoryTable` with one dynamic column per warehouse, inline auto-saving stock cells, inline fulfillment select, filter popover, bulk edit/delete dialogs, CSV export) with URL query state and empty/error states
+- [x] Bulk edit sets fulfillment and/or stock per warehouse for the selected variants; stock saves merge only the changed warehouse into the cached page
+- [x] Merged product, variant and SKU into one sticky-left identity column (same as Margin) so identity stays pinned while scrolling warehouse columns
+      Files: `apps/web/app/(app)/inventory/page.tsx`, `apps/web/features/inventory/*`
+      Notes: Reuses the Warehouses/Margin pattern (`features/<feature>/{api,hooks,errors,labels}.ts`) plus `stock-input.ts`.
+      Open: None.

@@ -97,3 +97,11 @@
       Files: `apps/api/prisma/schema.prisma`, `apps/api/prisma/migrations/20261215131826_add_reports_tables/migration.sql`, `apps/api/prisma/migrations/20261216050301_add_report_import_multi_price_skus/migration.sql`, `apps/api/src/lib/enum-checks.ts`
       Notes: Product-name matching is done at query time into an `ANALYZE`d temp table; if a workspace grows past hundreds of thousands of products it should become a stored key. All SQL `SUM`s cast to `bigint`.
       Open: Report deletion (later task) hard-deletes `report_order_line` rows.
+
+## Inventory Stock [done]
+
+- [x] Added `Stock` (`stock`) model (`id` UUID v7, `workspaceId`/`variantId` FK Cascade, `warehouseId` FK Restrict, `quantity`, timestamps) with `@@unique([variantId, warehouseId])` and a `(workspaceId, warehouseId)` index
+- [x] Hand-added `CHECK ("quantity" >= 0)` to the create-only migration and applied `20261218091151_add_stock`
+      Files: `apps/api/prisma/schema.prisma`, `apps/api/prisma/migrations/20261218091151_add_stock/migration.sql`
+      Notes: Rows may stay at `quantity = 0`; warehouse deletion is guarded on `quantity > 0`.
+      Open: None.

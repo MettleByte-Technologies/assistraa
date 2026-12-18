@@ -38,6 +38,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { HttpUrlInput } from "@/components/http-url-input";
 import { FieldErrorMessage } from "@/features/auth/components/auth-motion";
 import { useCurrentUser } from "@/features/auth/hooks";
 import { ApiError } from "@/lib/axios";
@@ -445,15 +446,24 @@ export function OnboardingForm({
 											>
 												Company Website
 											</FieldLabel>
-											<Input
-												id="organizationWebsiteUrl"
-												type="url"
-												placeholder="https://acme.com"
-												autoComplete="url"
-												aria-invalid={Boolean(
-													form.formState.errors.organizationWebsiteUrl,
+											<Controller
+												control={form.control}
+												name="organizationWebsiteUrl"
+												render={({ field }) => (
+													<HttpUrlInput
+														id="organizationWebsiteUrl"
+														placeholder="acme.com"
+														autoComplete="url"
+														aria-invalid={Boolean(
+															form.formState.errors.organizationWebsiteUrl,
+														)}
+														value={field.value}
+														onValueChange={field.onChange}
+														onBlur={field.onBlur}
+														name={field.name}
+														ref={field.ref}
+													/>
 												)}
-												{...form.register("organizationWebsiteUrl")}
 											/>
 											<FieldErrorMessage
 												message={

@@ -953,6 +953,19 @@ describe("products schemas & validations", () => {
 				.success,
 		).toBe(false);
 
+		// Scheme-less links are normalized to https
+		const bareLink = createProductSchema.parse({
+			...rawBase,
+			links: ["example.com/product"],
+		});
+		expect(bareLink.links).toEqual(["https://example.com/product"]);
+		expect(
+			createProductSchema.parse({
+				...rawBase,
+				links: ["https://example.com/product"],
+			}).links,
+		).toEqual(["https://example.com/product"]);
+
 		// Cost above MAX_MONEY_CENTS
 		expect(
 			createProductSchema.safeParse({

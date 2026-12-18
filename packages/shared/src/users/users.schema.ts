@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizeHttpUrl } from "../url";
 import { roleSchema } from "../workspaces/workspaces.enums";
 import { INDUSTRIES, JOB_ROLES } from "./users.constants";
 
@@ -16,8 +17,9 @@ const httpUrlSchema = z
 	.string()
 	.trim()
 	.min(1, "Please enter your company website URL.")
+	.overwrite(normalizeHttpUrl)
 	.pipe(
-		z.url("Please enter a valid website URL (e.g., https://acme.com).").refine(
+		z.url("Please enter a valid website URL (e.g., acme.com).").refine(
 			(val) => {
 				try {
 					const parsed = new URL(val);
@@ -27,8 +29,7 @@ const httpUrlSchema = z
 				}
 			},
 			{
-				message:
-					"Website URL must start with http:// or https:// (e.g., https://acme.com).",
+				message: "Website URL must use http:// or https:// (e.g., acme.com).",
 			},
 		),
 	);

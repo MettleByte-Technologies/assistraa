@@ -27,6 +27,7 @@ import {
 	useSignUpMutation,
 	useVerifySignupOtpMutation,
 } from "../hooks";
+import { usePersistedOtpChallenge } from "../use-persisted-otp-challenge";
 import { FieldErrorMessage } from "./auth-motion";
 import { OtpVerificationStep } from "./otp-verification-step";
 
@@ -38,7 +39,10 @@ export function SignupForm({
 	const searchParams = useSearchParams();
 	const inviteToken = searchParams.get("invite");
 
-	const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+	const { challenge, setChallenge, clearChallenge, markResendAvailableAt } =
+		usePersistedOtpChallenge("signup");
+	const pendingEmail =
+		challenge?.mode === "signup-verification" ? challenge.email : null;
 	const [showPassword, setShowPassword] = useState(false);
 	const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
@@ -79,7 +83,7 @@ export function SignupForm({
 				termsAccepted: true,
 				...(inviteToken && inviteDetails ? { inviteToken } : {}),
 			});
-			setPendingEmail(targetEmail);
+			setChallenge({ mode: "signup-verification", email: targetEmail });
 		} catch {
 			// Error handled via signUpMutation.error
 		}
@@ -119,11 +123,14 @@ export function SignupForm({
 							isVerifying={verifyOtpMutation.isPending}
 							isResending={resendOtpMutation.isPending}
 							errorMessage={otpError}
+							resendAvailableAt={challenge?.resendAvailableAt ?? null}
+							onResendCooldownStart={markResendAvailableAt}
 							onVerify={async (otp) => {
 								await verifyOtpMutation.mutateAsync({
 									email: pendingEmail,
 									otp,
 								});
+								clearChallenge();
 								router.push("/onboarding");
 							}}
 							onResend={async () => {
@@ -132,7 +139,8 @@ export function SignupForm({
 							onBack={() => {
 								verifyOtpMutation.reset();
 								resendOtpMutation.reset();
-								setPendingEmail(null);
+								form.setValue("email", pendingEmail);
+								clearChallenge();
 							}}
 							backLabel="Use a different email"
 						/>

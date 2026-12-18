@@ -2,6 +2,7 @@ import { type Router as ExpressRouter, Router } from "express";
 import type { ImageStorageRegistry } from "../../lib/storage/storage-registry";
 import { requireAuth } from "../../middlewares/require-auth";
 import { brandsRoutes } from "../brands/brands.routes";
+import { inventoryRoutes } from "../inventory/inventory.routes";
 import { marginRoutes } from "../margin/margin.routes";
 import { createMediaRoutes } from "../media/media.routes";
 import { productCategoriesRoutes } from "../product-categories/product-categories.routes";
@@ -40,6 +41,7 @@ export function createWorkspacesRoutes(deps?: {
 	router.use("/:workspaceId/variant-types", variantTypesRoutes);
 	router.use("/:workspaceId/warehouses", warehousesRoutes);
 	router.use("/:workspaceId/margin", marginRoutes);
+	router.use("/:workspaceId/inventory", inventoryRoutes);
 	router.use("/:workspaceId/reports", reportsRoutes);
 	if (deps?.imageStorageRegistry) {
 		router.use(
