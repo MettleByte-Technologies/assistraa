@@ -154,3 +154,11 @@
       Files: `apps/web/app/(app)/inventory/page.tsx`, `apps/web/features/inventory/*`
       Notes: Reuses the Warehouses/Margin pattern (`features/<feature>/{api,hooks,errors,labels}.ts`) plus `stock-input.ts`.
       Open: None.
+
+## Purchase Orders setup CTA [done]
+
+- [x] Removed the header setup and redundant banner CTAs until PO & Invoice Settings exist
+- [x] Kept the Configure/Set up action only in the purchase orders empty state before setup
+- [x] Changed the post-setup header action to `Edit PO Settings`
+- [x] Hid the header Create action while the empty state is shown to avoid duplicate create CTAs
+      Files: `apps/web/features/purchase-orders/components/purchase-orders-screen.tsx`

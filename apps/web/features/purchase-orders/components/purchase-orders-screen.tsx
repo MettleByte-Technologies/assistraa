@@ -14,7 +14,6 @@ import {
 	purchaseOrderStatusValues,
 	type ReconStatus,
 } from "@workspace/shared";
-import { Alert, AlertDescription } from "@workspace/ui/components/alert";
 import { Button } from "@workspace/ui/components/button";
 import { DateRangePicker } from "@workspace/ui/components/date-picker";
 import {
@@ -313,45 +312,26 @@ export function PurchaseOrdersScreen() {
 				<p className="text-sm text-muted-foreground">
 					Create, track, and email purchase orders to suppliers.
 				</p>
-				<div className="flex items-center gap-2">
-					<Button
-						variant="outline"
-						onClick={() => setSettingsOpen(true)}
-						disabled={!workspaceId}
-					>
-						<IconSettings className="mr-1.5 size-4" />
-						PO Settings
-					</Button>
-					<Button
-						onClick={() => {
-							setEditingPoId(null);
-							setWizardOpen(true);
-						}}
-						disabled={!workspaceId || !hasSettings}
-					>
-						<AddIcon className="mr-1.5 size-4" />
-						Create Purchase Order
-					</Button>
-				</div>
-			</div>
-
-			{workspaceId && data && !hasSettings ? (
-				<Alert>
-					<AlertDescription className="flex flex-wrap items-center justify-between gap-2">
-						<span>
-							Configure <strong>PO &amp; Invoice Settings</strong> before
-							creating your first purchase order.
-						</span>
-						<Button
-							size="sm"
-							variant="outline"
-							onClick={() => setSettingsOpen(true)}
-						>
-							Configure PO Settings
+				{workspaceId && hasSettings ? (
+					<div className="flex items-center gap-2">
+						<Button variant="outline" onClick={() => setSettingsOpen(true)}>
+							<IconSettings className="mr-1.5 size-4" />
+							Edit PO Settings
 						</Button>
-					</AlertDescription>
-				</Alert>
-			) : null}
+						{!showEmpty ? (
+							<Button
+								onClick={() => {
+									setEditingPoId(null);
+									setWizardOpen(true);
+								}}
+							>
+								<AddIcon className="mr-1.5 size-4" />
+								Create Purchase Order
+							</Button>
+						) : null}
+					</div>
+				) : null}
+			</div>
 
 			<PoKpiCards kpis={data?.kpis} />
 

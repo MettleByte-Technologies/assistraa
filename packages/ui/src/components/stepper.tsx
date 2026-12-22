@@ -113,6 +113,10 @@ export function Stepper({
 
 						const linkHref =
 							isCompleted && isAvailable && step.href ? step.href : undefined;
+						const isClickable =
+							Boolean(onStepSelect) &&
+							isAvailable &&
+							(allowFreeNavigation || isCompleted);
 
 						return (
 							<li
@@ -130,14 +134,24 @@ export function Stepper({
 										"flex-1 after:mx-2 after:h-px after:flex-1 after:bg-border after:content-['']",
 								)}
 							>
-								{linkHref && renderStepLink
-									? renderStepLink({
-											href: linkHref,
-											className:
-												"flex items-center gap-2.5 rounded-lg px-1 py-0.5 transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-											children: stepContent,
-										})
-									: stepContent}
+								{linkHref && renderStepLink ? (
+									renderStepLink({
+										href: linkHref,
+										className:
+											"flex items-center gap-2.5 rounded-lg px-1 py-0.5 transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+										children: stepContent,
+									})
+								) : isClickable ? (
+									<button
+										type="button"
+										onClick={() => onStepSelect?.(index)}
+										className="flex cursor-pointer items-center gap-2.5 rounded-lg px-1 py-0.5 transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+									>
+										{stepContent}
+									</button>
+								) : (
+									stepContent
+								)}
 							</li>
 						);
 					})}

@@ -193,6 +193,7 @@ export function PoWizardDialog({
 	const [savedPoId, setSavedPoId] = useState<string | null>(null);
 	const [pdfPreviewUrl, setPdfPreviewUrl] = useState<string | null>(null);
 	const [loadingPdf, setLoadingPdf] = useState(false);
+	const initializedSessionRef = useRef<string | null>(null);
 
 	// Revoke previous blob URL when replaced or unmounted
 	useEffect(() => {
@@ -203,16 +204,24 @@ export function PoWizardDialog({
 		};
 	}, [pdfPreviewUrl]);
 
-	// Reset or populate only when modal opens or editingPo changes
+	// Reset or populate only once per modal open session (ignore background refetches)
 	useEffect(() => {
 		if (!open) {
+			initializedSessionRef.current = null;
 			setPdfPreviewUrl(null);
 			return;
 		}
-		setStep(0);
-		setSavedPoId(editingPoId);
 
-		if (isEdit && existingPo) {
+		const sessionKey = editingPoId ?? "__create__";
+		if (initializedSessionRef.current === sessionKey) {
+			return;
+		}
+
+		if (isEdit) {
+			if (!existingPo || existingPo.id !== editingPoId) return;
+			initializedSessionRef.current = sessionKey;
+			setStep(0);
+			setSavedPoId(editingPoId);
 			setSupplierId(existingPo.supplierId);
 			setSupplierEmail(existingPo.supplierEmail ?? "");
 			setSupplierContact(existingPo.supplierContact ?? "");
@@ -258,7 +267,10 @@ export function PoWizardDialog({
 			setPaymentMethod(existingPo.paymentMethod);
 			setPaymentDueDate(existingPo.paymentDueDate ?? "");
 			setCurrency(existingPo.currency);
-		} else if (!isEdit) {
+		} else {
+			initializedSessionRef.current = sessionKey;
+			setStep(0);
+			setSavedPoId(null);
 			setSupplierId("");
 			setSupplierEmail("");
 			setSupplierContact("");
@@ -1191,7 +1203,11 @@ export function PoWizardDialog({
 						) : null}
 
 						{step < 3 ? (
-							<Button type="button" onClick={() => setStep((s) => s + 1)}>
+							<Button
+								key="next-step"
+								type="button"
+								onClick={() => setStep((s) => s + 1)}
+							>
 								Next
 							</Button>
 						) : null}
@@ -1199,6 +1215,7 @@ export function PoWizardDialog({
 						{step === 3 ? (
 							<>
 								<Button
+									key="save-draft"
 									type="button"
 									variant="outline"
 									disabled={isBusy}
@@ -1207,6 +1224,7 @@ export function PoWizardDialog({
 									Save as Draft
 								</Button>
 								<Button
+									key="next-preview"
 									type="button"
 									disabled={isBusy}
 									onClick={handleGoToStep5Preview}
@@ -1221,6 +1239,7 @@ export function PoWizardDialog({
 
 						{step === 4 ? (
 							<Button
+								key="confirm-send"
 								type="button"
 								disabled={isBusy || !supplierEmail.trim()}
 								onClick={handleConfirmSend}

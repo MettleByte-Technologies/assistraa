@@ -883,6 +883,7 @@ export function PoSettingsDialog({
 
 							{step < SETTINGS_STEPS.length - 1 ? (
 								<Button
+									key="next"
 									type="button"
 									onClick={() =>
 										setStep((s) => Math.min(SETTINGS_STEPS.length - 1, s + 1))
@@ -891,7 +892,11 @@ export function PoSettingsDialog({
 									Next
 								</Button>
 							) : (
-								<Button type="submit" disabled={upsertMutation.isPending}>
+								<Button
+									key="save"
+									type="submit"
+									disabled={upsertMutation.isPending}
+								>
 									{upsertMutation.isPending ? (
 										<IconLoader2 className="mr-1.5 size-4 animate-spin" />
 									) : null}
