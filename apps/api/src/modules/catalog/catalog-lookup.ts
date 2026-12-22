@@ -67,7 +67,12 @@ export async function resolveWorkspaceCatalogAccess(
 	workspaceId: string,
 	action: Extract<
 		Action,
-		"catalog:read" | "catalog:write" | "report:read" | "report:write"
+		| "catalog:read"
+		| "catalog:write"
+		| "report:read"
+		| "report:write"
+		| "purchase-order:read"
+		| "purchase-order:write"
 	>,
 ) {
 	const actor = await loadActor(db, userId);

@@ -15,7 +15,9 @@ export type Action =
 	| "catalog:read"
 	| "catalog:write"
 	| "report:read"
-	| "report:write";
+	| "report:write"
+	| "purchase-order:read"
+	| "purchase-order:write";
 
 export interface Actor {
 	userId: string;
@@ -51,6 +53,8 @@ const ALLOWED: Record<Action, readonly Role[]> = {
 	"catalog:write": ["SUPER_ADMIN", "ADMIN", "USER"],
 	"report:read": ["SUPER_ADMIN", "ADMIN", "USER"],
 	"report:write": ["SUPER_ADMIN", "ADMIN", "USER"],
+	"purchase-order:read": ["SUPER_ADMIN", "ADMIN", "USER"],
+	"purchase-order:write": ["SUPER_ADMIN", "ADMIN", "USER"],
 };
 
 type ExtraRule = (

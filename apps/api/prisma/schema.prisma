@@ -69,6 +69,74 @@ enum ReportImportRowState {
   DUPLICATE
 }
 
+enum PoCurrency {
+  USD
+  CNY
+  EUR
+}
+
+enum PoPaymentTerm {
+  NET_15
+  NET_30
+  NET_45
+  NET_60
+  FIFTY_UPFRONT_FIFTY_DELIVERY
+  CASH_ON_DELIVERY
+  PREPAID_100
+  AS_PER_AGREEMENT
+}
+
+enum PoPaymentMethod {
+  BANK_TRANSFER
+  WIRE
+  ACH
+  CREDIT_CARD
+  PAYPAL
+  CHEQUE
+  LETTER_OF_CREDIT
+}
+
+enum PoDeliveryType {
+  FBA
+  WFS
+  WAREHOUSE
+}
+
+enum PoShippingMethod {
+  EXPRESS_COURIER
+  SEA_FREIGHT
+  AIR_FREIGHT
+}
+
+enum InvoiceTemplateStyle {
+  MODERN_TEAL
+  MINIMAL_BW
+  BOLD_YELLOW
+}
+
+enum InvoiceDueDays {
+  DUE_ON_RECEIPT
+  DAYS_7
+  DAYS_14
+  DAYS_30
+  DAYS_45
+  DAYS_60
+}
+
+enum PurchaseOrderStatus {
+  DRAFT
+  SENT
+  CONFIRMED
+  PAID
+}
+
+enum ReconStatus {
+  MATCHED
+  VARIANCE
+  AWAITING
+  DISPUTED
+}
+
 model User {
   id               String    @id @default(uuid(7)) @db.Uuid
   name             String
@@ -103,6 +171,9 @@ model User {
   createdMediaAssets       MediaAsset[]      @relation("MediaAssetCreator")
   createdReports           Report[]          @relation("ReportCreator")
   createdReportImports     ReportImport[]    @relation("ReportImportCreator")
+  createdSuppliers         Supplier[]        @relation("SupplierCreator")
+  createdPoItems           PoItem[]          @relation("PoItemCreator")
+  createdPurchaseOrders    PurchaseOrder[]   @relation("PurchaseOrderCreator")
 
   @@map("user")
 }
@@ -219,6 +290,10 @@ model Workspace {
   reportOrderLines     ReportOrderLine[]
   reportVariantCosts   ReportVariantCost[]
   reportFixedExpenses  ReportFixedExpense[]
+  suppliers            Supplier[]
+  poItems              PoItem[]
+  poSettings           PoSettings?
+  purchaseOrders       PurchaseOrder[]
 
   @@index([orgId])
   @@index([deletedAt])
@@ -337,6 +412,7 @@ model Brand {
   createdAt   DateTime  @default(now())
 
   products Product[]
+  poItems  PoItem[]
 
   @@unique([workspaceId, nameKey])
   @@index([workspaceId, name])
@@ -401,7 +477,9 @@ model Warehouse {
   updatedAt     DateTime        @updatedAt
   deletedAt     DateTime?
 
-  stocks Stock[]
+  stocks              Stock[]
+  defaultForSuppliers Supplier[]      @relation("SupplierDefaultWarehouse")
+  purchaseOrders      PurchaseOrder[]
 
   @@index([workspaceId, deletedAt])
   @@index([workspaceId, status])
@@ -511,8 +589,10 @@ model MediaAsset {
   createdAt      DateTime  @default(now())
   deletedAt      DateTime?
 
-  products Product[]
-  variants Variant[]
+  products                 Product[]
+  variants                 Variant[]
+  poSettingsLogos          PoSettings[]              @relation("PoSettingsLogo")
+  purchaseOrderAttachments PurchaseOrderAttachment[]
 
   @@index([workspaceId, deletedAt])
   @@map("media_asset")
@@ -713,4 +793,196 @@ model ReportFixedExpense {
 
   @@index([reportId, createdAt])
   @@map("report_fixed_expense")
+}
+
+model Supplier {
+  id                    String           @id @default(uuid(7)) @db.Uuid
+  workspaceId           String           @db.Uuid
+  workspace             Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name                  String
+  nameKey               String
+  code                  String
+  email                 String
+  taxId                 String?
+  phone                 String
+  website               String?
+  city                  String?
+  zipCode               String?
+  country               String           @default("US")
+  state                 String?
+  fullAddress           String?
+  currency              PoCurrency       @default(USD)
+  paymentTerms          PoPaymentTerm?
+  defaultPaymentMethod  PoPaymentMethod?
+  leadTimeDays          Int?
+  minOrderAmountCents   Int?
+  preferredDeliveryType PoDeliveryType?
+  defaultWarehouseId    String?          @db.Uuid
+  defaultWarehouse      Warehouse?       @relation("SupplierDefaultWarehouse", fields: [defaultWarehouseId], references: [id], onDelete: SetNull)
+  internalNotes         String?
+  isActive              Boolean          @default(true)
+  createdById           String           @db.Uuid
+  createdBy             User             @relation("SupplierCreator", fields: [createdById], references: [id])
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+  deletedAt             DateTime?
+
+  purchaseOrders PurchaseOrder[]
+
+  @@index([workspaceId, deletedAt])
+  @@index([workspaceId, isActive])
+  @@map("supplier")
+}
+
+model PoItem {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  workspaceId String    @db.Uuid
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name        String
+  nameKey     String
+  brandId     String    @db.Uuid
+  brand       Brand     @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  sku         String?
+  itemCode    String
+  cogsCents   Int
+  msrpCents   Int?
+  packSize    Int?
+  createdById String    @db.Uuid
+  createdBy   User      @relation("PoItemCreator", fields: [createdById], references: [id])
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  poLineItems PurchaseOrderLineItem[]
+
+  @@index([workspaceId, deletedAt])
+  @@index([workspaceId, brandId])
+  @@map("po_item")
+}
+
+model PoSettings {
+  id                     String               @id @default(uuid(7)) @db.Uuid
+  workspaceId            String               @unique @db.Uuid
+  workspace              Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  logoAssetId            String?              @db.Uuid
+  logoAsset              MediaAsset?          @relation("PoSettingsLogo", fields: [logoAssetId], references: [id], onDelete: SetNull)
+  companyName            String
+  tradingName            String?
+  addressLine            String
+  city                   String?
+  state                  String?
+  zipCode                String?
+  country                String?
+  phone                  String?
+  website                String?
+  taxId                  String?
+  vatNumber              String?
+  poSenderEmail          String
+  invoiceSenderEmail     String?
+  invoiceScanEmail       String?
+  ccTeamPo               String?
+  ccTeamInvoice          String?
+  bccAll                 String?
+  poPrefix               String?
+  nextPoNumber           Int                  @default(1)
+  defaultPaymentTerms    PoPaymentTerm?
+  defaultCurrency        PoCurrency           @default(USD)
+  invoicePrefix          String?
+  nextInvoiceNumber      Int                  @default(1)
+  defaultDueDays         InvoiceDueDays?
+  defaultInvoiceCurrency PoCurrency?
+  defaultTaxRateBps      Int?
+  invoiceTemplateStyle   InvoiceTemplateStyle @default(MODERN_TEAL)
+  bankName               String?
+  accountName            String?
+  accountNumber          String?
+  routingNumber          String?
+  swiftBic               String?
+  iban                   String?
+  onlinePaymentUrl       String?
+  poStandardTerms        String?
+  invoiceStandardNotes   String?
+  latePaymentPolicy      String?
+  createdAt              DateTime             @default(now())
+  updatedAt              DateTime             @updatedAt
+
+  @@map("po_settings")
+}
+
+model PurchaseOrder {
+  id                   String              @id @default(uuid(7)) @db.Uuid
+  workspaceId          String              @db.Uuid
+  workspace            Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  poNumber             String
+  supplierId           String              @db.Uuid
+  supplier             Supplier            @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  supplierEmail        String?
+  supplierContact      String?
+  warehouseId          String              @db.Uuid
+  warehouse            Warehouse           @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  deliveryAddress      String
+  poDate               DateTime            @db.Date
+  expectedDeliveryDate DateTime?           @db.Date
+  internalNotes        String?
+  supplierNotes        String?
+  shippingCostCents    Int                 @default(0)
+  shippingMethod       PoShippingMethod?
+  dutyCents            Int                 @default(0)
+  otherChargesCents    Int                 @default(0)
+  subtotalCents        Int
+  totalCents           Int
+  invoiceAmountCents   Int                 @default(0)
+  paidAmountCents      Int                 @default(0)
+  paymentTerms         PoPaymentTerm
+  paymentMethod        PoPaymentMethod
+  paymentDueDate       DateTime?           @db.Date
+  currency             PoCurrency          @default(USD)
+  status               PurchaseOrderStatus @default(DRAFT)
+  reconStatus          ReconStatus         @default(AWAITING)
+  sentAt               DateTime?
+  createdById          String              @db.Uuid
+  createdBy            User                @relation("PurchaseOrderCreator", fields: [createdById], references: [id])
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+  deletedAt            DateTime?
+
+  lineItems   PurchaseOrderLineItem[]
+  attachments PurchaseOrderAttachment[]
+
+  @@unique([workspaceId, poNumber])
+  @@index([workspaceId, deletedAt, status])
+  @@index([workspaceId, poDate])
+  @@index([supplierId])
+  @@map("purchase_order")
+}
+
+model PurchaseOrderLineItem {
+  id              String        @id @default(uuid(7)) @db.Uuid
+  purchaseOrderId String        @db.Uuid
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  poItemId        String?       @db.Uuid
+  poItem          PoItem?       @relation(fields: [poItemId], references: [id], onDelete: SetNull)
+  itemName        String
+  sku             String?
+  quantity        Int
+  unitPriceCents  Int
+  totalCents      Int
+  position        Int
+  createdAt       DateTime      @default(now())
+
+  @@index([purchaseOrderId, position])
+  @@map("purchase_order_line_item")
+}
+
+model PurchaseOrderAttachment {
+  id              String        @id @default(uuid(7)) @db.Uuid
+  purchaseOrderId String        @db.Uuid
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  mediaAssetId    String        @db.Uuid
+  mediaAsset      MediaAsset    @relation(fields: [mediaAssetId], references: [id], onDelete: Cascade)
+  fileName        String
+  createdAt       DateTime      @default(now())
+
+  @@index([purchaseOrderId])
+  @@map("purchase_order_attachment")
 }

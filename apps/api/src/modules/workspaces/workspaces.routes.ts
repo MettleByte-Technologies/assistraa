@@ -7,6 +7,7 @@ import { marginRoutes } from "../margin/margin.routes";
 import { createMediaRoutes } from "../media/media.routes";
 import { productCategoriesRoutes } from "../product-categories/product-categories.routes";
 import { createProductsRoutes } from "../products/products.routes";
+import { createPurchaseOrdersRoutes } from "../purchase-orders/purchase-orders.routes";
 import { reportsRoutes } from "../reports/reports.routes";
 import { variantTypesRoutes } from "../variant-types/variant-types.routes";
 import { warehousesRoutes } from "../warehouses/warehouses.routes";
@@ -51,6 +52,12 @@ export function createWorkspacesRoutes(deps?: {
 		router.use(
 			"/:workspaceId/media",
 			createMediaRoutes(deps.imageStorageRegistry),
+		);
+		router.use(
+			"/:workspaceId/purchase-orders",
+			createPurchaseOrdersRoutes({
+				imageStorageRegistry: deps.imageStorageRegistry,
+			}),
 		);
 	}
 

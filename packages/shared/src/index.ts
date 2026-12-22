@@ -6,6 +6,7 @@ export * from "./margin";
 export * from "./media";
 export * from "./navigation";
 export * from "./products";
+export * from "./purchase-orders";
 export * from "./reports";
 export * from "./url";
 export * from "./users";

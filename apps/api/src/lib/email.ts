@@ -34,6 +34,20 @@ export interface WorkspaceInvitationEmailPayload {
 	actionUrl: string;
 }
 
+export interface PurchaseOrderEmailPayload {
+	to: string;
+	cc?: string | null;
+	bcc?: string | null;
+	replyTo?: string | null;
+	poNumber: string;
+	companyName: string;
+	supplierName: string;
+	totalFormatted: string;
+	poDate: string;
+	supplierNotes?: string | null;
+	pdfBuffer?: Buffer;
+}
+
 export interface Mailer {
 	sendOtpEmail(
 		email: string,
@@ -47,6 +61,7 @@ export interface Mailer {
 		email: string,
 		payload: WorkspaceInvitationEmailPayload,
 	): Promise<void>;
+	sendPurchaseOrderEmail(payload: PurchaseOrderEmailPayload): Promise<void>;
 }
 
 function escapeHtml(value: string): string {
@@ -300,6 +315,52 @@ If you do not have an Assistra account yet, sign up with this email address to s
 					"Failed to send workspace invitation email",
 				);
 			}
+		},
+
+		async sendPurchaseOrderEmail(
+			payload: PurchaseOrderEmailPayload,
+		): Promise<void> {
+			const safePo = escapeHtml(payload.poNumber);
+			const safeCompany = escapeHtml(payload.companyName);
+			const safeSupplier = escapeHtml(payload.supplierName);
+			const safeTotal = escapeHtml(payload.totalFormatted);
+			const safeDate = escapeHtml(payload.poDate);
+			const safeNotes = payload.supplierNotes
+				? `<br><br><strong>Notes:</strong><br>${escapeHtml(payload.supplierNotes).replaceAll("\n", "<br>")}`
+				: "";
+
+			const subject = `Purchase Order ${payload.poNumber} from ${payload.companyName}`;
+			const html = renderTemplate(baseTemplate, config, {
+				emailTitle: subject,
+				preheaderText: `Purchase Order ${payload.poNumber} (${payload.totalFormatted}) from ${payload.companyName}.`,
+				headline: `Purchase Order ${payload.poNumber}`,
+				firstName: payload.supplierName,
+				bodyHtml: `Please find attached Purchase Order <strong>${safePo}</strong> from <strong>${safeCompany}</strong>.<br><br>
+<strong>PO Date:</strong> ${safeDate}<br>
+<strong>Total Amount:</strong> ${safeTotal}${safeNotes}`,
+			});
+
+			await transport.sendMail({
+				from: config.from,
+				to: payload.to,
+				...(payload.cc ? { cc: payload.cc } : {}),
+				...(payload.bcc ? { bcc: payload.bcc } : {}),
+				...(payload.replyTo ? { replyTo: payload.replyTo } : {}),
+				subject,
+				text: `Hello ${safeSupplier}, please find attached Purchase Order ${payload.poNumber} from ${payload.companyName} dated ${payload.poDate} for ${payload.totalFormatted}.`,
+				html,
+				...(payload.pdfBuffer
+					? {
+							attachments: [
+								{
+									filename: `${payload.poNumber}.pdf`,
+									content: payload.pdfBuffer,
+									contentType: "application/pdf",
+								},
+							],
+						}
+					: {}),
+			});
 		},
 	};
 }
