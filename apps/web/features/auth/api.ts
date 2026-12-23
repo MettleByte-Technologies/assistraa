@@ -7,6 +7,7 @@ import type {
 } from "@workspace/shared";
 import { authClient } from "@/lib/auth-client";
 import { ApiError, http } from "@/lib/axios";
+import { clearSessionHint } from "./session-hint";
 
 export interface CurrentUser {
 	id: string;
@@ -44,8 +45,15 @@ function unwrapAuthResult<T>(result: {
 }
 
 export async function fetchCurrentUser(): Promise<CurrentUser> {
-	const data = await http.get<{ user: CurrentUser }>("/api/users/me");
-	return data.user;
+	try {
+		const data = await http.get<{ user: CurrentUser }>("/api/users/me");
+		return data.user;
+	} catch (error) {
+		if (error instanceof ApiError && error.status === 401) {
+			clearSessionHint();
+		}
+		throw error;
+	}
 }
 
 export interface InvitationLookupResult {

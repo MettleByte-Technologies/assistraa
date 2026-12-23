@@ -141,7 +141,7 @@ export function OnboardingForm({
 
 		try {
 			await onboardingMutation.mutateAsync(payload);
-			router.replace("/goals");
+			router.replace("/products");
 		} catch {
 			// Error surfaced via onboardingMutation.error
 		}

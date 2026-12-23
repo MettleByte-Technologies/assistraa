@@ -2,6 +2,7 @@
 
 import { EyeIcon, EyeSlashIcon } from "@assistra/icons";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQueryClient } from "@tanstack/react-query";
 import { type SignupInput, signupSchema } from "@workspace/shared";
 import { Button } from "@workspace/ui/components/button";
 import { Checkbox } from "@workspace/ui/components/checkbox";
@@ -12,6 +13,7 @@ import {
 	FieldLabel,
 } from "@workspace/ui/components/field";
 import { Input } from "@workspace/ui/components/input";
+import { toast } from "@workspace/ui/components/toast";
 import { cn } from "@workspace/ui/lib/utils";
 import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
@@ -21,12 +23,15 @@ import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { ROLE_LABELS } from "@/features/workspaces/labels";
 import { ApiError } from "@/lib/axios";
+import { fetchCurrentUser } from "../api";
 import {
+	authKeys,
 	useInvitationLookupQuery,
 	useResendSignupOtpMutation,
 	useSignUpMutation,
 	useVerifySignupOtpMutation,
 } from "../hooks";
+import { clearSessionHint, markSessionActive } from "../session-hint";
 import { usePersistedOtpChallenge } from "../use-persisted-otp-challenge";
 import { FieldErrorMessage } from "./auth-motion";
 import { OtpVerificationStep } from "./otp-verification-step";
@@ -36,6 +41,7 @@ export function SignupForm({
 	...props
 }: React.ComponentProps<"div">) {
 	const router = useRouter();
+	const queryClient = useQueryClient();
 	const searchParams = useSearchParams();
 	const inviteToken = searchParams.get("invite");
 
@@ -45,6 +51,8 @@ export function SignupForm({
 		challenge?.mode === "signup-verification" ? challenge.email : null;
 	const [showPassword, setShowPassword] = useState(false);
 	const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+	const [isRedirecting, setIsRedirecting] = useState(false);
+	const [sessionLoadError, setSessionLoadError] = useState<string | null>(null);
 
 	const {
 		data: inviteDetails,
@@ -73,6 +81,13 @@ export function SignupForm({
 		}
 	}, [inviteDetails?.email, form]);
 
+	useEffect(() => {
+		if (pendingEmail) {
+			router.prefetch("/onboarding");
+			router.prefetch("/products");
+		}
+	}, [pendingEmail, router]);
+
 	const onSubmit = async (values: SignupInput) => {
 		signUpMutation.reset();
 		const targetEmail = inviteDetails?.email ?? values.email;
@@ -96,7 +111,7 @@ export function SignupForm({
 				? "Invalid or expired verification code."
 				: resendOtpMutation.error instanceof ApiError
 					? resendOtpMutation.error.message
-					: null;
+					: sessionLoadError;
 
 	const apiError =
 		signUpMutation.error instanceof ApiError
@@ -108,7 +123,21 @@ export function SignupForm({
 	return (
 		<div className={cn("flex flex-col gap-6", className)} {...props}>
 			<AnimatePresence mode="wait" initial={false}>
-				{pendingEmail ? (
+				{isRedirecting ? (
+					<motion.div
+						key="redirecting"
+						initial={{ opacity: 0, y: 8 }}
+						animate={{ opacity: 1, y: 0 }}
+						exit={{ opacity: 0, y: -8 }}
+						transition={{ duration: 0.2, ease: "easeOut" }}
+						className="flex flex-col items-center gap-3 py-8 text-center"
+					>
+						<div className="size-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+						<p className="type-body-sm text-muted-foreground">
+							Setting up your workspace...
+						</p>
+					</motion.div>
+				) : pendingEmail ? (
 					<motion.div
 						key="otp-step"
 						initial={{ opacity: 0, y: 8 }}
@@ -126,12 +155,36 @@ export function SignupForm({
 							resendAvailableAt={challenge?.resendAvailableAt ?? null}
 							onResendCooldownStart={markResendAvailableAt}
 							onVerify={async (otp) => {
+								setSessionLoadError(null);
 								await verifyOtpMutation.mutateAsync({
 									email: pendingEmail,
 									otp,
 								});
-								clearChallenge();
-								router.push("/onboarding");
+								setIsRedirecting(true);
+								toast.add({
+									title: "Email verified successfully",
+									type: "success",
+								});
+								markSessionActive();
+								try {
+									const user = await queryClient.fetchQuery({
+										queryKey: authKeys.me(),
+										queryFn: fetchCurrentUser,
+										staleTime: 0,
+									});
+									clearChallenge();
+									router.replace(
+										user.onboardingCompleted ? "/products" : "/onboarding",
+									);
+								} catch (error) {
+									setIsRedirecting(false);
+									clearSessionHint();
+									setSessionLoadError(
+										error instanceof ApiError
+											? error.message
+											: "Your email was verified, but we could not start your session. Please sign in.",
+									);
+								}
 							}}
 							onResend={async () => {
 								await resendOtpMutation.mutateAsync(pendingEmail);
@@ -139,6 +192,7 @@ export function SignupForm({
 							onBack={() => {
 								verifyOtpMutation.reset();
 								resendOtpMutation.reset();
+								setSessionLoadError(null);
 								form.setValue("email", pendingEmail);
 								clearChallenge();
 							}}
@@ -159,6 +213,7 @@ export function SignupForm({
 							<div className="mb-2 flex flex-col items-center gap-1.5 text-center">
 								<Link
 									href="/"
+									prefetch={false}
 									className="mb-1 flex flex-col items-center gap-2 font-medium"
 								>
 									<div className="flex size-8 items-center justify-center rounded-md">
@@ -332,6 +387,7 @@ export function SignupForm({
 										I agree to the{" "}
 										<Link
 											href="/terms"
+											prefetch={false}
 											className="text-foreground underline underline-offset-4"
 										>
 											Terms of Service
@@ -339,6 +395,7 @@ export function SignupForm({
 										and{" "}
 										<Link
 											href="/privacy"
+											prefetch={false}
 											className="text-foreground underline underline-offset-4"
 										>
 											Privacy Policy

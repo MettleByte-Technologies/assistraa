@@ -1,9 +1,9 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import nodemailer from "nodemailer";
 import { env } from "../config/env";
 import { logger } from "./logger";
+import { createResendClient, type ResendClient } from "./resend";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_CANDIDATES = [
@@ -17,10 +17,7 @@ const TEMPLATE_PATH =
 export type OtpEmailPurpose = "email-verification" | "sign-in";
 
 export interface MailerConfig {
-	host: string;
-	port: number;
-	user: string;
-	pass: string;
+	apiKey: string;
 	from: string;
 	appUrl: string;
 	supportEmail: string;
@@ -103,15 +100,9 @@ function renderTemplate(
 
 export function createMailer(
 	config: MailerConfig,
-	transport = nodemailer.createTransport({
-		pool: true,
-		host: config.host,
-		port: config.port,
-		secure: config.port === 465,
-		auth: {
-			user: config.user,
-			pass: config.pass,
-		},
+	resendClient: ResendClient = createResendClient({
+		apiKey: config.apiKey,
+		defaultFrom: config.from,
 	}),
 	baseTemplate = readFileSync(TEMPLATE_PATH, "utf8"),
 ): Mailer {
@@ -153,7 +144,7 @@ export function createMailer(
 If you didn&rsquo;t request this code, you can safely ignore this email.`,
 				});
 
-				await transport.sendMail({
+				await resendClient.sendEmail({
 					from: config.from,
 					to: email,
 					subject,
@@ -196,7 +187,7 @@ Email: Please reach out to <a href="mailto:${safeSupportEmail}">${safeSupportEma
 Want to talk with our founder for demo? <a href="${safeDemoUrl}"><strong>Book a demo</strong></a>`,
 				});
 
-				await transport.sendMail({
+				await resendClient.sendEmail({
 					from: config.from,
 					to: email,
 					subject: "Welcome to Assistra.ai",
@@ -231,7 +222,7 @@ Want to talk with our founder for demo? <a href="${safeDemoUrl}"><strong>Book a 
 If you didn&rsquo;t request a password reset, you can safely ignore this email.`,
 				});
 
-				await transport.sendMail({
+				await resendClient.sendEmail({
 					from: config.from,
 					to: email,
 					subject: "Reset your Assistra password",
@@ -261,7 +252,7 @@ If you didn&rsquo;t request a password reset, you can safely ignore this email.`
 If you made this change, no further action is needed. If you didn&rsquo;t, please contact <a href="mailto:${safeSupportEmail}">${safeSupportEmail}</a> immediately.`,
 				});
 
-				await transport.sendMail({
+				await resendClient.sendEmail({
 					from: config.from,
 					to: email,
 					subject: "Your Assistra password was changed",
@@ -302,7 +293,7 @@ If you made this change, no further action is needed. If you didn&rsquo;t, pleas
 If you do not have an Assistra account yet, sign up with this email address to see and accept the invitation.`,
 				});
 
-				await transport.sendMail({
+				await resendClient.sendEmail({
 					from: config.from,
 					to: email,
 					subject,
@@ -340,7 +331,7 @@ If you do not have an Assistra account yet, sign up with this email address to s
 <strong>Total Amount:</strong> ${safeTotal}${safeNotes}`,
 			});
 
-			await transport.sendMail({
+			await resendClient.sendEmail({
 				from: config.from,
 				to: payload.to,
 				...(payload.cc ? { cc: payload.cc } : {}),
@@ -366,11 +357,8 @@ If you do not have an Assistra account yet, sign up with this email address to s
 }
 
 export const defaultMailer = createMailer({
-	host: env.SMTP_HOST,
-	port: env.SMTP_PORT,
-	user: env.SMTP_USER,
-	pass: env.SMTP_PASS,
-	from: env.SMTP_FROM,
+	apiKey: env.RESEND_API_KEY,
+	from: env.RESEND_FROM_EMAIL,
 	appUrl: env.APP_URL,
 	supportEmail: env.SUPPORT_EMAIL,
 	demoBookingUrl: env.DEMO_BOOKING_URL,

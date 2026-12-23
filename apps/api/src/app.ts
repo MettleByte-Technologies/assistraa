@@ -27,11 +27,12 @@ export function createApp(deps?: {
 		deps?.imageStorageRegistry ?? createImageStorageRegistry(env);
 	const app: Express = express();
 
+	app.set("trust proxy", 1);
 	app.use(pinoHttp({ logger }));
 	app.use(helmet());
 	app.use(
 		cors({
-			origin: env.WEB_URL,
+			origin: env.WEB_URL.replace(/\/+$/, ""),
 			credentials: true,
 			exposedHeaders: ["Content-Disposition"],
 		}),

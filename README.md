@@ -58,7 +58,7 @@ In `apps/api/.env`, set:
 
 - `DATABASE_URL` — your local PostgreSQL connection string (e.g. `postgresql://postgres:<your-password>@localhost:5432/assistra`)
 - `BETTER_AUTH_SECRET` — a random secret of at least 32 characters (e.g. `openssl rand -hex 32`)
-- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` — SMTP credentials for OTP and welcome emails
+- `RESEND_API_KEY`, `RESEND_FROM_EMAIL` — Resend credentials for transactional emails (OTP, welcome, invitations, purchase orders)
 
 ### 4. Run database migrations & generate Prisma client
 

@@ -18,7 +18,7 @@ const NAV_LINKS = [
 
 export function LandingNavbar() {
 	const { user } = useUser();
-	const dashboardHref = user?.onboardingCompleted ? "/goals" : "/onboarding";
+	const dashboardHref = user?.onboardingCompleted ? "/products" : "/onboarding";
 
 	return (
 		<motion.header

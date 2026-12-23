@@ -1,8 +1,18 @@
 "use client";
 
-import { createContext, useContext } from "react";
+import { usePathname } from "next/navigation";
+import { createContext, useContext, useEffect, useState } from "react";
 import type { CurrentUser } from "@/features/auth/api";
 import { useCurrentUser } from "@/features/auth/hooks";
+import { hasSessionHint } from "@/features/auth/session-hint";
+
+const PUBLIC_OR_GUEST_ROUTES = new Set([
+	"/",
+	"/login",
+	"/signup",
+	"/forgot-password",
+	"/reset-password",
+]);
 
 interface UserContextValue {
 	user: CurrentUser | null;
@@ -14,14 +24,24 @@ interface UserContextValue {
 const UserContext = createContext<UserContextValue | null>(null);
 
 export function UserProvider({ children }: { children: React.ReactNode }) {
-	const { data, isLoading, isError } = useCurrentUser();
+	const pathname = usePathname();
+	const isPublicOrGuestRoute = PUBLIC_OR_GUEST_ROUTES.has(pathname);
+	const [mounted, setMounted] = useState(false);
+
+	useEffect(() => {
+		setMounted(true);
+	}, []);
+
+	const shouldFetchUser =
+		!isPublicOrGuestRoute || (mounted && hasSessionHint());
+	const { data, isLoading, isError } = useCurrentUser(shouldFetchUser);
 	const user = isError ? null : (data ?? null);
 
 	return (
 		<UserContext.Provider
 			value={{
 				user,
-				isLoading,
+				isLoading: shouldFetchUser ? isLoading : false,
 				isError,
 				isAuthenticated: Boolean(user),
 			}}

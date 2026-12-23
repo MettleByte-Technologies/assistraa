@@ -563,4 +563,61 @@ describe("Login with 2FA OTP, Forgot & Reset Password", () => {
 			activeWorkspaceId: wsId,
 		});
 	});
+
+	it("sets SameSite=None; Secure cookies when trustedOrigin uses HTTPS", async () => {
+		const { toNodeHandler } = await import("better-auth/node");
+		const express = (await import("express")).default;
+		const {
+			createAuth,
+			createInMemoryForgotPasswordLimiter,
+			createInMemoryLoginFailureLimiter,
+			createInMemoryOtpLimiter,
+		} = await import("./lib/auth");
+
+		const httpsAuth = createAuth({
+			db: mockPrisma as never,
+			mailer: {
+				sendOtpEmail: async (email, otp, purpose) => {
+					sentOtps.push({ email, otp, purpose });
+				},
+				sendWelcomeEmail: async () => {},
+				sendPasswordResetEmail: async () => {},
+				sendPasswordChangedEmail: async () => {},
+				sendWorkspaceInvitationEmail: async () => {},
+				sendPurchaseOrderEmail: async () => {},
+			},
+			otpLimiter: createInMemoryOtpLimiter(),
+			loginLimiter: createInMemoryLoginFailureLimiter(),
+			forgotPasswordLimiter: createInMemoryForgotPasswordLimiter(),
+			trustedOrigin: "https://assistra.mettlebyte.com/",
+			appUrl: "https://assistra.mettlebyte.com",
+		});
+
+		const testApp = express();
+		testApp.set("trust proxy", 1);
+		testApp.all("/api/auth/*splat", toNodeHandler(httpsAuth));
+
+		await request(testApp).post("/api/auth/sign-up/email").send({
+			email: "httpscookie@example.com",
+			password: "Password123!",
+			name: "HTTPS User",
+			termsAccepted: true,
+		});
+		const otp = sentOtps[sentOtps.length - 1]?.otp ?? "";
+
+		const verifyRes = await request(testApp)
+			.post("/api/auth/email-otp/verify-email")
+			.set("Origin", "https://assistra.mettlebyte.com")
+			.set("X-Forwarded-Proto", "https")
+			.send({ email: "httpscookie@example.com", otp });
+
+		expect(verifyRes.status).toBe(200);
+		const cookies = toCookieArray(verifyRes.headers["set-cookie"]);
+		expect(cookies.length).toBeGreaterThan(0);
+		for (const cookie of cookies) {
+			expect(cookie.toLowerCase()).toContain("samesite=none");
+			expect(cookie.toLowerCase()).toContain("secure");
+			expect(cookie.toLowerCase()).toContain("httponly");
+		}
+	});
 });

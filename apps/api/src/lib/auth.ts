@@ -219,6 +219,11 @@ export interface CreateAuthDeps {
 }
 
 export function createAuth(deps: CreateAuthDeps) {
+	const normalizedTrustedOrigin = deps.trustedOrigin.replace(/\/+$/, "");
+	const isHttpsDeployment =
+		normalizedTrustedOrigin.startsWith("https://") ||
+		env.BETTER_AUTH_URL.startsWith("https://");
+
 	const authInstance = betterAuth({
 		database: prismaAdapter(deps.db, {
 			provider: "postgresql",
@@ -293,8 +298,18 @@ export function createAuth(deps: CreateAuthDeps) {
 			autoSignInAfterVerification: true,
 			sendOnSignIn: true,
 		},
-		trustedOrigins: [deps.trustedOrigin],
+		trustedOrigins: [normalizedTrustedOrigin],
 		advanced: {
+			useSecureCookies: isHttpsDeployment,
+			...(isHttpsDeployment
+				? {
+						defaultCookieAttributes: {
+							sameSite: "none" as const,
+							secure: true,
+							httpOnly: true,
+						},
+					}
+				: {}),
 			database: {
 				generateId: () => generateUuidV7(),
 			},

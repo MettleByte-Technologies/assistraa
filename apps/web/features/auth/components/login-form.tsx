@@ -12,6 +12,7 @@ import {
 	FieldLabel,
 } from "@workspace/ui/components/field";
 import { Input } from "@workspace/ui/components/input";
+import { toast } from "@workspace/ui/components/toast";
 import { cn } from "@workspace/ui/lib/utils";
 import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
@@ -29,6 +30,7 @@ import {
 	useVerifyLoginOtpMutation,
 	useVerifySignupOtpMutation,
 } from "../hooks";
+import { clearSessionHint, markSessionActive } from "../session-hint";
 import { usePersistedOtpChallenge } from "../use-persisted-otp-challenge";
 import { FieldErrorMessage } from "./auth-motion";
 import { OtpVerificationStep } from "./otp-verification-step";
@@ -49,6 +51,8 @@ export function LoginForm({
 	const { challenge, setChallenge, clearChallenge, markResendAvailableAt } =
 		usePersistedOtpChallenge("login");
 	const [showPassword, setShowPassword] = useState(false);
+	const [isRedirecting, setIsRedirecting] = useState(false);
+	const [sessionLoadError, setSessionLoadError] = useState<string | null>(null);
 
 	const loginMutation = useLoginMutation();
 	const verifyLoginOtpMutation = useVerifyLoginOtpMutation();
@@ -69,31 +73,47 @@ export function LoginForm({
 	useEffect(() => {
 		if (challenge) {
 			form.setValue("email", challenge.email);
+			router.prefetch("/products");
+			router.prefetch("/onboarding");
 		}
-	}, [challenge, form]);
+	}, [challenge, form, router]);
 
 	const navigateAfterSession = async () => {
+		setSessionLoadError(null);
+		setIsRedirecting(true);
+		markSessionActive();
 		try {
 			const user = await queryClient.fetchQuery({
 				queryKey: authKeys.me(),
 				queryFn: fetchCurrentUser,
 				staleTime: 0,
 			});
-			router.push(user.onboardingCompleted ? "/goals" : "/onboarding");
-		} catch {
-			router.push("/onboarding");
+			clearChallenge();
+			router.replace(user.onboardingCompleted ? "/products" : "/onboarding");
+		} catch (error) {
+			setIsRedirecting(false);
+			clearSessionHint();
+			setSessionLoadError(
+				error instanceof ApiError
+					? error.message
+					: "Unable to load your session. Please try again.",
+			);
 		}
 	};
 
 	const onSubmit = async (values: LoginInput) => {
 		loginMutation.reset();
+		setSessionLoadError(null);
 		try {
 			const result = await loginMutation.mutateAsync(values);
 			if ("twoFactorRedirect" in result && result.twoFactorRedirect) {
 				setChallenge({ mode: "two-factor", email: values.email });
 				return;
 			}
-			clearChallenge();
+			toast.add({
+				title: "Signed in successfully",
+				type: "success",
+			});
 			await navigateAfterSession();
 		} catch (error) {
 			if (
@@ -111,7 +131,7 @@ export function LoginForm({
 			? loginMutation.error.message
 			: loginMutation.error
 				? "Invalid email or password."
-				: null;
+				: sessionLoadError;
 
 	const otpChallenge =
 		challenge && challenge.mode !== "signup-verification" ? challenge : null;
@@ -130,12 +150,26 @@ export function LoginForm({
 				? "Invalid or expired verification code."
 				: activeResend.error instanceof ApiError
 					? activeResend.error.message
-					: null;
+					: sessionLoadError;
 
 	return (
 		<div className={cn("flex flex-col gap-6", className)} {...props}>
 			<AnimatePresence mode="wait" initial={false}>
-				{otpChallenge ? (
+				{isRedirecting ? (
+					<motion.div
+						key="redirecting"
+						initial={{ opacity: 0, y: 8 }}
+						animate={{ opacity: 1, y: 0 }}
+						exit={{ opacity: 0, y: -8 }}
+						transition={{ duration: 0.2, ease: "easeOut" }}
+						className="flex flex-col items-center gap-3 py-8 text-center"
+					>
+						<div className="size-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+						<p className="type-body-sm text-muted-foreground">
+							Signing you in...
+						</p>
+					</motion.div>
+				) : otpChallenge ? (
 					<motion.div
 						key="otp-challenge"
 						initial={{ opacity: 0, y: 8 }}
@@ -157,16 +191,24 @@ export function LoginForm({
 							resendAvailableAt={otpChallenge.resendAvailableAt}
 							onResendCooldownStart={markResendAvailableAt}
 							onVerify={async (code) => {
+								setSessionLoadError(null);
 								try {
 									if (isTwoFactor) {
 										await verifyLoginOtpMutation.mutateAsync({ code });
+										toast.add({
+											title: "Signed in successfully",
+											type: "success",
+										});
 									} else {
 										await verifySignupOtpMutation.mutateAsync({
 											email: otpChallenge.email,
 											otp: code,
 										});
+										toast.add({
+											title: "Email verified successfully",
+											type: "success",
+										});
 									}
-									clearChallenge();
 									await navigateAfterSession();
 								} catch (error) {
 									if (isTwoFactor && isExpiredTwoFactorChallenge(error)) {
@@ -195,6 +237,7 @@ export function LoginForm({
 								resendLoginOtpMutation.reset();
 								verifySignupOtpMutation.reset();
 								resendSignupOtpMutation.reset();
+								setSessionLoadError(null);
 								clearChallenge();
 							}}
 							backLabel="Back to sign in"
@@ -214,6 +257,7 @@ export function LoginForm({
 							<div className="mb-2 flex flex-col items-center gap-1.5 text-center">
 								<Link
 									href="/"
+									prefetch={false}
 									className="mb-1 flex flex-col items-center gap-2 font-medium"
 								>
 									<div className="flex size-8 items-center justify-center rounded-md">
@@ -263,6 +307,7 @@ export function LoginForm({
 									</FieldLabel>
 									<Link
 										href="/forgot-password"
+										prefetch={false}
 										className="type-caption text-muted-foreground underline underline-offset-4 hover:text-foreground"
 									>
 										Forgot password?

@@ -16,7 +16,7 @@ export default function OnboardingPage() {
 			return;
 		}
 		if (user.onboardingCompleted) {
-			router.replace("/goals");
+			router.replace("/products");
 		}
 	}, [user, isLoading, isError, router]);
 

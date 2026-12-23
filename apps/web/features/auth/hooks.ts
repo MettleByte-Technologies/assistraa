@@ -14,6 +14,7 @@ import {
 	verifyLoginOtp,
 	verifySignupOtp,
 } from "./api";
+import { clearSessionHint } from "./session-hint";
 
 export const authKeys = {
 	all: ["auth"] as const,
@@ -36,6 +37,8 @@ export function useCurrentUser(enabled = true) {
 		queryKey: authKeys.me(),
 		queryFn: fetchCurrentUser,
 		enabled,
+		retry: false,
+		refetchOnWindowFocus: false,
 	});
 }
 
@@ -46,12 +49,8 @@ export function useSignUpMutation() {
 }
 
 export function useVerifySignupOtpMutation() {
-	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: verifySignupOtp,
-		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: authKeys.me() });
-		},
 	});
 }
 
@@ -68,12 +67,8 @@ export function useLoginMutation() {
 }
 
 export function useVerifyLoginOtpMutation() {
-	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: verifyLoginOtp,
-		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: authKeys.me() });
-		},
 	});
 }
 
@@ -103,11 +98,11 @@ export function useLogoutMutation() {
 			return logout();
 		},
 		onSuccess: () => {
+			clearSessionHint();
 			queryClient.setQueryData(authKeys.me(), null);
 			queryClient.removeQueries({
 				predicate: (query) =>
-					query.queryKey[0] !== authKeys.all[0] ||
-					query.queryKey[1] !== "me",
+					query.queryKey[0] !== authKeys.all[0] || query.queryKey[1] !== "me",
 			});
 		},
 	});

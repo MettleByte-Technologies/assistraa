@@ -4,5 +4,8 @@ import { env } from "./env";
 
 export const authClient = createAuthClient({
 	baseURL: env.NEXT_PUBLIC_API_URL,
+	fetchOptions: {
+		credentials: "include",
+	},
 	plugins: [emailOTPClient(), twoFactorClient()],
 });
