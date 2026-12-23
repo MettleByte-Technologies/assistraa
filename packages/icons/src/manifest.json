@@ -1,0 +1,5696 @@
+[
+  {
+    "component": "AaveAaveIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/aave-(aave).svg",
+    "multicolor": false
+  },
+  {
+    "component": "ActivityIcon",
+    "category": "Business",
+    "file": "svg/Business/activity.svg",
+    "multicolor": false
+  },
+  {
+    "component": "AddCircleIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/add-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "AddIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/add.svg",
+    "multicolor": false
+  },
+  {
+    "component": "AdditemIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/additem.svg",
+    "multicolor": true
+  },
+  {
+    "component": "AddSquareIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/add-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "AirdropIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/airdrop.svg",
+    "multicolor": false
+  },
+  {
+    "component": "AirplaneIcon",
+    "category": "Car",
+    "file": "svg/Car/airplane.svg",
+    "multicolor": false
+  },
+  {
+    "component": "AirplaneSquareIcon",
+    "category": "Car",
+    "file": "svg/Car/airplane-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "AirpodIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/airpod.svg",
+    "multicolor": false
+  },
+  {
+    "component": "AirpodsIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/airpods.svg",
+    "multicolor": false
+  },
+  {
+    "component": "AlarmIcon",
+    "category": "Security",
+    "file": "svg/Security/alarm.svg",
+    "multicolor": false
+  },
+  {
+    "component": "AlignBottomIcon",
+    "category": "Grid",
+    "file": "svg/Grid/align-bottom.svg",
+    "multicolor": false
+  },
+  {
+    "component": "AlignHorizontallyIcon",
+    "category": "Grid",
+    "file": "svg/Grid/align-horizontally.svg",
+    "multicolor": false
+  },
+  {
+    "component": "AlignLeftIcon",
+    "category": "Grid",
+    "file": "svg/Grid/align-left.svg",
+    "multicolor": false
+  },
+  {
+    "component": "AlignRightIcon",
+    "category": "Grid",
+    "file": "svg/Grid/align-right.svg",
+    "multicolor": false
+  },
+  {
+    "component": "AlignVerticallyIcon",
+    "category": "Grid",
+    "file": "svg/Grid/align-vertically.svg",
+    "multicolor": false
+  },
+  {
+    "component": "AndroidIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/android.svg",
+    "multicolor": false
+  },
+  {
+    "component": "AnkrAnkrIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/ankr-(ankr).svg",
+    "multicolor": false
+  },
+  {
+    "component": "AppleIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/apple.svg",
+    "multicolor": false
+  },
+  {
+    "component": "AquariusIcon",
+    "category": "Astrology",
+    "file": "svg/Astrology/aquarius.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArchiveAddIcon",
+    "category": "Archive",
+    "file": "svg/Archive/archive-add.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArchiveFrameIcon",
+    "category": "Archive",
+    "file": "svg/Archive/frame.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArchiveMinusIcon",
+    "category": "Archive",
+    "file": "svg/Archive/archive-minus.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArchiveSlashIcon",
+    "category": "Archive",
+    "file": "svg/Archive/archive-slash.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArchiveTickIcon",
+    "category": "Archive",
+    "file": "svg/Archive/archive-tick.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrangeCircle2Icon",
+    "category": "Arrow",
+    "file": "svg/Arrow/arrange-circle-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrangeCircleIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/arrange-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrangeSquare2Icon",
+    "category": "Arrow",
+    "file": "svg/Arrow/arrange-square-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrangeSquareIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/arrange-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Arrow2Icon",
+    "category": "Arrow",
+    "file": "svg/Arrow/arrow-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Arrow3Icon",
+    "category": "Arrow",
+    "file": "svg/Arrow/arrow-3.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrowBottomIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/arrow-bottom.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrowCircleDownIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/arrow-circle-down.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrowCircleLeftIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/arrow-circle-left.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrowCircleRightIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/arrow-circle-right.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrowDown1Icon",
+    "category": "Arrow",
+    "file": "svg/Arrow/arrow-down-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrowDown2Icon",
+    "category": "Arrow",
+    "file": "svg/Arrow/arrow-down-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrowDownIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/arrow-down.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrowFrame1Icon",
+    "category": "Arrow",
+    "file": "svg/Arrow/frame-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrowFrameIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/frame.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrowIcon",
+    "category": "Location",
+    "file": "svg/Location/arrow.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrowLeft1Icon",
+    "category": "Arrow",
+    "file": "svg/Arrow/arrow-left-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrowLeft2Icon",
+    "category": "Arrow",
+    "file": "svg/Arrow/arrow-left-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrowLeft3Icon",
+    "category": "Arrow",
+    "file": "svg/Arrow/arrow-left-3.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrowLeftIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/arrow-left.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrowRight1Icon",
+    "category": "Arrow",
+    "file": "svg/Arrow/arrow-right-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrowRight2Icon",
+    "category": "Arrow",
+    "file": "svg/Arrow/arrow-right-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrowRight3Icon",
+    "category": "Arrow",
+    "file": "svg/Arrow/arrow-right-3.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrowRightIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/arrow-right.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrowRotateLeftIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/rotate-left.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrowRotateRightIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/rotate-right.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrowSendIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/send.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrowSquareDownIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/arrow-square-down.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrowSquareIcon",
+    "category": "Location",
+    "file": "svg/Location/arrow-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrowSquareLeftIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/arrow-square-left.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrowSquareRightIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/arrow-square-right.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrowSquareUpIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/arrow-square-up.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrowSwapHorizontalIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/arrow-swap-horizontal.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrowUp1Icon",
+    "category": "Arrow",
+    "file": "svg/Arrow/arrow-up-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrowUp2Icon",
+    "category": "Arrow",
+    "file": "svg/Arrow/arrow-up-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrowUp3Icon",
+    "category": "Arrow",
+    "file": "svg/Arrow/arrow-up-3.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ArrowUpIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/arrow-up.svg",
+    "multicolor": false
+  },
+  {
+    "component": "AttachCircleIcon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/attach-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "AttachSquareIcon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/attach-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "AudioSquareIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/audio-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "AugurRepIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/augur-(rep).svg",
+    "multicolor": false
+  },
+  {
+    "component": "AutobrightnessIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/autobrightness.svg",
+    "multicolor": false
+  },
+  {
+    "component": "AutonioNioxIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/autonio-(niox).svg",
+    "multicolor": false
+  },
+  {
+    "component": "AvalancheAvaxIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/avalanche-(avax).svg",
+    "multicolor": false
+  },
+  {
+    "component": "AwardIcon",
+    "category": "School, Learning",
+    "file": "svg/School, Learning/award.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BackSquareIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/back-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Backward10SecondsIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/backward-10-seconds.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Backward15SecondsIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/backward-15-seconds.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Backward5SecondsIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/backward-5-seconds.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BackwardIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/backward.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BackwardItemIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/backward-item.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BankIcon",
+    "category": "Building",
+    "file": "svg/Building/bank.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BatteryChargingIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/battery-charging.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BatteryDisableIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/battery-disable.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BatteryEmpty1Icon",
+    "category": "Essetional",
+    "file": "svg/Essetional/battery-empty-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BatteryEmptyIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/battery-empty.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BatteryFullIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/battery-full.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BeIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/be.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Bezier1Icon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/bezier-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BezierIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/bezier.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BinanceCoinBnbIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/binance-coin-(bnb).svg",
+    "multicolor": false
+  },
+  {
+    "component": "BinanceUsdBusdIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/binance-usd-(busd).svg",
+    "multicolor": false
+  },
+  {
+    "component": "BitcoinBtcIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/bitcoin-(btc).svg",
+    "multicolor": false
+  },
+  {
+    "component": "Blend2Icon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/blend-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BlendIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/blend.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BloggerIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/blogger.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Bluetooth2Icon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/bluetooth-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BluetoothCircleIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/bluetooth-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BluetoothIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/bluetooth.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BluetoothRectangleIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/bluetooth-rectangle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BlurIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/blur.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Book1Icon",
+    "category": "School, Learning",
+    "file": "svg/School, Learning/book-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BookIcon",
+    "category": "School, Learning",
+    "file": "svg/School, Learning/book.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Bookmark2Icon",
+    "category": "School, Learning",
+    "file": "svg/School, Learning/bookmark-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BookmarkIcon",
+    "category": "School, Learning",
+    "file": "svg/School, Learning/bookmark.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BookSavedIcon",
+    "category": "Archive",
+    "file": "svg/Archive/book-saved.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BookSquareIcon",
+    "category": "Archive",
+    "file": "svg/Archive/book-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BootsrapIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/bootsrap.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Box1Icon",
+    "category": "Delivery",
+    "file": "svg/Delivery/box-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Box2Icon",
+    "category": "Essetional",
+    "file": "svg/Essetional/box-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BoxAddIcon",
+    "category": "Delivery",
+    "file": "svg/Delivery/box-add.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BoxIcon",
+    "category": "Delivery",
+    "file": "svg/Delivery/box.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BoxRemoveIcon",
+    "category": "Delivery",
+    "file": "svg/Delivery/box-remove.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BoxSearchIcon",
+    "category": "Delivery",
+    "file": "svg/Delivery/box-search.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BoxTickIcon",
+    "category": "Delivery",
+    "file": "svg/Delivery/box-tick.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BoxTimeIcon",
+    "category": "Delivery",
+    "file": "svg/Delivery/box-time.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BriefcaseIcon",
+    "category": "School, Learning",
+    "file": "svg/School, Learning/briefcase.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BrifecaseCrossIcon",
+    "category": "School, Learning",
+    "file": "svg/School, Learning/brifecase-cross.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BrifecaseTickIcon",
+    "category": "School, Learning",
+    "file": "svg/School, Learning/brifecase-tick.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BrifecaseTimerIcon",
+    "category": "School, Learning",
+    "file": "svg/School, Learning/brifecase-timer.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BroomIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/broom.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Brush1Icon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/brush-1.svg",
+    "multicolor": true
+  },
+  {
+    "component": "Brush2Icon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/brush-2.svg",
+    "multicolor": true
+  },
+  {
+    "component": "Brush3Icon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/brush-3.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BrushIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/brush.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BubbleIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/bubble.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BucketCircle1Icon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/bucket-circle-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BucketCircleIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/bucket-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BucketSquare1Icon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/bucket-square-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BucketSquareIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/bucket-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Building3Icon",
+    "category": "Building",
+    "file": "svg/Building/building-3.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Building4Icon",
+    "category": "Building",
+    "file": "svg/Building/building-4.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BuildingIcon",
+    "category": "Building",
+    "file": "svg/Building/building.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Buildings2Icon",
+    "category": "Building",
+    "file": "svg/Building/buildings-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BuildingsIcon",
+    "category": "Building",
+    "file": "svg/Building/buildings.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BulidingIcon",
+    "category": "Building",
+    "file": "svg/Building/buliding.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BusIcon",
+    "category": "Car",
+    "file": "svg/Car/bus.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BusinessChartIcon",
+    "category": "Business",
+    "file": "svg/Business/chart.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BusinessFrameIcon",
+    "category": "Business",
+    "file": "svg/Business/frame.svg",
+    "multicolor": false
+  },
+  {
+    "component": "BusinessHashtagIcon",
+    "category": "Business",
+    "file": "svg/Business/hashtag.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CakeIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/cake.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CalculatorIcon",
+    "category": "School, Learning",
+    "file": "svg/School, Learning/calculator.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Calendar1Icon",
+    "category": "Time",
+    "file": "svg/Time/calendar-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Calendar2Icon",
+    "category": "Time",
+    "file": "svg/Time/calendar-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CalendarAddIcon",
+    "category": "Time",
+    "file": "svg/Time/calendar-add.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CalendarCircleIcon",
+    "category": "Time",
+    "file": "svg/Time/calendar-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CalendarEditIcon",
+    "category": "Time",
+    "file": "svg/Time/calendar-edit.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CalendarIcon",
+    "category": "Time",
+    "file": "svg/Time/calendar.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CalendarRemoveIcon",
+    "category": "Time",
+    "file": "svg/Time/calendar-remove.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CalendarSearchIcon",
+    "category": "Time",
+    "file": "svg/Time/calendar-search.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CalendarTickIcon",
+    "category": "Time",
+    "file": "svg/Time/calendar-tick.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Call1Icon",
+    "category": "Call",
+    "file": "svg/Call/call-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CallAddIcon",
+    "category": "Call",
+    "file": "svg/Call/call-add.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CallCallingIcon",
+    "category": "Call",
+    "file": "svg/Call/call-calling.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CallIcon",
+    "category": "Call",
+    "file": "svg/Call/call.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CallIncomingIcon",
+    "category": "Call",
+    "file": "svg/Call/call-incoming.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CallMinusIcon",
+    "category": "Call",
+    "file": "svg/Call/call-minus.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CallOutgoingIcon",
+    "category": "Call",
+    "file": "svg/Call/call-outgoing.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CallReceivedIcon",
+    "category": "Call",
+    "file": "svg/Call/call-received.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CallRemoveIcon",
+    "category": "Call",
+    "file": "svg/Call/call-remove.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CallSlashIcon",
+    "category": "Call",
+    "file": "svg/Call/call-slash.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CameraIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/camera.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CameraSlashIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/camera-slash.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CardAddIcon",
+    "category": "Money",
+    "file": "svg/Money/card-add.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CardanoAdaIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/cardano-(ada).svg",
+    "multicolor": false
+  },
+  {
+    "component": "CardEditIcon",
+    "category": "Money",
+    "file": "svg/Money/card-edit.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CardIcon",
+    "category": "Money",
+    "file": "svg/Money/card.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CardPosIcon",
+    "category": "Money",
+    "file": "svg/Money/card-pos.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CardReceiveIcon",
+    "category": "Money",
+    "file": "svg/Money/card-receive.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CardRemove1Icon",
+    "category": "Money",
+    "file": "svg/Money/card-remove-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CardRemoveIcon",
+    "category": "Money",
+    "file": "svg/Money/card-remove.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CardSendIcon",
+    "category": "Money",
+    "file": "svg/Money/card-send.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CardsIcon",
+    "category": "Money",
+    "file": "svg/Money/cards.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CardSlashIcon",
+    "category": "Money",
+    "file": "svg/Money/card-slash.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CardTick1Icon",
+    "category": "Money",
+    "file": "svg/Money/card-tick-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CardTickIcon",
+    "category": "Money",
+    "file": "svg/Money/card-tick.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CarIcon",
+    "category": "Car",
+    "file": "svg/Car/car.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Category2Icon",
+    "category": "Settings",
+    "file": "svg/Settings/category-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CategoryIcon",
+    "category": "Settings",
+    "file": "svg/Settings/category.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CdIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/cd.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CeloCeloIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/celo-(celo).svg",
+    "multicolor": false
+  },
+  {
+    "component": "CelsiusCelIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/celsius-(cel)-.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ChainlinkLinkIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/chainlink-(link).svg",
+    "multicolor": false
+  },
+  {
+    "component": "Chart1Icon",
+    "category": "Business",
+    "file": "svg/Business/chart-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Chart21Icon",
+    "category": "Business",
+    "file": "svg/Business/chart-21.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Chart2Icon",
+    "category": "Business",
+    "file": "svg/Business/chart-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ChartSquareIcon",
+    "category": "Money",
+    "file": "svg/Money/chart-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ChartSuccessIcon",
+    "category": "Business",
+    "file": "svg/Business/chart-success.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CheckIcon",
+    "category": "Security",
+    "file": "svg/Security/check.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ChromeIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/chrome.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CivicCvcIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/civic-(cvc).svg",
+    "multicolor": false
+  },
+  {
+    "component": "ClipboardIcon",
+    "category": "School, Learning",
+    "file": "svg/School, Learning/clipboard.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ClipboardTextIcon",
+    "category": "Content, Edit",
+    "file": "svg/Content, Edit/clipboard-text.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CloseCircleIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/close-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CloseSquareIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/close-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CloudAddIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/cloud-add.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CloudChangeIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/cloud-change.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CloudConnectionIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/cloud-connection.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CloudCrossIcon",
+    "category": "Weather",
+    "file": "svg/Weather/cloud-cross.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CloudDrizzleIcon",
+    "category": "Weather",
+    "file": "svg/Weather/cloud-drizzle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CloudFogIcon",
+    "category": "Weather",
+    "file": "svg/Weather/cloud-fog.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CloudIcon",
+    "category": "Weather",
+    "file": "svg/Weather/cloud.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CloudLightningIcon",
+    "category": "Weather",
+    "file": "svg/Weather/cloud-lightning.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CloudMinusIcon",
+    "category": "Weather",
+    "file": "svg/Weather/cloud-minus.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CloudNotifIcon",
+    "category": "Weather",
+    "file": "svg/Weather/cloud-notif.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CloudPlusIcon",
+    "category": "Weather",
+    "file": "svg/Weather/cloud-plus.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CloudRemoveIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/cloud-remove.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CloudSnowIcon",
+    "category": "Weather",
+    "file": "svg/Weather/cloud-snow.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CloudSunnyIcon",
+    "category": "Weather",
+    "file": "svg/Weather/cloud-sunny.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Code1Icon",
+    "category": "Programing",
+    "file": "svg/Programing/code-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CodeCircleIcon",
+    "category": "Programing",
+    "file": "svg/Programing/code-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CodeIcon",
+    "category": "Programing",
+    "file": "svg/Programing/code.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CoffeeIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/coffee.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Coin1Icon",
+    "category": "Money",
+    "file": "svg/Money/coin-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CoinIcon",
+    "category": "Money",
+    "file": "svg/Money/coin.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ColorfilterIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/colorfilter.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ColorsSquareIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/colors-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ColorSwatchIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/color-swatch.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CommandIcon",
+    "category": "Programing",
+    "file": "svg/Programing/command.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CommandSquareIcon",
+    "category": "Programing",
+    "file": "svg/Programing/command-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ComponentIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/component.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ComputersDevicesElectronicsClockIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/clock.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ComputersDevicesElectronicsDevicesIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/devices.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ComputersDevicesElectronicsLampIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/lamp.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ComputersDevicesElectronicsMouseIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/mouse.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ComputersDevicesElectronicsWeightIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/weight.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ComputingIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/computing.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Convert3dCubeIcon",
+    "category": "Delivery",
+    "file": "svg/Delivery/convert-3d-cube.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ConvertIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/convert.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Convertshape2Icon",
+    "category": "Grid",
+    "file": "svg/Grid/convertshape-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ConvertshapeIcon",
+    "category": "Grid",
+    "file": "svg/Grid/convertshape.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CopyIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/copy.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CopyrightIcon",
+    "category": "Content, Edit",
+    "file": "svg/Content, Edit/copyright.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CopySuccessIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/copy-success.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CourthouseIcon",
+    "category": "Building",
+    "file": "svg/Building/courthouse.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CpuChargeIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/cpu-charge.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CpuIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/cpu.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CpuSettingIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/cpu-setting.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CropIcon",
+    "category": "Grid",
+    "file": "svg/Grid/crop.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Crown1Icon",
+    "category": "Essetional",
+    "file": "svg/Essetional/crown-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CrownIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/crown.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CryptoFrame1Icon",
+    "category": "Crypto",
+    "file": "svg/Crypto/frame-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CryptoFrameIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/frame.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CryptoTriangleIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/triangle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "CupIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/cup.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DaiDaiIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/dai-(dai).svg",
+    "multicolor": false
+  },
+  {
+    "component": "DangerIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/danger.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DashDashIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/dash-(dash).svg",
+    "multicolor": false
+  },
+  {
+    "component": "Data2Icon",
+    "category": "Programing",
+    "file": "svg/Programing/data-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DataIcon",
+    "category": "Programing",
+    "file": "svg/Programing/data.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DecredDcrIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/decred-(dcr).svg",
+    "multicolor": false
+  },
+  {
+    "component": "DeliveryGroupIcon",
+    "category": "Delivery",
+    "file": "svg/Delivery/group.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DentDentIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/dent-(dent).svg",
+    "multicolor": false
+  },
+  {
+    "component": "DesignToolsEraserIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/eraser.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DesignToolsFlashCircleIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/flash-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DesignToolsGlassIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/glass.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DesignToolsGroup1Icon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/group-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DesignToolsGroupIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/group.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DesigntoolsIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/designtools.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DesignToolsScissorIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/scissor.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DeviceMessageIcon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/device-message.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DiagramIcon",
+    "category": "Business",
+    "file": "svg/Business/diagram.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DiamondsIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/diamonds.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DirectboxDefaultIcon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/directbox-default.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DirectboxNotifIcon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/directbox-notif.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DirectboxReceiveIcon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/directbox-receive.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DirectboxSendIcon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/directbox-send.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DirectDownIcon",
+    "category": "Location",
+    "file": "svg/Location/direct-down.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DirectIcon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/direct.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DirectInboxIcon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/direct-inbox.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DirectLeftIcon",
+    "category": "Location",
+    "file": "svg/Location/direct-left.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DirectNormalIcon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/direct-normal.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DirectNotificationIcon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/direct-notification.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DirectRightIcon",
+    "category": "Location",
+    "file": "svg/Location/direct-right.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DirectSendIcon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/direct-send.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DirectUpIcon",
+    "category": "Location",
+    "file": "svg/Location/direct-up.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DiscountCircleIcon",
+    "category": "Money",
+    "file": "svg/Money/discount-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DiscountShapeIcon",
+    "category": "Money",
+    "file": "svg/Money/discount-shape.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DocumentCloudIcon",
+    "category": "Content, Edit",
+    "file": "svg/Content, Edit/document-cloud.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DocumentCode2Icon",
+    "category": "Programing",
+    "file": "svg/Programing/document-code-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DocumentCodeIcon",
+    "category": "Programing",
+    "file": "svg/Programing/document-code.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DocumentCopyIcon",
+    "category": "Content, Edit",
+    "file": "svg/Content, Edit/document-copy.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DocumentFavoriteIcon",
+    "category": "Content, Edit",
+    "file": "svg/Content, Edit/document-favorite.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DocumentIcon",
+    "category": "Money",
+    "file": "svg/Money/document.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DocumentNormalIcon",
+    "category": "Content, Edit",
+    "file": "svg/Content, Edit/document-normal.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DocumentSketchIcon",
+    "category": "Content, Edit",
+    "file": "svg/Content, Edit/document-sketch.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DollarCircleIcon",
+    "category": "Money",
+    "file": "svg/Money/dollar-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DollarSquareIcon",
+    "category": "Money",
+    "file": "svg/Money/dollar-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DribbbleIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/dribbble.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Driver2Icon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/driver-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DriverIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/driver.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DriverRefreshIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/driver-refresh.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DrivingIcon",
+    "category": "Car",
+    "file": "svg/Car/driving.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DropboxIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/dropbox.svg",
+    "multicolor": false
+  },
+  {
+    "component": "DropIcon",
+    "category": "Weather",
+    "file": "svg/Weather/drop.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Edit2Icon",
+    "category": "Content, Edit",
+    "file": "svg/Content, Edit/edit-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "EditIcon",
+    "category": "Content, Edit",
+    "file": "svg/Content, Edit/edit.svg",
+    "multicolor": false
+  },
+  {
+    "component": "EducareEktIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/educare-(ekt).svg",
+    "multicolor": false
+  },
+  {
+    "component": "ElectricityIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/electricity.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Element1Icon",
+    "category": "Grid",
+    "file": "svg/Grid/element-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Element2Icon",
+    "category": "Grid",
+    "file": "svg/Grid/element-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Element3Icon",
+    "category": "Grid",
+    "file": "svg/Grid/element-3.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Element4Icon",
+    "category": "Grid",
+    "file": "svg/Grid/element-4.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ElementEqualIcon",
+    "category": "Grid",
+    "file": "svg/Grid/element-equal.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ElementPlusIcon",
+    "category": "Grid",
+    "file": "svg/Grid/element-plus.svg",
+    "multicolor": false
+  },
+  {
+    "component": "EmercoinEmcIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/emercoin-(emc).svg",
+    "multicolor": false
+  },
+  {
+    "component": "EmojiHappyIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/emoji-happy.svg",
+    "multicolor": false
+  },
+  {
+    "component": "EmojiNormalIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/emoji-normal.svg",
+    "multicolor": false
+  },
+  {
+    "component": "EmojiSadIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/emoji-sad.svg",
+    "multicolor": false
+  },
+  {
+    "component": "EmptyWalletAddIcon",
+    "category": "Money",
+    "file": "svg/Money/empty-wallet-add.svg",
+    "multicolor": false
+  },
+  {
+    "component": "EmptyWalletChangeIcon",
+    "category": "Money",
+    "file": "svg/Money/empty-wallet-change.svg",
+    "multicolor": false
+  },
+  {
+    "component": "EmptyWalletIcon",
+    "category": "Money",
+    "file": "svg/Money/empty-wallet.svg",
+    "multicolor": false
+  },
+  {
+    "component": "EmptyWalletRemoveIcon",
+    "category": "Money",
+    "file": "svg/Money/empty-wallet-remove.svg",
+    "multicolor": false
+  },
+  {
+    "component": "EmptyWalletTickIcon",
+    "category": "Money",
+    "file": "svg/Money/empty-wallet-tick.svg",
+    "multicolor": false
+  },
+  {
+    "component": "EmptyWalletTimeIcon",
+    "category": "Money",
+    "file": "svg/Money/empty-wallet-time.svg",
+    "multicolor": false
+  },
+  {
+    "component": "EnjinCoinEnjIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/enjin-coin-(enj).svg",
+    "multicolor": false
+  },
+  {
+    "component": "EosEosIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/eos-(eos).svg",
+    "multicolor": false
+  },
+  {
+    "component": "EssetionalArchiveIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/archive.svg",
+    "multicolor": false
+  },
+  {
+    "component": "EssetionalChartIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/chart.svg",
+    "multicolor": false
+  },
+  {
+    "component": "EssetionalDiscoverIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/discover.svg",
+    "multicolor": false
+  },
+  {
+    "component": "EssetionalFlashCircleIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/flash-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "EssetionalFlashIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/flash.svg",
+    "multicolor": false
+  },
+  {
+    "component": "EssetionalGlassIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/glass.svg",
+    "multicolor": false
+  },
+  {
+    "component": "EssetionalGroup1Icon",
+    "category": "Essetional",
+    "file": "svg/Essetional/group-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "EssetionalGroupIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/group.svg",
+    "multicolor": false
+  },
+  {
+    "component": "EssetionalLampIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/lamp.svg",
+    "multicolor": false
+  },
+  {
+    "component": "EssetionalMouseIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/mouse.svg",
+    "multicolor": false
+  },
+  {
+    "component": "EssetionalRankingIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/ranking.svg",
+    "multicolor": false
+  },
+  {
+    "component": "EssetionalSendIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/send.svg",
+    "multicolor": false
+  },
+  {
+    "component": "EssetionalTriangleIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/triangle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "EssetionalWeightIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/weight.svg",
+    "multicolor": false
+  },
+  {
+    "component": "EthereumClassicEtcIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/ethereum-classic-(etc).svg",
+    "multicolor": false
+  },
+  {
+    "component": "EthereumEthIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/ethereum-(eth).svg",
+    "multicolor": false
+  },
+  {
+    "component": "Export1Icon",
+    "category": "Arrow",
+    "file": "svg/Arrow/export-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Export2Icon",
+    "category": "Arrow",
+    "file": "svg/Arrow/export-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Export3Icon",
+    "category": "Arrow",
+    "file": "svg/Arrow/export-3.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ExportIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/export.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ExternalDriveIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/external-drive.svg",
+    "multicolor": false
+  },
+  {
+    "component": "EyeIcon",
+    "category": "Security",
+    "file": "svg/Security/eye.svg",
+    "multicolor": false
+  },
+  {
+    "component": "EyeSlashIcon",
+    "category": "Security",
+    "file": "svg/Security/eye-slash.svg",
+    "multicolor": false
+  },
+  {
+    "component": "FacebookIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/facebook.svg",
+    "multicolor": false
+  },
+  {
+    "component": "FatrowsIcon",
+    "category": "Grid",
+    "file": "svg/Grid/fatrows.svg",
+    "multicolor": false
+  },
+  {
+    "component": "FavoriteChartIcon",
+    "category": "Business",
+    "file": "svg/Business/favorite-chart.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Figma1Icon",
+    "category": "Crypto",
+    "file": "svg/Crypto/figma-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "FigmaIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/figma.svg",
+    "multicolor": false
+  },
+  {
+    "component": "FilterAddIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/filter-add.svg",
+    "multicolor": false
+  },
+  {
+    "component": "FilterEditIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/filter-edit.svg",
+    "multicolor": false
+  },
+  {
+    "component": "FilterIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/filter.svg",
+    "multicolor": false
+  },
+  {
+    "component": "FilterRemoveIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/filter-remove.svg",
+    "multicolor": false
+  },
+  {
+    "component": "FilterSearchIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/filter-search.svg",
+    "multicolor": false
+  },
+  {
+    "component": "FilterSquareIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/filter-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "FilterTickIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/filter-tick.svg",
+    "multicolor": false
+  },
+  {
+    "component": "FingerCricleIcon",
+    "category": "Security",
+    "file": "svg/Security/finger-cricle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "FingerScanIcon",
+    "category": "Security",
+    "file": "svg/Security/finger-scan.svg",
+    "multicolor": false
+  },
+  {
+    "component": "FirstlineIcon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/firstline.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Flag2Icon",
+    "category": "Essetional",
+    "file": "svg/Essetional/flag-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "FlagIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/flag.svg",
+    "multicolor": false
+  },
+  {
+    "component": "FlashSlashIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/flash-slash.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Folder2Icon",
+    "category": "Files",
+    "file": "svg/Files/folder-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "FolderAddIcon",
+    "category": "Files",
+    "file": "svg/Files/folder-add.svg",
+    "multicolor": false
+  },
+  {
+    "component": "FolderCloudIcon",
+    "category": "Files",
+    "file": "svg/Files/folder-cloud.svg",
+    "multicolor": false
+  },
+  {
+    "component": "FolderConnectionIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/folder-connection.svg",
+    "multicolor": false
+  },
+  {
+    "component": "FolderCrossIcon",
+    "category": "Files",
+    "file": "svg/Files/folder-cross.svg",
+    "multicolor": false
+  },
+  {
+    "component": "FolderFavoriteIcon",
+    "category": "Files",
+    "file": "svg/Files/folder-favorite.svg",
+    "multicolor": false
+  },
+  {
+    "component": "FolderIcon",
+    "category": "Files",
+    "file": "svg/Files/folder.svg",
+    "multicolor": false
+  },
+  {
+    "component": "FolderMinusIcon",
+    "category": "Files",
+    "file": "svg/Files/folder-minus.svg",
+    "multicolor": false
+  },
+  {
+    "component": "FolderOpenIcon",
+    "category": "Files",
+    "file": "svg/Files/folder-open.svg",
+    "multicolor": false
+  },
+  {
+    "component": "FormatCircleIcon",
+    "category": "Grid",
+    "file": "svg/Grid/format-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "FormatSquareIcon",
+    "category": "Grid",
+    "file": "svg/Grid/format-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Forward10SecondsIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/forward-10-seconds.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Forward15SecondsIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/forward-15-seconds.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Forward5SecondsIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/forward-5-seconds.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ForwardIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/forward.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ForwardItemIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/forward-item.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ForwardSquareIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/forward-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Frame2Icon",
+    "category": "Arrow",
+    "file": "svg/Arrow/frame-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "FramerIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/framer.svg",
+    "multicolor": false
+  },
+  {
+    "component": "FtxTokenFttIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/ftx-token-(ftt).svg",
+    "multicolor": false
+  },
+  {
+    "component": "GalleryAddIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/gallery-add.svg",
+    "multicolor": false
+  },
+  {
+    "component": "GalleryEditIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/gallery-edit.svg",
+    "multicolor": false
+  },
+  {
+    "component": "GalleryExportIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/gallery-export.svg",
+    "multicolor": false
+  },
+  {
+    "component": "GalleryFavoriteIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/gallery-favorite.svg",
+    "multicolor": false
+  },
+  {
+    "component": "GalleryIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/gallery.svg",
+    "multicolor": false
+  },
+  {
+    "component": "GalleryImportIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/gallery-import.svg",
+    "multicolor": false
+  },
+  {
+    "component": "GalleryRemoveIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/gallery-remove.svg",
+    "multicolor": false
+  },
+  {
+    "component": "GallerySlashIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/gallery-slash.svg",
+    "multicolor": false
+  },
+  {
+    "component": "GalleryTickIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/gallery-tick.svg",
+    "multicolor": false
+  },
+  {
+    "component": "GameboyIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/gameboy.svg",
+    "multicolor": false
+  },
+  {
+    "component": "GameIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/game.svg",
+    "multicolor": false
+  },
+  {
+    "component": "GasStationIcon",
+    "category": "Car",
+    "file": "svg/Car/gas-station.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Gemini2Icon",
+    "category": "Astrology",
+    "file": "svg/Astrology/gemini-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "GeminiIcon",
+    "category": "Astrology",
+    "file": "svg/Astrology/gemini.svg",
+    "multicolor": false
+  },
+  {
+    "component": "GhostIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/ghost.svg",
+    "multicolor": false
+  },
+  {
+    "component": "GiftIcon",
+    "category": "School, Learning",
+    "file": "svg/School, Learning/gift.svg",
+    "multicolor": false
+  },
+  {
+    "component": "GlobalEditIcon",
+    "category": "Location",
+    "file": "svg/Location/global-edit.svg",
+    "multicolor": false
+  },
+  {
+    "component": "GlobalIcon",
+    "category": "Location",
+    "file": "svg/Location/global.svg",
+    "multicolor": false
+  },
+  {
+    "component": "GlobalRefreshIcon",
+    "category": "Location",
+    "file": "svg/Location/global-refresh.svg",
+    "multicolor": false
+  },
+  {
+    "component": "GlobalSearchIcon",
+    "category": "Location",
+    "file": "svg/Location/global-search.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Google1Icon",
+    "category": "Crypto",
+    "file": "svg/Crypto/google-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "GoogleIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/google.svg",
+    "multicolor": false
+  },
+  {
+    "component": "GooglePlayIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/google-play.svg",
+    "multicolor": false
+  },
+  {
+    "component": "GpsIcon",
+    "category": "Location",
+    "file": "svg/Location/gps.svg",
+    "multicolor": false
+  },
+  {
+    "component": "GpsSlashIcon",
+    "category": "Location",
+    "file": "svg/Location/gps-slash.svg",
+    "multicolor": false
+  },
+  {
+    "component": "GrammerlyIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/grammerly.svg",
+    "multicolor": false
+  },
+  {
+    "component": "GraphIcon",
+    "category": "Business",
+    "file": "svg/Business/graph.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Grid1Icon",
+    "category": "Grid",
+    "file": "svg/Grid/grid-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Grid2Icon",
+    "category": "Grid",
+    "file": "svg/Grid/grid-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Grid3Icon",
+    "category": "Grid",
+    "file": "svg/Grid/grid-3.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Grid4Icon",
+    "category": "Grid",
+    "file": "svg/Grid/grid-4.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Grid5Icon",
+    "category": "Grid",
+    "file": "svg/Grid/grid-5.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Grid6Icon",
+    "category": "Grid",
+    "file": "svg/Grid/grid-6.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Grid7Icon",
+    "category": "Grid",
+    "file": "svg/Grid/grid-7.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Grid8Icon",
+    "category": "Grid",
+    "file": "svg/Grid/grid-8.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Grid9Icon",
+    "category": "Grid",
+    "file": "svg/Grid/grid-9.svg",
+    "multicolor": false
+  },
+  {
+    "component": "GridEditIcon",
+    "category": "Grid",
+    "file": "svg/Grid/grid-edit.svg",
+    "multicolor": false
+  },
+  {
+    "component": "GridEraserIcon",
+    "category": "Grid",
+    "file": "svg/Grid/grid-eraser.svg",
+    "multicolor": false
+  },
+  {
+    "component": "GridFrameIcon",
+    "category": "Grid",
+    "file": "svg/Grid/frame.svg",
+    "multicolor": false
+  },
+  {
+    "component": "GridLockIcon",
+    "category": "Grid",
+    "file": "svg/Grid/grid-lock.svg",
+    "multicolor": false
+  },
+  {
+    "component": "GridMaximizeIcon",
+    "category": "Grid",
+    "file": "svg/Grid/maximize.svg",
+    "multicolor": false
+  },
+  {
+    "component": "GridRotateLeftIcon",
+    "category": "Grid",
+    "file": "svg/Grid/rotate-left.svg",
+    "multicolor": false
+  },
+  {
+    "component": "GridRotateRightIcon",
+    "category": "Grid",
+    "file": "svg/Grid/rotate-right.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Group2Icon",
+    "category": "Essetional",
+    "file": "svg/Essetional/group-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "HappyemojiIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/happyemoji.svg",
+    "multicolor": false
+  },
+  {
+    "component": "HarmonyOneIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/harmony-(one).svg",
+    "multicolor": false
+  },
+  {
+    "component": "HashtagDownIcon",
+    "category": "Programing",
+    "file": "svg/Programing/hashtag-down.svg",
+    "multicolor": false
+  },
+  {
+    "component": "HashtagUpIcon",
+    "category": "Programing",
+    "file": "svg/Programing/hashtag-up.svg",
+    "multicolor": false
+  },
+  {
+    "component": "HeadphoneIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/headphone.svg",
+    "multicolor": false
+  },
+  {
+    "component": "HeadphonesIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/headphones.svg",
+    "multicolor": false
+  },
+  {
+    "component": "HealthIcon",
+    "category": "Business",
+    "file": "svg/Business/health.svg",
+    "multicolor": false
+  },
+  {
+    "component": "HeartAddIcon",
+    "category": "Support, Like, Question",
+    "file": "svg/Support, Like, Question/heart-add.svg",
+    "multicolor": false
+  },
+  {
+    "component": "HeartCircleIcon",
+    "category": "Support, Like, Question",
+    "file": "svg/Support, Like, Question/heart-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "HeartEditIcon",
+    "category": "Support, Like, Question",
+    "file": "svg/Support, Like, Question/heart-edit.svg",
+    "multicolor": false
+  },
+  {
+    "component": "HeartIcon",
+    "category": "Support, Like, Question",
+    "file": "svg/Support, Like, Question/heart.svg",
+    "multicolor": false
+  },
+  {
+    "component": "HeartRemoveIcon",
+    "category": "Support, Like, Question",
+    "file": "svg/Support, Like, Question/heart-remove.svg",
+    "multicolor": false
+  },
+  {
+    "component": "HeartSearchIcon",
+    "category": "Support, Like, Question",
+    "file": "svg/Support, Like, Question/heart-search.svg",
+    "multicolor": false
+  },
+  {
+    "component": "HeartSlashIcon",
+    "category": "Support, Like, Question",
+    "file": "svg/Support, Like, Question/heart-slash.svg",
+    "multicolor": false
+  },
+  {
+    "component": "HeartTickIcon",
+    "category": "Support, Like, Question",
+    "file": "svg/Support, Like, Question/heart-tick.svg",
+    "multicolor": false
+  },
+  {
+    "component": "HederaHashgraphHbarIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/hedera-hashgraph-(hbar).svg",
+    "multicolor": false
+  },
+  {
+    "component": "HexHexIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/hex-(hex).svg",
+    "multicolor": false
+  },
+  {
+    "component": "Hierarchy2Icon",
+    "category": "Programing",
+    "file": "svg/Programing/hierarchy-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Hierarchy3Icon",
+    "category": "Programing",
+    "file": "svg/Programing/hierarchy-3.svg",
+    "multicolor": false
+  },
+  {
+    "component": "HierarchyIcon",
+    "category": "Programing",
+    "file": "svg/Programing/hierarchy.svg",
+    "multicolor": false
+  },
+  {
+    "component": "HierarchySquare2Icon",
+    "category": "Programing",
+    "file": "svg/Programing/hierarchy-square-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "HierarchySquare3Icon",
+    "category": "Programing",
+    "file": "svg/Programing/hierarchy-square-3.svg",
+    "multicolor": false
+  },
+  {
+    "component": "HierarchySquareIcon",
+    "category": "Programing",
+    "file": "svg/Programing/hierarchy-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Home2Icon",
+    "category": "Essetional",
+    "file": "svg/Essetional/home-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "HomeHashtagIcon",
+    "category": "Business",
+    "file": "svg/Business/home-hashtag.svg",
+    "multicolor": false
+  },
+  {
+    "component": "HomeIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/home.svg",
+    "multicolor": false
+  },
+  {
+    "component": "HomeTrendDownIcon",
+    "category": "Business",
+    "file": "svg/Business/home-trend-down.svg",
+    "multicolor": false
+  },
+  {
+    "component": "HomeTrendUpIcon",
+    "category": "Business",
+    "file": "svg/Business/home-trend-up.svg",
+    "multicolor": false
+  },
+  {
+    "component": "HomeWifiIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/home-wifi.svg",
+    "multicolor": false
+  },
+  {
+    "component": "HospitalIcon",
+    "category": "Building",
+    "file": "svg/Building/hospital.svg",
+    "multicolor": false
+  },
+  {
+    "component": "House2Icon",
+    "category": "Building",
+    "file": "svg/Building/house-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "HouseIcon",
+    "category": "Building",
+    "file": "svg/Building/house.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Html3Icon",
+    "category": "Crypto",
+    "file": "svg/Crypto/html-3.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Html5Icon",
+    "category": "Crypto",
+    "file": "svg/Crypto/html-5.svg",
+    "multicolor": false
+  },
+  {
+    "component": "HuobiTokenHtIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/huobi-token-(ht).svg",
+    "multicolor": false
+  },
+  {
+    "component": "Icon24SupportIcon",
+    "category": "Support, Like, Question",
+    "file": "svg/Support, Like, Question/24-support.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Icon3dcubeIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/3dcube.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Icon3dCubeScanIcon",
+    "category": "Delivery",
+    "file": "svg/Delivery/3d-cube-scan.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Icon3dRotateIcon",
+    "category": "Delivery",
+    "file": "svg/Delivery/3d-rotate.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Icon3dSquareIcon",
+    "category": "Delivery",
+    "file": "svg/Delivery/3d-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Icon3fullIcon",
+    "category": "Essetional/battery-2",
+    "file": "svg/Essetional/battery-2/3full.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Icon3squareIcon",
+    "category": "Grid",
+    "file": "svg/Grid/3square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "IconIcxIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/icon-(icx).svg",
+    "multicolor": false
+  },
+  {
+    "component": "IllustratorIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/illustrator.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ImageIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/image.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Import1Icon",
+    "category": "Arrow",
+    "file": "svg/Arrow/import-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Import2Icon",
+    "category": "Arrow",
+    "file": "svg/Arrow/import-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ImportIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/import.svg",
+    "multicolor": false
+  },
+  {
+    "component": "InfoCircleIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/info-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "InformationIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/information.svg",
+    "multicolor": false
+  },
+  {
+    "component": "InstagramIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/instagram.svg",
+    "multicolor": false
+  },
+  {
+    "component": "IostIostIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/iost-(iost).svg",
+    "multicolor": false
+  },
+  {
+    "component": "JavaScriptIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/java-script.svg",
+    "multicolor": false
+  },
+  {
+    "component": "JsIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/js.svg",
+    "multicolor": false
+  },
+  {
+    "component": "JudgeIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/judge.svg",
+    "multicolor": false
+  },
+  {
+    "component": "KanbanIcon",
+    "category": "Grid",
+    "file": "svg/Grid/kanban.svg",
+    "multicolor": false
+  },
+  {
+    "component": "KeyboardIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/keyboard.svg",
+    "multicolor": false
+  },
+  {
+    "component": "KeyboardOpenIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/keyboard-open.svg",
+    "multicolor": false
+  },
+  {
+    "component": "KeyIcon",
+    "category": "Security",
+    "file": "svg/Security/key.svg",
+    "multicolor": false
+  },
+  {
+    "component": "KeySquareIcon",
+    "category": "Security",
+    "file": "svg/Security/key-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "KyberNetworkKncIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/kyber-network-(knc).svg",
+    "multicolor": false
+  },
+  {
+    "component": "LampChargeIcon",
+    "category": "Notifications",
+    "file": "svg/Notifications/lamp-charge.svg",
+    "multicolor": false
+  },
+  {
+    "component": "LampOnIcon",
+    "category": "Notifications",
+    "file": "svg/Notifications/lamp-on.svg",
+    "multicolor": false
+  },
+  {
+    "component": "LampSlashIcon",
+    "category": "Notifications",
+    "file": "svg/Notifications/lamp-slash.svg",
+    "multicolor": false
+  },
+  {
+    "component": "LanguageCircleIcon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/language-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "LanguageSquareIcon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/language-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "LayerIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/layer.svg",
+    "multicolor": false
+  },
+  {
+    "component": "LevelIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/level.svg",
+    "multicolor": false
+  },
+  {
+    "component": "LifebuoyIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/lifebuoy.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Like1Icon",
+    "category": "Support, Like, Question",
+    "file": "svg/Support, Like, Question/like-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "LikeDislikeIcon",
+    "category": "Support, Like, Question",
+    "file": "svg/Support, Like, Question/like-dislike.svg",
+    "multicolor": false
+  },
+  {
+    "component": "LikeIcon",
+    "category": "Support, Like, Question",
+    "file": "svg/Support, Like, Question/like.svg",
+    "multicolor": false
+  },
+  {
+    "component": "LikeShapesIcon",
+    "category": "Support, Like, Question",
+    "file": "svg/Support, Like, Question/like-shapes.svg",
+    "multicolor": false
+  },
+  {
+    "component": "LikeTagIcon",
+    "category": "Support, Like, Question",
+    "file": "svg/Support, Like, Question/like-tag.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Link1Icon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/link-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Link21Icon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/link-21.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Link2Icon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/link-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "LinkCircleIcon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/link-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "LinkIcon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/link.svg",
+    "multicolor": false
+  },
+  {
+    "component": "LinkSquareIcon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/link-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "LitecoinLtcIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/litecoin(ltc).svg",
+    "multicolor": false
+  },
+  {
+    "component": "LocationAddIcon",
+    "category": "Location",
+    "file": "svg/Location/location-add.svg",
+    "multicolor": false
+  },
+  {
+    "component": "LocationCrossIcon",
+    "category": "Location",
+    "file": "svg/Location/location-cross.svg",
+    "multicolor": false
+  },
+  {
+    "component": "LocationDiscoverIcon",
+    "category": "Location",
+    "file": "svg/Location/discover.svg",
+    "multicolor": false
+  },
+  {
+    "component": "LocationIcon",
+    "category": "Location",
+    "file": "svg/Location/location.svg",
+    "multicolor": false
+  },
+  {
+    "component": "LocationMinusIcon",
+    "category": "Location",
+    "file": "svg/Location/location-minus.svg",
+    "multicolor": false
+  },
+  {
+    "component": "LocationRadarIcon",
+    "category": "Location",
+    "file": "svg/Location/radar.svg",
+    "multicolor": false
+  },
+  {
+    "component": "LocationSlashIcon",
+    "category": "Location",
+    "file": "svg/Location/location-slash.svg",
+    "multicolor": false
+  },
+  {
+    "component": "LocationTickIcon",
+    "category": "Location",
+    "file": "svg/Location/location-tick.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Lock1Icon",
+    "category": "Security",
+    "file": "svg/Security/lock-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "LockCircleIcon",
+    "category": "Security",
+    "file": "svg/Security/lock-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "LockIcon",
+    "category": "Security",
+    "file": "svg/Security/lock.svg",
+    "multicolor": false
+  },
+  {
+    "component": "LockSlashIcon",
+    "category": "Security",
+    "file": "svg/Security/lock-slash.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Login1Icon",
+    "category": "Arrow",
+    "file": "svg/Arrow/login-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "LoginIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/login.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Logout1Icon",
+    "category": "Arrow",
+    "file": "svg/Arrow/logout-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "LogoutIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/logout.svg",
+    "multicolor": false
+  },
+  {
+    "component": "LovelyIcon",
+    "category": "Support, Like, Question",
+    "file": "svg/Support, Like, Question/lovely.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MagicpenIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/magicpen.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MagicStarIcon",
+    "category": "Support, Like, Question",
+    "file": "svg/Support, Like, Question/magic-star.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MainComponentIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/main-component.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MakerMkrIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/maker-(mkr).svg",
+    "multicolor": false
+  },
+  {
+    "component": "ManIcon",
+    "category": "Astrology",
+    "file": "svg/Astrology/man.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Map1Icon",
+    "category": "Location",
+    "file": "svg/Location/map-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MapIcon",
+    "category": "Location",
+    "file": "svg/Location/map.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Mask1Icon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/mask-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Mask2Icon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/mask-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MaskIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/mask.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MathIcon",
+    "category": "Money",
+    "file": "svg/Money/math.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Maximize1Icon",
+    "category": "Grid",
+    "file": "svg/Grid/maximize-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Maximize2Icon",
+    "category": "Grid",
+    "file": "svg/Grid/maximize-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Maximize3Icon",
+    "category": "Grid",
+    "file": "svg/Grid/maximize-3.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Maximize4Icon",
+    "category": "Grid",
+    "file": "svg/Grid/maximize-4.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MaximizeCircleIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/maximize-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MedalIcon",
+    "category": "Support, Like, Question",
+    "file": "svg/Support, Like, Question/medal.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MedalStarIcon",
+    "category": "Support, Like, Question",
+    "file": "svg/Support, Like, Question/medal-star.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MenuIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/menu.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Message2Icon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/message-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MessageAdd1Icon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/message-add-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MessageAddIcon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/message-add.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MessageCircleIcon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/message-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MessageEditIcon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/message-edit.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MessageFavoriteIcon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/message-favorite.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MessageIcon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/message.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MessageMinusIcon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/message-minus.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MessageNotifIcon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/message-notif.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MessageProgrammingIcon",
+    "category": "Programing",
+    "file": "svg/Programing/message-programming.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MessageQuestionIcon",
+    "category": "Support, Like, Question",
+    "file": "svg/Support, Like, Question/message-question.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MessageRemoveIcon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/message-remove.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Messages1Icon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/messages-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Messages2Icon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/messages-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Messages3Icon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/messages-3.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MessageSearchIcon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/message-search.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MessagesIcon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/messages.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MessageSquareIcon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/message-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MessageText1Icon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/message-text-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MessageTextIcon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/message-text.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MessageTickIcon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/message-tick.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MessageTimeIcon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/message-time.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MessengerIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/messenger.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Microphone2Icon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/microphone-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MicrophoneIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/microphone.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MicrophoneSlash1Icon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/microphone-slash-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MicrophoneSlashIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/microphone-slash.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MicroscopeIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/microscope.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MilkIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/milk.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MiniMusicSqaureIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/mini-music-sqaure.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MinusCirlceIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/minus-cirlce.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MinusIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/minus.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MinusSquareIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/minus-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MirrorIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/mirror.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MirroringScreenIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/mirroring-screen.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MobileIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/mobile.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MobileProgrammingIcon",
+    "category": "Programing",
+    "file": "svg/Programing/mobile-programming.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MoneroXmrIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/monero-(xmr).svg",
+    "multicolor": false
+  },
+  {
+    "component": "Money2Icon",
+    "category": "Money",
+    "file": "svg/Money/money-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Money3Icon",
+    "category": "Money",
+    "file": "svg/Money/money-3.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Money4Icon",
+    "category": "Money",
+    "file": "svg/Money/money-4.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MoneyAddIcon",
+    "category": "Money",
+    "file": "svg/Money/money-add.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MoneyArchiveIcon",
+    "category": "Money",
+    "file": "svg/Money/archive.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MoneyChangeIcon",
+    "category": "Money",
+    "file": "svg/Money/money-change.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MoneyForbiddenIcon",
+    "category": "Money",
+    "file": "svg/Money/money-forbidden.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MoneyGroup1Icon",
+    "category": "Money",
+    "file": "svg/Money/group-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MoneyGroupIcon",
+    "category": "Money",
+    "file": "svg/Money/group.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MoneyIcon",
+    "category": "Money",
+    "file": "svg/Money/money.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MoneyReciveIcon",
+    "category": "Money",
+    "file": "svg/Money/money-recive.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MoneyRemoveIcon",
+    "category": "Money",
+    "file": "svg/Money/money-remove.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MoneySendIcon",
+    "category": "Money",
+    "file": "svg/Money/money-send.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MoneysIcon",
+    "category": "Money",
+    "file": "svg/Money/moneys.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MoneyTickIcon",
+    "category": "Money",
+    "file": "svg/Money/money-tick.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MoneyTimeIcon",
+    "category": "Money",
+    "file": "svg/Money/money-time.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MonitorIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/monitor.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MonitorMobbileIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/monitor-mobbile.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MonitorRecorderIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/monitor-recorder.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MoonIcon",
+    "category": "Weather",
+    "file": "svg/Weather/moon.svg",
+    "multicolor": false
+  },
+  {
+    "component": "More2Icon",
+    "category": "Settings",
+    "file": "svg/Settings/more-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MoreCircleIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/more-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MoreIcon",
+    "category": "Settings",
+    "file": "svg/Settings/more.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MoreSquareIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/more-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MouseCircleIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/mouse-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MouseSquareIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/mouse-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MusicCircleIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/music-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MusicDashboardIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/music-dashboard.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MusicFilterIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/music-filter.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MusicIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/music.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MusicLibrary2Icon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/music-library-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MusicnoteIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/musicnote.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MusicPlayIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/music-play.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MusicPlaylistIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/music-playlist.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MusicSquareAddIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/music-square-add.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MusicSquareIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/music-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MusicSquareRemoveIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/music-square-remove.svg",
+    "multicolor": false
+  },
+  {
+    "component": "MusicSquareSearchIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/music-square-search.svg",
+    "multicolor": false
+  },
+  {
+    "component": "NebulasNasIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/nebulas-(nas).svg",
+    "multicolor": false
+  },
+  {
+    "component": "NemXemIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/nem-(xem).svg",
+    "multicolor": false
+  },
+  {
+    "component": "NexoNexoIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/nexo-(nexo).svg",
+    "multicolor": false
+  },
+  {
+    "component": "NextIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/next.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Note2Icon",
+    "category": "School, Learning",
+    "file": "svg/School, Learning/note-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "NoteIcon",
+    "category": "School, Learning",
+    "file": "svg/School, Learning/note.svg",
+    "multicolor": false
+  },
+  {
+    "component": "NoteSquareIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/note-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Notification1Icon",
+    "category": "Notifications",
+    "file": "svg/Notifications/notification-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "NotificationBingIcon",
+    "category": "Notifications",
+    "file": "svg/Notifications/notification-bing.svg",
+    "multicolor": false
+  },
+  {
+    "component": "NotificationCircleIcon",
+    "category": "Notifications",
+    "file": "svg/Notifications/notification-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "NotificationFavoriteIcon",
+    "category": "Notifications",
+    "file": "svg/Notifications/notification-favorite.svg",
+    "multicolor": false
+  },
+  {
+    "component": "NotificationIcon",
+    "category": "Notifications",
+    "file": "svg/Notifications/notification.svg",
+    "multicolor": false
+  },
+  {
+    "component": "NotificationStatusIcon",
+    "category": "Notifications",
+    "file": "svg/Notifications/notification-status.svg",
+    "multicolor": false
+  },
+  {
+    "component": "OceanProtocolOceanIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/ocean-protocol-(ocean).svg",
+    "multicolor": false
+  },
+  {
+    "component": "OkbOkbIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/okb-(okb).svg",
+    "multicolor": false
+  },
+  {
+    "component": "OmegaCircleIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/omega-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "OmegaSquareIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/omega-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "OntologyOntIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/ontology-(ont).svg",
+    "multicolor": false
+  },
+  {
+    "component": "PaintbucketIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/paintbucket.svg",
+    "multicolor": true
+  },
+  {
+    "component": "Paperclip2Icon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/paperclip-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "PaperclipIcon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/paperclip.svg",
+    "multicolor": false
+  },
+  {
+    "component": "PasswordCheckIcon",
+    "category": "Security",
+    "file": "svg/Security/password-check.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Path2Icon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/path-2.svg",
+    "multicolor": true
+  },
+  {
+    "component": "PathIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/path.svg",
+    "multicolor": true
+  },
+  {
+    "component": "PathSquareIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/path-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "PauseCircleIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/pause-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "PauseIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/pause.svg",
+    "multicolor": false
+  },
+  {
+    "component": "PaypalIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/paypal.svg",
+    "multicolor": false
+  },
+  {
+    "component": "PenAddIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/pen-add.svg",
+    "multicolor": false
+  },
+  {
+    "component": "PenCloseIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/pen-close.svg",
+    "multicolor": false
+  },
+  {
+    "component": "PenRemoveIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/pen-remove.svg",
+    "multicolor": false
+  },
+  {
+    "component": "PenTool2Icon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/pen-tool-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "PenToolIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/pen-tool.svg",
+    "multicolor": false
+  },
+  {
+    "component": "PeopleIcon",
+    "category": "Users",
+    "file": "svg/Users/people.svg",
+    "multicolor": false
+  },
+  {
+    "component": "PercentageSquareIcon",
+    "category": "Money",
+    "file": "svg/Money/percentage-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "PersonalcardIcon",
+    "category": "Business",
+    "file": "svg/Business/personalcard.svg",
+    "multicolor": false
+  },
+  {
+    "component": "PetIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/pet.svg",
+    "multicolor": false
+  },
+  {
+    "component": "PharagraphspacingIcon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/pharagraphspacing.svg",
+    "multicolor": false
+  },
+  {
+    "component": "PhotoshopIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/photoshop.svg",
+    "multicolor": false
+  },
+  {
+    "component": "PictureFrameIcon",
+    "category": "Location",
+    "file": "svg/Location/picture-frame.svg",
+    "multicolor": false
+  },
+  {
+    "component": "PlayAddIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/play-add.svg",
+    "multicolor": false
+  },
+  {
+    "component": "PlayCircleIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/play-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "PlayCricleIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/play-cricle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "PlayIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/play.svg",
+    "multicolor": false
+  },
+  {
+    "component": "PlayRemoveIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/play-remove.svg",
+    "multicolor": false
+  },
+  {
+    "component": "PolkadotDotIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/polkadot-(dot).svg",
+    "multicolor": false
+  },
+  {
+    "component": "PolygonMaticIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/polygon-(matic).svg",
+    "multicolor": false
+  },
+  {
+    "component": "PolyswarmNctIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/polyswarm-(nct).svg",
+    "multicolor": false
+  },
+  {
+    "component": "PresentionChartIcon",
+    "category": "Business",
+    "file": "svg/Business/presention-chart.svg",
+    "multicolor": false
+  },
+  {
+    "component": "PreviousIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/previous.svg",
+    "multicolor": false
+  },
+  {
+    "component": "PrinterIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/printer.svg",
+    "multicolor": false
+  },
+  {
+    "component": "PrinterSlashIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/printer-slash.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Profile2userIcon",
+    "category": "Users",
+    "file": "svg/Users/profile-2user.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ProfileAddIcon",
+    "category": "Users",
+    "file": "svg/Users/profile-add.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ProfileCircleIcon",
+    "category": "Users",
+    "file": "svg/Users/profile-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ProfileDeleteIcon",
+    "category": "Users",
+    "file": "svg/Users/profile-delete.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ProfileIcon",
+    "category": "Users",
+    "file": "svg/Users/profile.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ProfileRemoveIcon",
+    "category": "Users",
+    "file": "svg/Users/profile-remove.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ProfileTickIcon",
+    "category": "Users",
+    "file": "svg/Users/profile-tick.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ProgramingHashtagIcon",
+    "category": "Programing",
+    "file": "svg/Programing/hashtag.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ProgrammingArrowIcon",
+    "category": "Programing",
+    "file": "svg/Programing/programming-arrow.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ProgrammingArrowsIcon",
+    "category": "Programing",
+    "file": "svg/Programing/programming-arrows.svg",
+    "multicolor": false
+  },
+  {
+    "component": "PythonIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/python.svg",
+    "multicolor": false
+  },
+  {
+    "component": "QuantQntIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/quant-(qnt).svg",
+    "multicolor": false
+  },
+  {
+    "component": "QuoteDownCircleIcon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/quote-down-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "QuoteDownIcon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/quote-down.svg",
+    "multicolor": false
+  },
+  {
+    "component": "QuoteDownSquareIcon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/quote-down-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "QuoteUpCircleIcon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/quote-up-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "QuoteUpIcon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/quote-up.svg",
+    "multicolor": false
+  },
+  {
+    "component": "QuoteUpSquareIcon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/quote-up-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Radar2Icon",
+    "category": "Location",
+    "file": "svg/Location/radar-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "RadioIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/radio.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Ram2Icon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/ram-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "RamIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/ram.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Receipt1Icon",
+    "category": "Money",
+    "file": "svg/Money/receipt-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Receipt21Icon",
+    "category": "Money",
+    "file": "svg/Money/receipt-2-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Receipt2Icon",
+    "category": "Money",
+    "file": "svg/Money/receipt-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ReceiptAddIcon",
+    "category": "Money",
+    "file": "svg/Money/receipt-add.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ReceiptDiscountIcon",
+    "category": "Money",
+    "file": "svg/Money/receipt-discount.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ReceiptDisscountIcon",
+    "category": "Money",
+    "file": "svg/Money/receipt-disscount.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ReceiptEditIcon",
+    "category": "Money",
+    "file": "svg/Money/receipt-edit.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ReceiptIcon",
+    "category": "Money",
+    "file": "svg/Money/receipt.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ReceiptItemIcon",
+    "category": "Money",
+    "file": "svg/Money/receipt-item.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ReceiptMinusIcon",
+    "category": "Money",
+    "file": "svg/Money/receipt-minus.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ReceiptSearchIcon",
+    "category": "Money",
+    "file": "svg/Money/receipt-search.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ReceiptSquareIcon",
+    "category": "Archive",
+    "file": "svg/Archive/receipt-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ReceiptTextIcon",
+    "category": "Money",
+    "file": "svg/Money/receipt-text.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ReceivedIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/received.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ReceiveSquare2Icon",
+    "category": "Arrow",
+    "file": "svg/Arrow/receive-square-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ReceiveSquareIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/receive-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "RecordCircleIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/record-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "RecordIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/record.svg",
+    "multicolor": false
+  },
+  {
+    "component": "RecoveryConvertIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/recovery-convert.svg",
+    "multicolor": false
+  },
+  {
+    "component": "RedoIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/redo.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Refresh2Icon",
+    "category": "Arrow",
+    "file": "svg/Arrow/refresh-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "RefreshCircleIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/refresh-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "RefreshIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/refresh.svg",
+    "multicolor": false
+  },
+  {
+    "component": "RefreshLeftSquareIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/refresh-left-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "RefreshRightSquareIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/refresh-right-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "RefreshSquare2Icon",
+    "category": "Arrow",
+    "file": "svg/Arrow/refresh-square-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "RepeatCircleIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/repeat-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "RepeateMusicIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/repeate-music.svg",
+    "multicolor": false
+  },
+  {
+    "component": "RepeateOneIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/repeate-one.svg",
+    "multicolor": false
+  },
+  {
+    "component": "RepeatIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/repeat.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ReserveIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/reserve.svg",
+    "multicolor": false
+  },
+  {
+    "component": "RouteSquareIcon",
+    "category": "Location",
+    "file": "svg/Location/route-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Routing2Icon",
+    "category": "Location",
+    "file": "svg/Location/routing-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "RoutingIcon",
+    "category": "Location",
+    "file": "svg/Location/routing.svg",
+    "multicolor": false
+  },
+  {
+    "component": "RowHorizontalIcon",
+    "category": "Grid",
+    "file": "svg/Grid/row-horizontal.svg",
+    "multicolor": false
+  },
+  {
+    "component": "RowVerticalIcon",
+    "category": "Grid",
+    "file": "svg/Grid/row-vertical.svg",
+    "multicolor": false
+  },
+  {
+    "component": "RulerIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/ruler.svg",
+    "multicolor": true
+  },
+  {
+    "component": "RulerPenIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/ruler&pen.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SafeHomeIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/safe-home.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SagittariusIcon",
+    "category": "Astrology",
+    "file": "svg/Astrology/sagittarius.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Save2Icon",
+    "category": "Archive",
+    "file": "svg/Archive/save-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SaveAddIcon",
+    "category": "Archive",
+    "file": "svg/Archive/save-add.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SaveMinusIcon",
+    "category": "Archive",
+    "file": "svg/Archive/save-minus.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SaveRemoveIcon",
+    "category": "Archive",
+    "file": "svg/Archive/save-remove.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ScanBarcodeIcon",
+    "category": "Security",
+    "file": "svg/Security/scan-barcode.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ScanIcon",
+    "category": "Security",
+    "file": "svg/Security/scan.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ScannerIcon",
+    "category": "Security",
+    "file": "svg/Security/scanner.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ScanningIcon",
+    "category": "Security",
+    "file": "svg/Security/scanning.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ScreenmirroringIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/screenmirroring.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ScrollIcon",
+    "category": "Programing",
+    "file": "svg/Programing/scroll.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SearchFavorite1Icon",
+    "category": "Search",
+    "file": "svg/Search/search-favorite-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SearchFavoriteIcon",
+    "category": "Search",
+    "file": "svg/Search/search-favorite.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SearchNormal1Icon",
+    "category": "Search",
+    "file": "svg/Search/search-normal-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SearchNormalIcon",
+    "category": "Search",
+    "file": "svg/Search/search-normal.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SearchStatus1Icon",
+    "category": "Search",
+    "file": "svg/Search/search-status-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SearchStatusIcon",
+    "category": "Search",
+    "file": "svg/Search/search-status.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SearchZoomIn1Icon",
+    "category": "Search",
+    "file": "svg/Search/search-zoom-in-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SearchZoomInIcon",
+    "category": "Search",
+    "file": "svg/Search/search-zoom-in.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SearchZoomOut1Icon",
+    "category": "Search",
+    "file": "svg/Search/search-zoom-out-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SearchZoomOutIcon",
+    "category": "Search",
+    "file": "svg/Search/search-zoom-out.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SecurityCardIcon",
+    "category": "Money",
+    "file": "svg/Money/security-card.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SecurityIcon",
+    "category": "Security",
+    "file": "svg/Security/security.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SecurityRadarIcon",
+    "category": "Security",
+    "file": "svg/Security/radar.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SecuritySafeIcon",
+    "category": "Security",
+    "file": "svg/Security/security-safe.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SecurityTimeIcon",
+    "category": "Time",
+    "file": "svg/Time/security-time.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SecurityUserIcon",
+    "category": "Security",
+    "file": "svg/Security/security-user.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Send2Icon",
+    "category": "Essetional",
+    "file": "svg/Essetional/send-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SendSqaure2Icon",
+    "category": "Arrow",
+    "file": "svg/Arrow/send-sqaure-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SendSquareIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/send-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Setting2Icon",
+    "category": "Settings",
+    "file": "svg/Settings/setting-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Setting3Icon",
+    "category": "Settings",
+    "file": "svg/Settings/setting-3.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Setting4Icon",
+    "category": "Settings",
+    "file": "svg/Settings/setting-4.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Setting5Icon",
+    "category": "Settings",
+    "file": "svg/Settings/setting-5.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SettingIcon",
+    "category": "Settings",
+    "file": "svg/Settings/setting.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Shapes1Icon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/shapes-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ShapesIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/shapes.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ShareIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/share.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ShieldCrossIcon",
+    "category": "Security",
+    "file": "svg/Security/shield-cross.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ShieldIcon",
+    "category": "Security",
+    "file": "svg/Security/shield.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ShieldSearchIcon",
+    "category": "Security",
+    "file": "svg/Security/shield-search.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ShieldSecurityIcon",
+    "category": "Security",
+    "file": "svg/Security/shield-security.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ShieldSlashIcon",
+    "category": "Security",
+    "file": "svg/Security/shield-slash.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ShieldTickIcon",
+    "category": "Security",
+    "file": "svg/Security/shield-tick.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ShipIcon",
+    "category": "Car",
+    "file": "svg/Car/ship.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SiacoinScIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/siacoin-(sc).svg",
+    "multicolor": false
+  },
+  {
+    "component": "SidebarBottomIcon",
+    "category": "Programing",
+    "file": "svg/Programing/sidebar-bottom.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SidebarLeftIcon",
+    "category": "Programing",
+    "file": "svg/Programing/sidebar-left.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SidebarRightIcon",
+    "category": "Programing",
+    "file": "svg/Programing/sidebar-right.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SidebarTopIcon",
+    "category": "Programing",
+    "file": "svg/Programing/sidebar-top.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SignpostIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/signpost.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Simcard1Icon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/simcard-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Simcard2Icon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/simcard-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SimcardIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/simcard.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SizeIcon",
+    "category": "Design, Tools",
+    "file": "svg/Design, Tools/size.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SlackIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/slack.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SlashIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/slash.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SliderHorizontal1Icon",
+    "category": "Grid",
+    "file": "svg/Grid/slider-horizontal-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SliderHorizontalIcon",
+    "category": "Grid",
+    "file": "svg/Grid/slider-horizontal.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SliderIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/slider.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SliderVertical1Icon",
+    "category": "Grid",
+    "file": "svg/Grid/slider-vertical-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SliderVerticalIcon",
+    "category": "Grid",
+    "file": "svg/Grid/slider-vertical.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SmallcapsIcon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/smallcaps.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SmartCarIcon",
+    "category": "Car",
+    "file": "svg/Car/smart-car.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SmartHomeIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/smart-home.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SmileysIcon",
+    "category": "Support, Like, Question",
+    "file": "svg/Support, Like, Question/smileys.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SmsEditIcon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/sms-edit.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SmsIcon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/sms.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SmsNotificationIcon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/sms-notification.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SmsSearchIcon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/sms-search.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SmsStarIcon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/sms-star.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SmsTrackingIcon",
+    "category": "Emails, Messages",
+    "file": "svg/Emails, Messages/sms-tracking.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SnapchatIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/snapchat.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SolanaSolIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/solana-(sol).svg",
+    "multicolor": false
+  },
+  {
+    "component": "SortIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/sort.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SoundIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/sound.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SpeakerIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/speaker.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SpeedometerIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/speedometer.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SpotifyIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/spotify.svg",
+    "multicolor": false
+  },
+  {
+    "component": "StacksStxIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/stacks-(stx).svg",
+    "multicolor": false
+  },
+  {
+    "component": "StarIcon",
+    "category": "Support, Like, Question",
+    "file": "svg/Support, Like, Question/star.svg",
+    "multicolor": false
+  },
+  {
+    "component": "StarSlashIcon",
+    "category": "Support, Like, Question",
+    "file": "svg/Support, Like, Question/star-slash.svg",
+    "multicolor": false
+  },
+  {
+    "component": "StatusIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/status.svg",
+    "multicolor": false
+  },
+  {
+    "component": "StatusUpIcon",
+    "category": "Business",
+    "file": "svg/Business/status-up.svg",
+    "multicolor": false
+  },
+  {
+    "component": "StellarXlmIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/stellar-(xlm).svg",
+    "multicolor": false
+  },
+  {
+    "component": "StickerIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/sticker.svg",
+    "multicolor": false
+  },
+  {
+    "component": "StopCircleIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/stop-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "StopIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/stop.svg",
+    "multicolor": false
+  },
+  {
+    "component": "StoryIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/story.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Strongbox2Icon",
+    "category": "Money",
+    "file": "svg/Money/strongbox-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "StrongboxIcon",
+    "category": "Money",
+    "file": "svg/Money/strongbox.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SubtitleIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/subtitle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Sun1Icon",
+    "category": "Weather",
+    "file": "svg/Weather/sun-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SunFogIcon",
+    "category": "Weather",
+    "file": "svg/Weather/sun-fog.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SunIcon",
+    "category": "Weather",
+    "file": "svg/Weather/sun.svg",
+    "multicolor": false
+  },
+  {
+    "component": "SupportLikeQuestionRankingIcon",
+    "category": "Support, Like, Question",
+    "file": "svg/Support, Like, Question/ranking.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Tag2Icon",
+    "category": "Money",
+    "file": "svg/Money/tag-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TagCrossIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/tag-cross.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TagIcon",
+    "category": "Money",
+    "file": "svg/Money/tag.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TagRightIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/tag-right.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TagUserIcon",
+    "category": "Users",
+    "file": "svg/Users/tag-user.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TaskSquareIcon",
+    "category": "Content, Edit",
+    "file": "svg/Content, Edit/task-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TeacherIcon",
+    "category": "School, Learning",
+    "file": "svg/School, Learning/teacher.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TenxPayIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/tenx-(pay).svg",
+    "multicolor": false
+  },
+  {
+    "component": "TetherUsdtIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/tether-(usdt).svg",
+    "multicolor": false
+  },
+  {
+    "component": "TextalignCenterIcon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/textalign-center.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TextalignJustifycenterIcon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/textalign-justifycenter.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TextalignJustifyleftIcon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/textalign-justifyleft.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TextalignJustifyrightIcon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/textalign-justifyright.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TextalignLeftIcon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/textalign-left.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TextalignRightIcon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/textalign-right.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TextBlockIcon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/text-block.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TextBoldIcon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/text-bold.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TextIcon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/text.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TextItalicIcon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/text-italic.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TextUnderlineIcon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/text-underline.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TheGraphGrtIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/the-graph-(grt).svg",
+    "multicolor": false
+  },
+  {
+    "component": "ThetaThetaIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/theta-(theta).svg",
+    "multicolor": false
+  },
+  {
+    "component": "ThorchainRuneIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/thorchain-(rune).svg",
+    "multicolor": false
+  },
+  {
+    "component": "TickCircleIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/tick-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Ticket2Icon",
+    "category": "Money",
+    "file": "svg/Money/ticket-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TicketDiscountIcon",
+    "category": "Money",
+    "file": "svg/Money/ticket-discount.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TicketExpiredIcon",
+    "category": "Money",
+    "file": "svg/Money/ticket-expired.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TicketIcon",
+    "category": "Money",
+    "file": "svg/Money/ticket.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TicketStarIcon",
+    "category": "Money",
+    "file": "svg/Money/ticket-star.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TickSquareIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/tick-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TimeClockIcon",
+    "category": "Time",
+    "file": "svg/Time/clock.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Timer1Icon",
+    "category": "Time",
+    "file": "svg/Time/timer-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TimerIcon",
+    "category": "Time",
+    "file": "svg/Time/timer.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TimerPauseIcon",
+    "category": "Time",
+    "file": "svg/Time/timer-pause.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TimerStartIcon",
+    "category": "Time",
+    "file": "svg/Time/timer-start.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ToggleOffCircleIcon",
+    "category": "Settings",
+    "file": "svg/Settings/toggle-off-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ToggleOffIcon",
+    "category": "Settings",
+    "file": "svg/Settings/toggle-off.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ToggleOnCircleIcon",
+    "category": "Settings",
+    "file": "svg/Settings/toggle-on-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ToggleOnIcon",
+    "category": "Settings",
+    "file": "svg/Settings/toggle-on.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TransactionMinusIcon",
+    "category": "Money",
+    "file": "svg/Money/transaction-minus.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TranslateIcon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/translate.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TrashIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/trash.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TreeIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/tree.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TrelloIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/trello.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TrendDownIcon",
+    "category": "Business",
+    "file": "svg/Business/trend-down.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TrendUpIcon",
+    "category": "Business",
+    "file": "svg/Business/trend-up.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TrontronTrxIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/trontron-(trx).svg",
+    "multicolor": false
+  },
+  {
+    "component": "TruckRemoveIcon",
+    "category": "Delivery",
+    "file": "svg/Delivery/truck-remove.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TruckTickIcon",
+    "category": "Delivery",
+    "file": "svg/Delivery/truck-tick.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TruckTimeIcon",
+    "category": "Delivery",
+    "file": "svg/Delivery/truck-time.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TrushSquareIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/trush-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TwitchIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/twitch.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TypeParagraphCharacterEraserIcon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/eraser.svg",
+    "multicolor": false
+  },
+  {
+    "component": "TypeParagraphCharacterMaximizeIcon",
+    "category": "Type, Paragraph, Character",
+    "file": "svg/Type, Paragraph, Character/maximize.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Ui8Icon",
+    "category": "Crypto",
+    "file": "svg/Crypto/ui8.svg",
+    "multicolor": false
+  },
+  {
+    "component": "UndoIcon",
+    "category": "Arrow",
+    "file": "svg/Arrow/undo.svg",
+    "multicolor": false
+  },
+  {
+    "component": "UnlimitedIcon",
+    "category": "Support, Like, Question",
+    "file": "svg/Support, Like, Question/unlimited.svg",
+    "multicolor": false
+  },
+  {
+    "component": "UnlockIcon",
+    "category": "Security",
+    "file": "svg/Security/unlock.svg",
+    "multicolor": false
+  },
+  {
+    "component": "UsdCoinUsdcIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/usd-coin-(usdc).svg",
+    "multicolor": false
+  },
+  {
+    "component": "UserAddIcon",
+    "category": "Users",
+    "file": "svg/Users/user-add.svg",
+    "multicolor": false
+  },
+  {
+    "component": "UserCirlceAddIcon",
+    "category": "Users",
+    "file": "svg/Users/user-cirlce-add.svg",
+    "multicolor": false
+  },
+  {
+    "component": "UserEditIcon",
+    "category": "Users",
+    "file": "svg/Users/user-edit.svg",
+    "multicolor": false
+  },
+  {
+    "component": "UserIcon",
+    "category": "Users",
+    "file": "svg/Users/user.svg",
+    "multicolor": false
+  },
+  {
+    "component": "UserMinusIcon",
+    "category": "Users",
+    "file": "svg/Users/user-minus.svg",
+    "multicolor": false
+  },
+  {
+    "component": "UserOctagonIcon",
+    "category": "Users",
+    "file": "svg/Users/user-octagon.svg",
+    "multicolor": false
+  },
+  {
+    "component": "UserRemoveIcon",
+    "category": "Users",
+    "file": "svg/Users/user-remove.svg",
+    "multicolor": false
+  },
+  {
+    "component": "UserSearchIcon",
+    "category": "Users",
+    "file": "svg/Users/user-search.svg",
+    "multicolor": false
+  },
+  {
+    "component": "UserSquareIcon",
+    "category": "Users",
+    "file": "svg/Users/user-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "UserTagIcon",
+    "category": "Users",
+    "file": "svg/Users/user-tag.svg",
+    "multicolor": false
+  },
+  {
+    "component": "UserTickIcon",
+    "category": "Users",
+    "file": "svg/Users/user-tick.svg",
+    "multicolor": false
+  },
+  {
+    "component": "VelasVlxIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/velas-(vlx).svg",
+    "multicolor": false
+  },
+  {
+    "component": "VerifyIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/verify.svg",
+    "multicolor": false
+  },
+  {
+    "component": "VibeVibeIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/vibe-(vibe).svg",
+    "multicolor": false
+  },
+  {
+    "component": "VideoAddIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/video-add.svg",
+    "multicolor": false
+  },
+  {
+    "component": "VideoAudioImageDevicesIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/devices.svg",
+    "multicolor": false
+  },
+  {
+    "component": "VideoAudioImageGroupIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/group.svg",
+    "multicolor": false
+  },
+  {
+    "component": "VideoAudioImageScissorIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/scissor.svg",
+    "multicolor": false
+  },
+  {
+    "component": "VideoCircleIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/video-circle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "VideoHorizontalIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/video-horizontal.svg",
+    "multicolor": false
+  },
+  {
+    "component": "VideoIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/video.svg",
+    "multicolor": false
+  },
+  {
+    "component": "VideoOctagonIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/video-octagon.svg",
+    "multicolor": false
+  },
+  {
+    "component": "VideoPlayIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/video-play.svg",
+    "multicolor": false
+  },
+  {
+    "component": "VideoRemoveIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/video-remove.svg",
+    "multicolor": false
+  },
+  {
+    "component": "VideoSlashIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/video-slash.svg",
+    "multicolor": false
+  },
+  {
+    "component": "VideoSquareIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/video-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "VideoTickIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/video-tick.svg",
+    "multicolor": false
+  },
+  {
+    "component": "VideoTimeIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/video-time.svg",
+    "multicolor": false
+  },
+  {
+    "component": "VideoVerticalIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/video-vertical.svg",
+    "multicolor": false
+  },
+  {
+    "component": "VoiceCricleIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/voice-cricle.svg",
+    "multicolor": false
+  },
+  {
+    "component": "VoiceSquareIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/voice-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "VolumeCrossIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/volume-cross.svg",
+    "multicolor": false
+  },
+  {
+    "component": "VolumeHighIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/volume-high.svg",
+    "multicolor": false
+  },
+  {
+    "component": "VolumeLow1Icon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/volume-low-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "VolumeLowIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/volume-low.svg",
+    "multicolor": false
+  },
+  {
+    "component": "VolumeMuteIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/volume-mute.svg",
+    "multicolor": false
+  },
+  {
+    "component": "VolumeSlashIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/volume-slash.svg",
+    "multicolor": false
+  },
+  {
+    "component": "VolumeUpIcon",
+    "category": "Video, Audio, Image",
+    "file": "svg/Video, Audio, Image/volume-up.svg",
+    "multicolor": false
+  },
+  {
+    "component": "VuesaxIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/vuesax.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Wallet1Icon",
+    "category": "Money",
+    "file": "svg/Money/wallet-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Wallet2Icon",
+    "category": "Money",
+    "file": "svg/Money/wallet-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Wallet3Icon",
+    "category": "Money",
+    "file": "svg/Money/wallet-3.svg",
+    "multicolor": false
+  },
+  {
+    "component": "WalletAdd1Icon",
+    "category": "Money",
+    "file": "svg/Money/wallet-add-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "WalletAddIcon",
+    "category": "Money",
+    "file": "svg/Money/wallet-add.svg",
+    "multicolor": false
+  },
+  {
+    "component": "WalletCheckIcon",
+    "category": "Money",
+    "file": "svg/Money/wallet-check.svg",
+    "multicolor": false
+  },
+  {
+    "component": "WalletIcon",
+    "category": "Money",
+    "file": "svg/Money/wallet.svg",
+    "multicolor": false
+  },
+  {
+    "component": "WalletMinusIcon",
+    "category": "Money",
+    "file": "svg/Money/wallet-minus.svg",
+    "multicolor": false
+  },
+  {
+    "component": "WalletMoneyIcon",
+    "category": "Money",
+    "file": "svg/Money/wallet-money.svg",
+    "multicolor": false
+  },
+  {
+    "component": "WalletRemoveIcon",
+    "category": "Money",
+    "file": "svg/Money/wallet-remove.svg",
+    "multicolor": false
+  },
+  {
+    "component": "WalletSearchIcon",
+    "category": "Money",
+    "file": "svg/Money/wallet-search.svg",
+    "multicolor": false
+  },
+  {
+    "component": "WanchainWan1Icon",
+    "category": "Crypto",
+    "file": "svg/Crypto/wanchain-(wan)-1.svg",
+    "multicolor": false
+  },
+  {
+    "component": "WanchainWanIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/wanchain-(wan).svg",
+    "multicolor": false
+  },
+  {
+    "component": "Warning2Icon",
+    "category": "Essetional",
+    "file": "svg/Essetional/warning-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "WatchIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/watch.svg",
+    "multicolor": false
+  },
+  {
+    "component": "WatchStatusIcon",
+    "category": "Computers, Devices, Electronics",
+    "file": "svg/Computers, Devices, Electronics/watch-status.svg",
+    "multicolor": false
+  },
+  {
+    "component": "WeatherFlashIcon",
+    "category": "Weather",
+    "file": "svg/Weather/flash.svg",
+    "multicolor": false
+  },
+  {
+    "component": "WhatsappIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/whatsapp.svg",
+    "multicolor": false
+  },
+  {
+    "component": "WifiIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/wifi.svg",
+    "multicolor": false
+  },
+  {
+    "component": "WifiSquareIcon",
+    "category": "Essetional",
+    "file": "svg/Essetional/wifi-square.svg",
+    "multicolor": false
+  },
+  {
+    "component": "Wind2Icon",
+    "category": "Weather",
+    "file": "svg/Weather/wind-2.svg",
+    "multicolor": false
+  },
+  {
+    "component": "WindIcon",
+    "category": "Weather",
+    "file": "svg/Weather/wind.svg",
+    "multicolor": false
+  },
+  {
+    "component": "WindowsIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/windows.svg",
+    "multicolor": false
+  },
+  {
+    "component": "WingWingIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/wing-(wing).svg",
+    "multicolor": false
+  },
+  {
+    "component": "WomanIcon",
+    "category": "Astrology",
+    "file": "svg/Astrology/woman.svg",
+    "multicolor": false
+  },
+  {
+    "component": "XdIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/xd.svg",
+    "multicolor": false
+  },
+  {
+    "component": "XiaomiIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/xiaomi.svg",
+    "multicolor": false
+  },
+  {
+    "component": "XrpXrpIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/xrp-(xrp).svg",
+    "multicolor": false
+  },
+  {
+    "component": "YoutubeIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/youtube.svg",
+    "multicolor": false
+  },
+  {
+    "component": "ZelZelIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/zel-(zel).svg",
+    "multicolor": false
+  },
+  {
+    "component": "ZoomIcon",
+    "category": "Crypto",
+    "file": "svg/Crypto/zoom.svg",
+    "multicolor": false
+  }
+]
