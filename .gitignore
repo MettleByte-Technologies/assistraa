@@ -41,9 +41,9 @@ yarn-error.log*
 .env.*
 !.env.example
 
-# generated
-src/generated
-packages/icons/src/
+# Ignore only unwanted generated files
+!src/generated/prisma/  # Keep Prisma client files
+!packages/icons/        # Keep icon files
 # vercel
 .vercel
 
