@@ -41,7 +41,12 @@ type PoListRow = PurchaseOrder & {
 
 type PoDetailRow = PurchaseOrder & {
 	supplier: { id: string; name: string };
-	warehouse: { id: string; name: string };
+	warehouse: {
+		id: string;
+		name: string;
+		contactPerson?: string | null;
+		phone?: string | null;
+	};
 	lineItems: PurchaseOrderLineItem[];
 	attachments: Array<
 		PurchaseOrderAttachment & {
@@ -487,7 +492,9 @@ export async function createPurchaseOrder(
 			},
 			include: {
 				supplier: { select: { id: true, name: true } },
-				warehouse: { select: { id: true, name: true } },
+				warehouse: {
+					select: { id: true, name: true, contactPerson: true, phone: true },
+				},
 				lineItems: { orderBy: { position: "asc" } },
 				attachments: { include: { mediaAsset: true } },
 			},
@@ -503,6 +510,10 @@ export async function createPurchaseOrder(
 		const pdfBuffer = await generatePurchaseOrderPdf({
 			po: detail,
 			settings: settingsDto,
+			warehouseContact: {
+				contactPerson: created.row.warehouse.contactPerson ?? null,
+				phone: created.row.warehouse.phone ?? null,
+			},
 		});
 		await deps.mailer.sendPurchaseOrderEmail({
 			to: detail.supplierEmail,
@@ -715,7 +726,9 @@ export async function sendPurchaseOrder(
 			where: { id: params.id, workspaceId: workspace.id, deletedAt: null },
 			include: {
 				supplier: { select: { id: true, name: true } },
-				warehouse: { select: { id: true, name: true } },
+				warehouse: {
+					select: { id: true, name: true, contactPerson: true, phone: true },
+				},
 				lineItems: { orderBy: { position: "asc" } },
 				attachments: { include: { mediaAsset: true } },
 			},
@@ -747,7 +760,9 @@ export async function sendPurchaseOrder(
 		},
 		include: {
 			supplier: { select: { id: true, name: true } },
-			warehouse: { select: { id: true, name: true } },
+			warehouse: {
+				select: { id: true, name: true, contactPerson: true, phone: true },
+			},
 			lineItems: { orderBy: { position: "asc" } },
 			attachments: { include: { mediaAsset: true } },
 		},
@@ -758,6 +773,10 @@ export async function sendPurchaseOrder(
 	const pdfBuffer = await generatePurchaseOrderPdf({
 		po: detail,
 		settings: settingsDto,
+		warehouseContact: {
+			contactPerson: updated.warehouse.contactPerson ?? null,
+			phone: updated.warehouse.phone ?? null,
+		},
 	});
 
 	await deps.mailer.sendPurchaseOrderEmail({
@@ -797,7 +816,9 @@ export async function getPurchaseOrderPdfBuffer(
 			where: { id: params.id, workspaceId: workspace.id, deletedAt: null },
 			include: {
 				supplier: { select: { id: true, name: true } },
-				warehouse: { select: { id: true, name: true } },
+				warehouse: {
+					select: { id: true, name: true, contactPerson: true, phone: true },
+				},
 				lineItems: { orderBy: { position: "asc" } },
 				attachments: { include: { mediaAsset: true } },
 			},

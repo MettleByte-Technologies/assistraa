@@ -348,7 +348,7 @@ export function createPurchaseOrdersController(deps: {
 			const ext = file.originalname.includes(".")
 				? file.originalname.slice(file.originalname.lastIndexOf("."))
 				: "";
-			const storageKey = `workspaces/${workspace.id}/po-attachments/${generateUuidV7()}${ext}`;
+			const storageKey = `/workspaces/${workspace.id}/po-attachments/${generateUuidV7()}${ext}`;
 			const uploaded = await storage.upload({
 				key: storageKey,
 				data: file.buffer,

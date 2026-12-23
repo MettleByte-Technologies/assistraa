@@ -14,7 +14,7 @@ export const QUEUES = {
 	REPORT_IMPORT_CLEANUP: "report-import-cleanup",
 } as const;
 
-export const boss = new PgBoss(env.DATABASE_URL);
+export const boss = new PgBoss(env.resolvedDirectUrl);
 
 boss.on("error", (err) => {
 	logger.error(err, "pg-boss error");

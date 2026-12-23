@@ -280,6 +280,19 @@ export function useReportFixedExpensesQuery(
 	});
 }
 
+function invalidateReportSummaryQueries(
+	queryClient: ReturnType<typeof useQueryClient>,
+	workspaceId: string,
+	reportId: string,
+) {
+	void queryClient.invalidateQueries({
+		queryKey: reportKeys.summary(workspaceId, reportId),
+	});
+	void queryClient.invalidateQueries({
+		queryKey: reportKeys.fixedExpenses(workspaceId, reportId),
+	});
+}
+
 export function useCreateReportFixedExpenseMutation(
 	workspaceId: string,
 	reportId: string,
@@ -290,7 +303,7 @@ export function useCreateReportFixedExpenseMutation(
 		mutationFn: (input: CreateReportFixedExpenseInput) =>
 			createReportFixedExpense(workspaceId, reportId, input),
 		onSuccess: () => {
-			invalidateReportWrites(queryClient, workspaceId, reportId);
+			invalidateReportSummaryQueries(queryClient, workspaceId, reportId);
 		},
 	});
 }
@@ -310,7 +323,7 @@ export function useUpdateReportFixedExpenseMutation(
 			input: UpdateReportFixedExpenseInput;
 		}) => updateReportFixedExpense(workspaceId, reportId, expenseId, input),
 		onSuccess: () => {
-			invalidateReportWrites(queryClient, workspaceId, reportId);
+			invalidateReportSummaryQueries(queryClient, workspaceId, reportId);
 		},
 	});
 }
@@ -325,7 +338,7 @@ export function useDeleteReportFixedExpenseMutation(
 		mutationFn: (expenseId: string) =>
 			deleteReportFixedExpense(workspaceId, reportId, expenseId),
 		onSuccess: () => {
-			invalidateReportWrites(queryClient, workspaceId, reportId);
+			invalidateReportSummaryQueries(queryClient, workspaceId, reportId);
 		},
 	});
 }
@@ -344,7 +357,6 @@ export function usePatchReportSummaryInputsMutation(
 				reportKeys.summary(workspaceId, reportId),
 				updated,
 			);
-			invalidateReportWrites(queryClient, workspaceId, reportId);
 		},
 	});
 }

@@ -44,7 +44,7 @@ import { Textarea } from "@workspace/ui/components/textarea";
 import { toast } from "@workspace/ui/components/toast";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useWarehousesQuery } from "@/features/warehouses/hooks";
-import { fetchPurchaseOrderPdfBlob, uploadPoAttachment } from "../api";
+import { uploadPoAttachment } from "../api";
 import { getPoErrorMessage } from "../errors";
 import {
 	useCreatePurchaseOrderMutation,
@@ -62,6 +62,7 @@ import {
 	PO_PAYMENT_TERM_LABELS,
 	PO_SHIPPING_METHOD_LABELS,
 } from "../labels";
+import { PoTemplatePreview } from "./po-template-preview";
 
 const DEFAULT_SUPPLIER_NOTES =
 	"Please ensure all boxes are labeled with our FBA FNSKU. Include packing list in English.";
@@ -164,6 +165,7 @@ export function PoWizardDialog({
 	const [supplierNotes, setSupplierNotes] = useState(DEFAULT_SUPPLIER_NOTES);
 	const [attachments, setAttachments] = useState<PoAttachmentInput[]>([]);
 	const [uploadingFile, setUploadingFile] = useState(false);
+	const [uploadError, setUploadError] = useState<string | null>(null);
 	const [isDragging, setIsDragging] = useState(false);
 	const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -191,24 +193,13 @@ export function PoWizardDialog({
 	const [currency, setCurrency] = useState<PoCurrency>("USD");
 
 	const [savedPoId, setSavedPoId] = useState<string | null>(null);
-	const [pdfPreviewUrl, setPdfPreviewUrl] = useState<string | null>(null);
-	const [loadingPdf, setLoadingPdf] = useState(false);
 	const initializedSessionRef = useRef<string | null>(null);
-
-	// Revoke previous blob URL when replaced or unmounted
-	useEffect(() => {
-		return () => {
-			if (pdfPreviewUrl) {
-				URL.revokeObjectURL(pdfPreviewUrl);
-			}
-		};
-	}, [pdfPreviewUrl]);
 
 	// Reset or populate only once per modal open session (ignore background refetches)
 	useEffect(() => {
 		if (!open) {
 			initializedSessionRef.current = null;
-			setPdfPreviewUrl(null);
+			setUploadError(null);
 			return;
 		}
 
@@ -334,6 +325,7 @@ export function PoWizardDialog({
 	const handleAttachmentUpload = async (files: FileList | null) => {
 		if (!files || files.length === 0) return;
 		setUploadingFile(true);
+		setUploadError(null);
 		try {
 			const uploaded: PoAttachmentInput[] = [];
 			for (const file of Array.from(files)) {
@@ -343,7 +335,9 @@ export function PoWizardDialog({
 			setAttachments((prev) => [...prev, ...uploaded]);
 			toast.add({ title: "Files uploaded", type: "success" });
 		} catch (error) {
-			toast.add({ title: getPoErrorMessage(error), type: "error" });
+			const message = getPoErrorMessage(error);
+			setUploadError(message);
+			toast.add({ title: message, type: "error" });
 		} finally {
 			setUploadingFile(false);
 			if (fileInputRef.current) {
@@ -357,6 +351,7 @@ export function PoWizardDialog({
 			const qty = Math.max(0, Number.parseInt(li.quantity, 10) || 0);
 			const unitPriceCents = safeParseCents(li.unitPrice);
 			return {
+				key: li.key,
 				poItemId: li.poItemId,
 				itemName: li.itemName.trim(),
 				sku: li.sku.trim() || undefined,
@@ -452,32 +447,12 @@ export function PoWizardDialog({
 		}
 	};
 
-	const loadPdfPreviewForId = async (id: string) => {
-		setLoadingPdf(true);
-		try {
-			const blob = await fetchPurchaseOrderPdfBlob(workspaceId, id);
-			const url = URL.createObjectURL(blob);
-			setPdfPreviewUrl(url);
-		} catch (error) {
-			toast.add({ title: getPoErrorMessage(error), type: "error" });
-		} finally {
-			setLoadingPdf(false);
-		}
-	};
-
 	const handleSaveAsDraft = async () => {
 		const id = await persistDraft();
 		if (id) {
 			toast.add({ title: "Purchase order saved as draft", type: "success" });
 			onOpenChange(false);
 		}
-	};
-
-	const handleGoToStep5Preview = async () => {
-		const id = await persistDraft();
-		if (!id) return;
-		setStep(4);
-		await loadPdfPreviewForId(id);
 	};
 
 	const handleConfirmSend = async () => {
@@ -497,9 +472,6 @@ export function PoWizardDialog({
 
 	const handleStepSelect = (idx: number) => {
 		setStep(idx);
-		if (idx === 4 && savedPoId && !pdfPreviewUrl) {
-			void loadPdfPreviewForId(savedPoId);
-		}
 	};
 
 	const isBusy =
@@ -511,20 +483,15 @@ export function PoWizardDialog({
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent className="flex h-[92vh] max-w-5xl flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl">
 				<DialogHeader className="shrink-0 space-y-3 border-b border-border px-6 py-4 pr-12">
-					<div className="flex flex-wrap items-center justify-between gap-2">
-						<div>
-							<DialogTitle className="text-lg font-semibold tracking-tight text-foreground">
-								{isEdit
-									? `Edit Purchase Order ${previewPoNumber}`
-									: "Create Purchase Order"}
-							</DialogTitle>
-							<DialogDescription className="text-sm text-muted-foreground">
-								PO will be auto-numbered · Will be emailed to supplier on submit
-							</DialogDescription>
-						</div>
-						<span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
-							Step {step + 1} of 5
-						</span>
+					<div>
+						<DialogTitle className="text-lg font-semibold tracking-tight text-foreground">
+							{isEdit
+								? `Edit Purchase Order ${previewPoNumber}`
+								: "Create Purchase Order"}
+						</DialogTitle>
+						<DialogDescription className="text-sm text-muted-foreground">
+							PO will be auto-numbered · Will be emailed to supplier on submit
+						</DialogDescription>
 					</div>
 					<Stepper
 						variant="reports"
@@ -679,6 +646,11 @@ export function PoWizardDialog({
 												: "Drag & Drop or Choose files"}
 										</span>
 									</button>
+									{uploadError ? (
+										<p className="mt-2 text-xs text-destructive">
+											{uploadError}
+										</p>
+									) : null}
 									{attachments.length > 0 ? (
 										<div className="mt-2 flex flex-wrap gap-2">
 											{attachments.map((att, idx) => (
@@ -756,20 +728,20 @@ export function PoWizardDialog({
 								</Button>
 							</div>
 
-							<div className="overflow-x-auto rounded-lg border border-border">
+							<div className="overflow-x-auto">
 								<table className="w-full text-sm">
-									<thead className="border-b border-border bg-muted/30 text-xs font-medium text-muted-foreground">
+									<thead className="text-xs font-medium text-muted-foreground">
 										<tr>
-											<th className="px-3 py-2.5 text-left">Catalog Item</th>
-											<th className="px-3 py-2.5 text-left">Item Name *</th>
-											<th className="px-3 py-2.5 text-left">SKU</th>
-											<th className="px-3 py-2.5 text-right">Qty *</th>
-											<th className="px-3 py-2.5 text-right">Unit Price *</th>
-											<th className="px-3 py-2.5 text-right">Total</th>
-											<th className="w-10 px-2 py-2.5" />
+											<th className="py-2 pl-0 pr-3 text-left">Catalog Item</th>
+											<th className="px-3 py-2 text-left">Item Name *</th>
+											<th className="px-3 py-2 text-left">SKU</th>
+											<th className="px-3 py-2 text-right">Qty *</th>
+											<th className="px-3 py-2 text-right">Unit Price *</th>
+											<th className="px-3 py-2 text-right">Total</th>
+											<th className="w-8 py-2 pl-2 pr-0" />
 										</tr>
 									</thead>
-									<tbody className="divide-y divide-border/60">
+									<tbody>
 										{lineItems.map((li, idx) => {
 											const qty = Math.max(
 												0,
@@ -781,7 +753,7 @@ export function PoWizardDialog({
 											);
 											return (
 												<tr key={li.key}>
-													<td className="px-3 py-2">
+													<td className="py-2 pl-0 pr-3">
 														<Select
 															value={li.poItemId || null}
 															onValueChange={(val) => {
@@ -892,7 +864,7 @@ export function PoWizardDialog({
 													<td className="px-3 py-2 text-right font-medium tabular-nums">
 														{formatPoCurrency(qty * priceCents, currency)}
 													</td>
-													<td className="px-2 py-2 text-right">
+													<td className="py-2 pl-2 pr-0 text-right">
 														<Button
 															type="button"
 															variant="ghost"
@@ -911,11 +883,19 @@ export function PoWizardDialog({
 											);
 										})}
 									</tbody>
+									<tfoot>
+										<tr>
+											<td colSpan={4} />
+											<td className="px-3 pt-4 text-right text-sm font-medium text-muted-foreground">
+												Subtotal
+											</td>
+											<td className="px-3 pt-4 text-right text-sm font-semibold tabular-nums text-foreground">
+												{formatPoCurrency(totals.subtotalCents, currency)}
+											</td>
+											<td />
+										</tr>
+									</tfoot>
 								</table>
-							</div>
-
-							<div className="flex justify-end text-sm font-medium">
-								Subtotal: {formatPoCurrency(totals.subtotalCents, currency)}
 							</div>
 						</div>
 					) : null}
@@ -1138,44 +1118,36 @@ export function PoWizardDialog({
 						</div>
 					) : null}
 
-					{/* Step 5: Send Email / PDF Preview */}
+					{/* Step 5: Send Email / Direct Template Preview */}
 					{step === 4 ? (
 						<div className="space-y-3">
-							<div className="flex items-center justify-between">
+							<div className="flex flex-wrap items-center justify-between gap-2">
 								<h4 className="text-sm font-semibold">
-									Purchase Order Document Preview
+									Purchase Order Preview
 								</h4>
 								<span className="text-xs text-muted-foreground">
 									Recipient: {supplierEmail || "No email provided"}
 								</span>
 							</div>
-							{loadingPdf ? (
-								<div className="flex h-96 items-center justify-center rounded-lg border border-border">
-									<IconLoader2 className="size-6 animate-spin text-muted-foreground" />
-								</div>
-							) : pdfPreviewUrl ? (
-								<iframe
-									src={pdfPreviewUrl}
-									title="Purchase Order PDF Preview"
-									className="h-[55vh] w-full rounded-lg border border-border"
-								/>
-							) : (
-								<div className="flex h-64 flex-col items-center justify-center gap-3 rounded-lg border border-border text-sm text-muted-foreground">
-									<p>
-										Click &ldquo;Generate Preview&rdquo; to save a draft and
-										render the Purchase Order PDF.
-									</p>
-									<Button
-										type="button"
-										variant="outline"
-										size="sm"
-										disabled={isBusy}
-										onClick={handleGoToStep5Preview}
-									>
-										Generate Preview
-									</Button>
-								</div>
-							)}
+							<PoTemplatePreview
+								poNumber={previewPoNumber}
+								poDate={poDate}
+								currency={currency}
+								settings={settings}
+								supplier={selectedSupplier}
+								supplierEmail={supplierEmail}
+								supplierContact={supplierContact}
+								warehouse={selectedWarehouse}
+								deliveryAddress={deliveryAddress}
+								lineItems={parsedLineItems}
+								subtotalCents={totals.subtotalCents}
+								shippingCostCents={safeParseCents(shippingCost)}
+								shippingMethod={shippingMethod}
+								dutyCents={safeParseCents(dutyCost)}
+								otherChargesCents={safeParseCents(otherCharges)}
+								totalCents={totals.totalCents}
+								supplierNotes={supplierNotes}
+							/>
 						</div>
 					) : null}
 				</div>
@@ -1227,11 +1199,8 @@ export function PoWizardDialog({
 									key="next-preview"
 									type="button"
 									disabled={isBusy}
-									onClick={handleGoToStep5Preview}
+									onClick={() => setStep(4)}
 								>
-									{isBusy ? (
-										<IconLoader2 className="mr-1.5 size-4 animate-spin" />
-									) : null}
 									Next: Preview &amp; Send
 								</Button>
 							</>

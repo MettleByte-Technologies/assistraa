@@ -455,11 +455,11 @@ export async function patchReportSummaryInputs(
 		"report:write",
 	);
 
-	return db.$transaction(async (tx) => {
+	const updated = await db.$transaction(async (tx) => {
 		await lockDraftCompletedReportTx(tx, {
 			workspaceId: workspace.id,
 			reportId: params.reportId,
-			lockMode: "FOR SHARE",
+			lockMode: "FOR UPDATE",
 			doneConflictMessage: "Summary inputs can only be edited on DRAFT reports",
 		});
 
@@ -476,7 +476,7 @@ export async function patchReportSummaryInputs(
 		}
 		sets.push(Prisma.sql`"updatedAt" = now()`);
 
-		const [updated] = await tx.$queryRaw<LockedReportRow[]>(
+		const [updatedRow] = await tx.$queryRaw<LockedReportRow[]>(
 			Prisma.sql`
 				UPDATE "report"
 				SET ${Prisma.join(sets, ", ")}
@@ -507,14 +507,16 @@ export async function patchReportSummaryInputs(
 			`,
 		);
 
-		if (!updated) {
+		if (!updatedRow) {
 			throw new AppError(404, "Report not found");
 		}
 
-		return computeLiveSummaryTx(tx, {
-			workspaceId: workspace.id,
-			report: updated,
-		});
+		return updatedRow;
+	});
+
+	return computeLiveSummaryTx(db, {
+		workspaceId: workspace.id,
+		report: updated,
 	});
 }
 

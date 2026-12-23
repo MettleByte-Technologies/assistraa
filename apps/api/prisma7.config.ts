@@ -3,12 +3,18 @@
 import "dotenv/config";
 import { defineConfig } from "prisma/config";
 
+const dbProvider = process.env["DB_PROVIDER"] ?? "local";
+const datasourceUrl =
+	dbProvider === "supabase"
+		? process.env["SUPABASE_DIRECT_URL"]
+		: (process.env["DIRECT_URL"] ?? process.env["DATABASE_URL"]);
+
 export default defineConfig({
 	schema: "prisma/schema.prisma",
 	migrations: {
 		path: "prisma/migrations",
 	},
 	datasource: {
-		url: process.env["DATABASE_URL"],
+		url: datasourceUrl,
 	},
 });

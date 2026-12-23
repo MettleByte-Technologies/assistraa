@@ -7,7 +7,11 @@ const envSchema = z
 			.default("development"),
 		PORT: z.coerce.number().int().positive().default(4000),
 		WEB_URL: z.url().default("http://localhost:3000"),
+		DB_PROVIDER: z.enum(["local", "supabase"]).default("local"),
 		DATABASE_URL: z.url(),
+		DIRECT_URL: z.url().optional(),
+		SUPABASE_DATABASE_URL: z.url().optional(),
+		SUPABASE_DIRECT_URL: z.url().optional(),
 		BETTER_AUTH_SECRET: z.string().min(32),
 		BETTER_AUTH_URL: z.url().default("http://localhost:4000"),
 		SMTP_HOST: z.string().min(1),
@@ -25,6 +29,22 @@ const envSchema = z
 	})
 	.superRefine((data, ctx) => {
 		if (data.NODE_ENV === "test") return;
+
+		if (data.DB_PROVIDER === "supabase") {
+			const required = [
+				"SUPABASE_DATABASE_URL",
+				"SUPABASE_DIRECT_URL",
+			] as const;
+			for (const key of required) {
+				if (!data[key]) {
+					ctx.addIssue({
+						code: "custom",
+						path: [key],
+						message: `${key} is required when DB_PROVIDER is "supabase"`,
+					});
+				}
+			}
+		}
 
 		if (data.IMAGE_STORAGE_PROVIDER === "imagekit") {
 			const required = [
@@ -51,4 +71,20 @@ if (!parsed.success) {
 	process.exit(1);
 }
 
-export const env = parsed.data;
+const data = parsed.data;
+
+const resolvedDatabaseUrl =
+	data.DB_PROVIDER === "supabase" && data.SUPABASE_DATABASE_URL
+		? data.SUPABASE_DATABASE_URL
+		: data.DATABASE_URL;
+
+const resolvedDirectUrl =
+	data.DB_PROVIDER === "supabase" && data.SUPABASE_DIRECT_URL
+		? data.SUPABASE_DIRECT_URL
+		: (data.DIRECT_URL ?? data.DATABASE_URL);
+
+export const env = {
+	...data,
+	resolvedDatabaseUrl,
+	resolvedDirectUrl,
+};
