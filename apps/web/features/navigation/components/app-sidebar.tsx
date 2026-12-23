@@ -446,8 +446,11 @@ export function AppSidebar({
 
 	const handleLogout = async () => {
 		setPopoverOpen(false);
-		await logoutMutation.mutateAsync();
-		router.replace("/login");
+		try {
+			await logoutMutation.mutateAsync();
+		} finally {
+			router.replace("/login");
+		}
 	};
 
 	return (

@@ -13,7 +13,9 @@ import { twoFactor } from "better-auth/plugins/two-factor";
 import { env } from "../config/env";
 import type { PrismaClient } from "../generated/prisma/client";
 import { hashInviteToken } from "../modules/invitations/invitations.service";
+import { loadActor } from "./actor";
 import { defaultMailer, type Mailer } from "./email";
+import { visibleWorkspacesWhere } from "./policy";
 import { prisma } from "./prisma";
 import { generateUuidV7 } from "./uuid";
 
@@ -178,6 +180,32 @@ function extractCookiePair(
 		}
 	}
 	return null;
+}
+
+export async function resolveDefaultSessionContext(
+	db: PrismaClient,
+	userId: string,
+): Promise<{
+	activeOrganizationId: string | null;
+	activeWorkspaceId: string | null;
+}> {
+	try {
+		const actor = await loadActor(db, userId);
+		const workspace = await db.workspace.findFirst({
+			where: visibleWorkspacesWhere(actor),
+			orderBy: { createdAt: "asc" },
+			select: { id: true },
+		});
+		return {
+			activeOrganizationId: actor.orgId,
+			activeWorkspaceId: workspace?.id ?? null,
+		};
+	} catch {
+		return {
+			activeOrganizationId: null,
+			activeWorkspaceId: null,
+		};
+	}
 }
 
 export interface CreateAuthDeps {
@@ -487,6 +515,25 @@ export function createAuth(deps: CreateAuthDeps) {
 							twoFactorEnabled: true,
 						},
 					}),
+				},
+			},
+			session: {
+				create: {
+					before: async (session) => {
+						const defaults = await resolveDefaultSessionContext(
+							deps.db,
+							session.userId,
+						);
+						return {
+							data: {
+								...session,
+								activeOrganizationId:
+									session.activeOrganizationId ?? defaults.activeOrganizationId,
+								activeWorkspaceId:
+									session.activeWorkspaceId ?? defaults.activeWorkspaceId,
+							},
+						};
+					},
 				},
 			},
 		},

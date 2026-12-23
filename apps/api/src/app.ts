@@ -43,7 +43,7 @@ export function createApp(deps?: {
 
 	app.use(
 		rateLimit({
-			windowMs: 15 * 60 * 1000,
+			windowMs: 15 * 60 * 1,
 			limit: 300,
 			skip: (req) =>
 				(req.method === "GET" && reportImportStatusPathRe.test(req.path)) ||

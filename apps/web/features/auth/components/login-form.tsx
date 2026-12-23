@@ -2,6 +2,7 @@
 
 import { EyeIcon, EyeSlashIcon } from "@assistra/icons";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQueryClient } from "@tanstack/react-query";
 import { type LoginInput, loginSchema } from "@workspace/shared";
 import { Button } from "@workspace/ui/components/button";
 import {
@@ -21,6 +22,7 @@ import { useForm } from "react-hook-form";
 import { ApiError } from "@/lib/axios";
 import { fetchCurrentUser } from "../api";
 import {
+	authKeys,
 	useLoginMutation,
 	useResendLoginOtpMutation,
 	useResendSignupOtpMutation,
@@ -43,6 +45,7 @@ export function LoginForm({
 	...props
 }: React.ComponentProps<"div">) {
 	const router = useRouter();
+	const queryClient = useQueryClient();
 	const { challenge, setChallenge, clearChallenge, markResendAvailableAt } =
 		usePersistedOtpChallenge("login");
 	const [showPassword, setShowPassword] = useState(false);
@@ -71,7 +74,11 @@ export function LoginForm({
 
 	const navigateAfterSession = async () => {
 		try {
-			const user = await fetchCurrentUser();
+			const user = await queryClient.fetchQuery({
+				queryKey: authKeys.me(),
+				queryFn: fetchCurrentUser,
+				staleTime: 0,
+			});
 			router.push(user.onboardingCompleted ? "/goals" : "/onboarding");
 		} catch {
 			router.push("/onboarding");

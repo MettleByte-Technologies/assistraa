@@ -518,4 +518,49 @@ describe("Login with 2FA OTP, Forgot & Reset Password", () => {
 			.send({ token: expiredToken, newPassword: "AnotherPassword123!" });
 		expect(expiredResetRes.status).toBe(400);
 	});
+
+	it("resolves default workspace and org for onboarded users and returns nulls before onboarding", async () => {
+		const { resolveDefaultSessionContext } = await import("./lib/auth");
+		const tables = mockPrisma._tables as Record<string, Row[]>;
+
+		// Pre-onboarding user (no profile) -> returns nulls without throwing
+		const preOnboardCtx = await resolveDefaultSessionContext(
+			mockPrisma as never,
+			"missing-profile-user",
+		);
+		expect(preOnboardCtx).toEqual({
+			activeOrganizationId: null,
+			activeWorkspaceId: null,
+		});
+
+		// Onboarded organization user -> returns orgId and first visible workspace
+		const userId = "user-onboarded-1";
+		const orgId = "org-1";
+		const wsId = "ws-1";
+		tables.profile?.push({
+			userId,
+			accountType: "ORGANIZATION",
+			orgId,
+		});
+		tables.member?.push({
+			userId,
+			orgId,
+			role: "SUPER_ADMIN",
+		});
+		tables.workspace?.push({
+			id: wsId,
+			orgId,
+			deletedAt: null,
+			createdAt: new Date(),
+		});
+
+		const onboardedCtx = await resolveDefaultSessionContext(
+			mockPrisma as never,
+			userId,
+		);
+		expect(onboardedCtx).toEqual({
+			activeOrganizationId: orgId,
+			activeWorkspaceId: wsId,
+		});
+	});
 });

@@ -40,8 +40,11 @@ export function useOnboardingMutation() {
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: submitOnboarding,
-		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: authKeys.me() });
+		onSuccess: async () => {
+			await Promise.all([
+				queryClient.invalidateQueries({ queryKey: authKeys.me() }),
+				queryClient.invalidateQueries({ queryKey: workspaceKeys.all }),
+			]);
 		},
 	});
 }

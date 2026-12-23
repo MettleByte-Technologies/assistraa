@@ -98,9 +98,17 @@ export function useResetPasswordMutation() {
 export function useLogoutMutation() {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: logout,
+		mutationFn: async () => {
+			await queryClient.cancelQueries({ queryKey: authKeys.me() });
+			return logout();
+		},
 		onSuccess: () => {
-			queryClient.removeQueries({ queryKey: authKeys.me() });
+			queryClient.setQueryData(authKeys.me(), null);
+			queryClient.removeQueries({
+				predicate: (query) =>
+					query.queryKey[0] !== authKeys.all[0] ||
+					query.queryKey[1] !== "me",
+			});
 		},
 	});
 }

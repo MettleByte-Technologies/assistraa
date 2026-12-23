@@ -15,7 +15,7 @@ const UserContext = createContext<UserContextValue | null>(null);
 
 export function UserProvider({ children }: { children: React.ReactNode }) {
 	const { data, isLoading, isError } = useCurrentUser();
-	const user = data ?? null;
+	const user = isError ? null : (data ?? null);
 
 	return (
 		<UserContext.Provider
