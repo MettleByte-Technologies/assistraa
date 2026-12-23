@@ -169,6 +169,110 @@ export function assertCan(actor: Actor, action: Action, target?: Target): void {
 	}
 }
 
+export interface WorkspaceAccessFacts {
+	accountType: AccountType | null;
+	profileOrgId: string | null;
+	memberRole: Role | null;
+	workspaceId: string | null;
+	workspaceOrgId: string | null;
+	workspaceCreatedById: string | null;
+	workspaceIsPersonal: boolean | null;
+	workspaceDeletedAt: Date | null;
+	hasWorkspaceMembership: boolean;
+	workspaceMemberRole: Role | null;
+	hasLineageAccess: boolean;
+}
+
+export function resolveActorFromFacts(
+	userId: string,
+	facts: Pick<
+		WorkspaceAccessFacts,
+		"accountType" | "profileOrgId" | "memberRole"
+	>,
+): Actor {
+	if (!facts.accountType) {
+		throw new AppError(400, "Complete onboarding first");
+	}
+	if (!facts.profileOrgId) {
+		return {
+			userId,
+			role: "SUPER_ADMIN",
+			accountType: facts.accountType,
+			orgId: null,
+		};
+	}
+	if (!facts.memberRole) {
+		throw new AppError(403, "Not a member of this organization");
+	}
+	return {
+		userId,
+		role: facts.memberRole,
+		accountType: facts.accountType,
+		orgId: facts.profileOrgId,
+	};
+}
+
+export function isWorkspaceVisibleToActor(
+	actor: Actor,
+	facts: Pick<
+		WorkspaceAccessFacts,
+		| "workspaceId"
+		| "workspaceOrgId"
+		| "workspaceIsPersonal"
+		| "workspaceDeletedAt"
+		| "hasWorkspaceMembership"
+		| "hasLineageAccess"
+	>,
+): boolean {
+	if (!facts.workspaceId || facts.workspaceDeletedAt !== null) {
+		return false;
+	}
+	if (actor.orgId === null || actor.accountType === "INDIVIDUAL") {
+		return facts.hasWorkspaceMembership;
+	}
+	if (actor.role === "USER") {
+		return facts.workspaceOrgId === actor.orgId && facts.hasWorkspaceMembership;
+	}
+	if (actor.role === "SUPER_ADMIN") {
+		return facts.workspaceOrgId === actor.orgId;
+	}
+	return (
+		facts.workspaceOrgId === actor.orgId &&
+		(facts.hasWorkspaceMembership ||
+			(Boolean(facts.workspaceIsPersonal) && facts.hasLineageAccess))
+	);
+}
+
+export function resolveWorkspaceRoleFromFacts(
+	actor: Actor,
+	facts: Pick<
+		WorkspaceAccessFacts,
+		"workspaceOrgId" | "workspaceCreatedById" | "workspaceMemberRole"
+	>,
+): Role | null {
+	if (facts.workspaceOrgId !== null) {
+		return actor.orgId === facts.workspaceOrgId ? actor.role : null;
+	}
+	if (facts.workspaceCreatedById === actor.userId) {
+		return "SUPER_ADMIN";
+	}
+	return facts.workspaceMemberRole;
+}
+
+export function evaluateWorkspaceAccess(
+	userId: string,
+	action: Action,
+	facts: WorkspaceAccessFacts,
+): { workspaceId: string; actor: Actor; resolvedRole: Role | null } {
+	const actor = resolveActorFromFacts(userId, facts);
+	if (!isWorkspaceVisibleToActor(actor, facts) || !facts.workspaceId) {
+		throw new AppError(404, "Workspace not found");
+	}
+	const resolvedRole = resolveWorkspaceRoleFromFacts(actor, facts);
+	assertCan(actor, action, { resolvedRole });
+	return { workspaceId: facts.workspaceId, actor, resolvedRole };
+}
+
 export function visibleWorkspacesWhere(actor: Actor) {
 	if (actor.orgId === null || actor.accountType === "INDIVIDUAL") {
 		return {

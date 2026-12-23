@@ -548,6 +548,62 @@ describe("reports ingest & API (real Postgres)", () => {
 		expect(fetched.failureMessage).toContain("row");
 	});
 
+	it("reports live processedRows, processedBytes, and totalBytes during UPLOADING", async () => {
+		const report = await makeDraftReport();
+		const imp = await createReportImport(prisma, {
+			userId,
+			workspaceId: ws1Id,
+			reportId: report.id,
+			input: { mapping: FULL_MAPPING },
+		});
+
+		const row1 = "ORD-1,15-12-26,,Shipped,Prod,,1,10.00,0,0,,,SKU-1,FBA\n";
+		const row2Prefix = "ORD-2,";
+		const row2Suffix = "16-12-26,,Shipped,Prod,,1,10.00,0,0,,,SKU-2,FBA\n";
+		const totalPayload = `${HEADER}\n${row1}${row2Prefix}${row2Suffix}`;
+		const totalBytes = Buffer.byteLength(totalPayload);
+
+		const stream = new PassThrough();
+		const ingestPromise = ingestReportCsvStream(prisma, {
+			userId,
+			workspaceId: ws1Id,
+			reportId: report.id,
+			importId: imp.id,
+			stream,
+			contentType: "text/csv",
+			contentLength: String(totalBytes),
+			batchSize: 1,
+		});
+
+		stream.write(`${HEADER}\n${row1}${row2Prefix}`);
+		let midPoll = await getReportImport(prisma, {
+			userId,
+			workspaceId: ws1Id,
+			reportId: report.id,
+			importId: imp.id,
+		});
+		const deadline = Date.now() + 2_000;
+		while (midPoll.processedRows < 1 && Date.now() < deadline) {
+			await new Promise((r) => setTimeout(r, 15));
+			midPoll = await getReportImport(prisma, {
+				userId,
+				workspaceId: ws1Id,
+				reportId: report.id,
+				importId: imp.id,
+			});
+		}
+
+		expect(midPoll.status).toBe("UPLOADING");
+		expect(midPoll.processedRows).toBeGreaterThanOrEqual(1);
+		expect(midPoll.processedBytes).toBeGreaterThan(0);
+		expect(midPoll.totalBytes).toBe(totalBytes);
+
+		stream.end(row2Suffix);
+		const finished = await ingestPromise;
+		expect(finished.status).toBe("READY");
+		expect(finished.processedRows).toBe(2);
+	});
+
 	it("cancels an in-flight UPLOADING import, aborts the stream, and deletes staging rows", async () => {
 		const report = await makeDraftReport();
 		const imp = await createReportImport(prisma, {

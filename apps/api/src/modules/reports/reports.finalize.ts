@@ -3,6 +3,7 @@ import {
 	type ReportImportDto,
 	type ReportImportStatus,
 } from "@workspace/shared";
+import { env } from "../../config/env";
 import { Prisma, type PrismaClient } from "../../generated/prisma/client";
 import { AppError } from "../../lib/app-error";
 import { logger } from "../../lib/logger";
@@ -13,10 +14,15 @@ import {
 	toReportImportDto,
 } from "./reports.service";
 
-export const REPORT_FINALIZE_TX_TIMEOUT_MS = 120_000;
+export const REPORT_FINALIZE_TX_TIMEOUT_MS = env.REPORT_FINALIZE_TX_TIMEOUT_MS;
 export const REPORT_FINALIZE_LOCK_WAIT_MS = 60_000;
 export const REPORT_FINALIZE_LOCK_POLL_MS = 250;
-export const REPORT_FINALIZE_JOB_EXPIRE_SECONDS = 600;
+export const REPORT_FINALIZE_JOB_EXPIRE_SECONDS = Math.max(
+	600,
+	Math.ceil(
+		(REPORT_FINALIZE_TX_TIMEOUT_MS + REPORT_FINALIZE_LOCK_WAIT_MS) / 1000,
+	) + 120,
+);
 
 /**
  * SQL expression matching TypeScript normalizeProductName
@@ -166,11 +172,13 @@ export async function finalizeReportImport(
 		importId: string;
 		lockWaitMs?: number;
 		lockPollMs?: number;
+		txTimeoutMs?: number;
 		onPhaseChange?: (phase: string) => void | Promise<void>;
 	},
 ): Promise<ReportImportDto | null> {
 	const lockWaitMs = params.lockWaitMs ?? REPORT_FINALIZE_LOCK_WAIT_MS;
 	const lockPollMs = params.lockPollMs ?? REPORT_FINALIZE_LOCK_POLL_MS;
+	const txTimeoutMs = params.txTimeoutMs ?? REPORT_FINALIZE_TX_TIMEOUT_MS;
 
 	const meta = await db.reportImport.findUnique({
 		where: { id: params.importId },
@@ -207,7 +215,7 @@ export async function finalizeReportImport(
 					}
 
 					await tx.$executeRawUnsafe(
-						`SET LOCAL statement_timeout = ${REPORT_FINALIZE_TX_TIMEOUT_MS}`,
+						`SET LOCAL statement_timeout = ${txTimeoutMs}`,
 					);
 
 					const [blankCheck] = await tx.$queryRaw<Array<{ hasBlank: boolean }>>(
@@ -884,7 +892,7 @@ export async function finalizeReportImport(
 				},
 				{
 					maxWait: 10_000,
-					timeout: REPORT_FINALIZE_TX_TIMEOUT_MS,
+					timeout: txTimeoutMs,
 				},
 			);
 

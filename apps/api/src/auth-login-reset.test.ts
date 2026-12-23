@@ -620,4 +620,63 @@ describe("Login with 2FA OTP, Forgot & Reset Password", () => {
 			expect(cookie.toLowerCase()).toContain("httponly");
 		}
 	});
+
+	it("sets cross-subdomain Domain and SameSite=Lax cookies when cookieDomain is configured", async () => {
+		const { toNodeHandler } = await import("better-auth/node");
+		const express = (await import("express")).default;
+		const {
+			createAuth,
+			createInMemoryForgotPasswordLimiter,
+			createInMemoryLoginFailureLimiter,
+			createInMemoryOtpLimiter,
+		} = await import("./lib/auth");
+
+		const subAuth = createAuth({
+			db: mockPrisma as never,
+			mailer: {
+				sendOtpEmail: async (email, otp, purpose) => {
+					sentOtps.push({ email, otp, purpose });
+				},
+				sendWelcomeEmail: async () => {},
+				sendPasswordResetEmail: async () => {},
+				sendPasswordChangedEmail: async () => {},
+				sendWorkspaceInvitationEmail: async () => {},
+				sendPurchaseOrderEmail: async () => {},
+			},
+			otpLimiter: createInMemoryOtpLimiter(),
+			loginLimiter: createInMemoryLoginFailureLimiter(),
+			forgotPasswordLimiter: createInMemoryForgotPasswordLimiter(),
+			trustedOrigin: "https://app.mettlebyte.com",
+			appUrl: "https://app.mettlebyte.com",
+			cookieDomain: ".mettlebyte.com",
+		});
+
+		const testApp = express();
+		testApp.set("trust proxy", 3);
+		testApp.all("/api/auth/*splat", toNodeHandler(subAuth));
+
+		await request(testApp).post("/api/auth/sign-up/email").send({
+			email: "subcookie@example.com",
+			password: "Password123!",
+			name: "Sub User",
+			termsAccepted: true,
+		});
+		const otp = sentOtps[sentOtps.length - 1]?.otp ?? "";
+
+		const verifyRes = await request(testApp)
+			.post("/api/auth/email-otp/verify-email")
+			.set("Origin", "https://app.mettlebyte.com")
+			.set("X-Forwarded-Proto", "https")
+			.send({ email: "subcookie@example.com", otp });
+
+		expect(verifyRes.status).toBe(200);
+		const cookies = toCookieArray(verifyRes.headers["set-cookie"]);
+		expect(cookies.length).toBeGreaterThan(0);
+		for (const cookie of cookies) {
+			expect(cookie.toLowerCase()).toContain("domain=.mettlebyte.com");
+			expect(cookie.toLowerCase()).toContain("samesite=lax");
+			expect(cookie.toLowerCase()).toContain("secure");
+			expect(cookie.toLowerCase()).toContain("httponly");
+		}
+	});
 });

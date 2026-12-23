@@ -115,7 +115,13 @@ function CostComputedCell({
 }) {
 	const cents = useSyncExternalStore(
 		store.subscribe,
-		() => store.getRow(item.variantId)?.[metric] ?? item[metric],
+		() =>
+			metric === "unitTotalCostCents"
+				? store.getEffectiveUnitTotalCostCents(
+						item.variantId,
+						item.unitTotalCostCents,
+					)
+				: (store.getRow(item.variantId)?.sellerFeeCents ?? item.sellerFeeCents),
 		() => item[metric],
 	);
 
@@ -148,7 +154,7 @@ function CostStatusCell({
 	);
 	const cogsMissing = useSyncExternalStore(
 		store.subscribe,
-		() => store.getRow(item.variantId)?.cogsMissing ?? item.cogsMissing,
+		() => store.getEffectiveCogsMissing(item.variantId, item.cogsMissing),
 		() => item.cogsMissing,
 	);
 

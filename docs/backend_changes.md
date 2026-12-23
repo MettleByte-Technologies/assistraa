@@ -185,3 +185,11 @@
       Files: `packages/shared/src/inventory/*`, `apps/api/src/modules/inventory/*`, `apps/api/src/modules/warehouses/warehouses.service.ts`
       Notes: Fulfillment lives on the product, so editing it from one variant changes all its variants.
       Open: None.
+
+## Reports live performance & optimization [done]
+
+- [x] Added `AsyncLocalStorage` `dbQueries`/`dbMs` pool instrumentation (`lib/db-metrics.ts`), `pg.Pool` tuning + `DEFAULT_TX_OPTIONS` (`{ maxWait: 10_000, timeout: 30_000 }`), and configurable `REPORT_FINALIZE_TX_TIMEOUT_MS`
+- [x] Collapsed `resolveWorkspaceCatalogAccess` to 1 SQL query delegating rules to pure `policy.ts` (`evaluateWorkspaceAccess`); rewrote `completeReport` (single-scan `report_order_line`, `<= 5` queries) and hot draft writes (`patchReportVariantCost`, `fixed-expenses`, `summary-inputs`) as single-statement CTEs (`<= 2` queries)
+- [x] Added streaming live byte/row progress (`REPORT_INGEST_BATCH_SIZE = 5_000`, `activeIngestProgress`, `processedBytes`/`totalBytes`), Better Auth `cookieCache` (`maxAge: 90`, `strategy: "compact"` + `bumpSessionCacheVersion`), CORS `maxAge: 86_400`, `trust proxy` (`3` hops in prod), and optional `COOKIE_DOMAIN` subdomain cookies
+      Files: `apps/api/src/{app,config/env,lib/{auth,db-metrics,policy,prisma},middlewares/require-auth}.ts`, `apps/api/src/modules/catalog/catalog-lookup.ts`, `apps/api/src/modules/reports/*`
+      Notes: Revoking/changing workspace or password clears local `sessionCacheVersion`; multi-instance API would need shared cache invalidation or waiting up to 90s. `completeReport` `P2028` root cause inferred from 5s Prisma tx timeout + triple scan; confirm exact `"Unhandled request error"` in Render logs.

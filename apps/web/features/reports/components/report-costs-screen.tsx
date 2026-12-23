@@ -1,6 +1,7 @@
 "use client";
 
 import { RefreshIcon } from "@assistra/icons";
+import { useIsMutating, useQueryClient } from "@tanstack/react-query";
 import type { SortingState } from "@tanstack/react-table";
 import {
 	type ReportCostSortField,
@@ -53,6 +54,7 @@ import { createCostQueueStore } from "../cost-queue-store";
 import { toReportApiError } from "../errors";
 import { formatReportDateRange, formatSignedCents } from "../format";
 import {
+	reportKeys,
 	usePatchReportCostMutation,
 	useReportCostsQuery,
 	useReportCostsSummaryQuery,
@@ -191,12 +193,17 @@ export function ReportCostsScreen({ reportId }: ReportCostsScreenProps) {
 		enabled: isReadyForCosts,
 	});
 
+	const queryClient = useQueryClient();
+	const activeCostMutations = useIsMutating({
+		mutationKey: reportKeys.detail(workspaceId ?? "", reportId),
+	});
 	const patchCostMutation = usePatchReportCostMutation(
 		workspaceId ?? "",
 		reportId,
 	);
 	const mutateAsyncRef = useRef(patchCostMutation.mutateAsync);
 	mutateAsyncRef.current = patchCostMutation.mutateAsync;
+	const hadCostActivityRef = useRef(false);
 
 	// External store keeps per-row state & save queues across paging/sorting/filtering
 	// without re-rendering the screen or table on every keystroke.
@@ -242,6 +249,33 @@ export function ReportCostsScreen({ reportId }: ReportCostsScreenProps) {
 		store.getLiveAnnouncement,
 		() => "",
 	);
+
+	// Reconcile costsSummary with the server once the edit queue has been idle for 2s
+	useEffect(() => {
+		if (!workspaceId || !isReadyForCosts) return;
+		const isEditingOrSaving = hasPendingSaves || activeCostMutations > 0;
+		if (isEditingOrSaving) {
+			hadCostActivityRef.current = true;
+			return;
+		}
+		if (!hadCostActivityRef.current) return;
+
+		const timer = setTimeout(() => {
+			hadCostActivityRef.current = false;
+			void queryClient.invalidateQueries({
+				queryKey: reportKeys.costsSummary(workspaceId, reportId),
+			});
+		}, 2_000);
+
+		return () => clearTimeout(timer);
+	}, [
+		workspaceId,
+		reportId,
+		isReadyForCosts,
+		hasPendingSaves,
+		activeCostMutations,
+		queryClient,
+	]);
 
 	const [pendingNavigationHref, setPendingNavigationHref] = useState<
 		string | null
@@ -427,7 +461,20 @@ export function ReportCostsScreen({ reportId }: ReportCostsScreenProps) {
 								</Button>
 							)}
 						</>
-					) : undefined
+					) : (
+						<>
+							<Button
+								nativeButton={false}
+								variant="outline"
+								render={<Link href={`/reports/${reportId}`} />}
+							>
+								Back
+							</Button>
+							<Button type="button" disabled>
+								Continue
+							</Button>
+						</>
+					)
 				}
 			>
 				<Empty className="py-12">
@@ -490,7 +537,20 @@ export function ReportCostsScreen({ reportId }: ReportCostsScreenProps) {
 								</Button>
 							)}
 						</>
-					) : undefined
+					) : (
+						<>
+							<Button
+								nativeButton={false}
+								variant="outline"
+								render={<Link href={`/reports/${reportId}`} />}
+							>
+								Back
+							</Button>
+							<Button type="button" disabled>
+								Continue
+							</Button>
+						</>
+					)
 				}
 			>
 				<Empty className="py-12">
@@ -569,7 +629,20 @@ export function ReportCostsScreen({ reportId }: ReportCostsScreenProps) {
 								</Button>
 							)}
 						</>
-					) : undefined
+					) : (
+						<>
+							<Button
+								nativeButton={false}
+								variant="outline"
+								render={<Link href={`/reports/${reportId}`} />}
+							>
+								Back
+							</Button>
+							<Button type="button" disabled>
+								Continue
+							</Button>
+						</>
+					)
 				}
 			>
 				{showInitialLoading || !isReadyForCosts ? (

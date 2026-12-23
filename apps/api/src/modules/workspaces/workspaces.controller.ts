@@ -5,6 +5,7 @@ import {
 	workspaceIdParamSchema,
 } from "@workspace/shared";
 import type { Request, Response } from "express";
+import { bumpSessionCacheVersion } from "../../lib/auth";
 import { defaultMailer } from "../../lib/email";
 import { prisma } from "../../lib/prisma";
 import { sendSuccess } from "../../lib/response";
@@ -50,6 +51,7 @@ export async function createWorkspaceController(
 		authSessionId: res.locals.authSession.id,
 		input,
 	});
+	bumpSessionCacheVersion(res.locals.authUser.id);
 	sendSuccess(res, { workspace }, 201);
 }
 
@@ -89,6 +91,7 @@ export async function switchWorkspaceController(
 		authSessionId: res.locals.authSession.id,
 		workspaceId,
 	});
+	bumpSessionCacheVersion(res.locals.authUser.id);
 	sendSuccess(res, result);
 }
 

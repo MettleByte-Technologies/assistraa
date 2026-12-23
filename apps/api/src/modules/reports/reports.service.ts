@@ -17,7 +17,7 @@ import {
 	resolveWorkspaceCatalogAccess,
 } from "../catalog/catalog-lookup";
 import { toSafeInt } from "./reports.costs";
-import { abortActiveIngest } from "./reports.ingest";
+import { abortActiveIngest, getLiveIngestProgress } from "./reports.ingest";
 
 export interface ReportRow {
 	id: string;
@@ -438,7 +438,18 @@ export async function getReportImport(
 		throw new AppError(404, "Report import not found");
 	}
 
-	return toReportImportDto(row);
+	const dto = toReportImportDto(row);
+	if (dto.status === "UPLOADING") {
+		const live = getLiveIngestProgress(dto.id);
+		if (live) {
+			dto.processedRows = Math.max(dto.processedRows, live.processedRows);
+			dto.processedBytes = live.processedBytes;
+			if (live.totalBytes !== undefined) {
+				dto.totalBytes = live.totalBytes;
+			}
+		}
+	}
+	return dto;
 }
 
 const CANCELLABLE_STATUSES = new Set<ReportImportStatus>([

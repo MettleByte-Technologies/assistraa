@@ -3,10 +3,16 @@ import cors from "cors";
 import express, { type Express } from "express";
 import rateLimit from "express-rate-limit";
 import helmet from "helmet";
+import type { Logger } from "pino";
 import { pinoHttp } from "pino-http";
 import { env } from "./config/env";
 import { AppError } from "./lib/app-error";
 import { auth } from "./lib/auth";
+import {
+	createDbRequestMetrics,
+	getRequestDbMetrics,
+	runWithDbMetrics,
+} from "./lib/db-metrics";
 import { logger } from "./lib/logger";
 import { sendSuccess } from "./lib/response";
 import {
@@ -22,19 +28,39 @@ import { createWorkspacesRoutes } from "./modules/workspaces/workspaces.routes";
 
 export function createApp(deps?: {
 	imageStorageRegistry?: ImageStorageRegistry;
+	logger?: Logger;
+	trustProxyHops?: number;
 }): Express {
 	const imageStorageRegistry =
 		deps?.imageStorageRegistry ?? createImageStorageRegistry(env);
+	const requestLogger = deps?.logger ?? logger;
 	const app: Express = express();
 
-	app.set("trust proxy", 1);
-	app.use(pinoHttp({ logger }));
+	app.set("trust proxy", deps?.trustProxyHops ?? env.resolvedTrustProxyHops);
+	app.use((req, _res, next) => {
+		const metrics = createDbRequestMetrics(req);
+		runWithDbMetrics(metrics, next);
+	});
+	app.use(
+		pinoHttp({
+			logger: requestLogger,
+			customSuccessObject: (req, _res, val: Record<string, unknown>) => ({
+				...val,
+				...getRequestDbMetrics(req),
+			}),
+			customErrorObject: (req, _res, _err, val: Record<string, unknown>) => ({
+				...val,
+				...getRequestDbMetrics(req),
+			}),
+		}),
+	);
 	app.use(helmet());
 	app.use(
 		cors({
 			origin: env.WEB_URL.replace(/\/+$/, ""),
 			credentials: true,
 			exposedHeaders: ["Content-Disposition"],
+			maxAge: 86_400,
 		}),
 	);
 	const reportImportStatusPathRe =

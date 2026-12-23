@@ -23,6 +23,13 @@ const envSchema = z
 		IMAGEKIT_PUBLIC_KEY: z.string().min(1).optional(),
 		IMAGEKIT_PRIVATE_KEY: z.string().min(1).optional(),
 		IMAGEKIT_URL_ENDPOINT: z.url().optional(),
+		COOKIE_DOMAIN: z.string().trim().min(1).optional(),
+		TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).optional(),
+		REPORT_FINALIZE_TX_TIMEOUT_MS: z.coerce
+			.number()
+			.int()
+			.positive()
+			.default(120_000),
 	})
 	.superRefine((data, ctx) => {
 		if (data.NODE_ENV === "test") return;
@@ -80,8 +87,12 @@ const resolvedDirectUrl =
 		? data.SUPABASE_DIRECT_URL
 		: (data.DIRECT_URL ?? data.DATABASE_URL);
 
+const resolvedTrustProxyHops =
+	data.TRUST_PROXY_HOPS ?? (data.NODE_ENV === "production" ? 3 : 1);
+
 export const env = {
 	...data,
 	resolvedDatabaseUrl,
 	resolvedDirectUrl,
+	resolvedTrustProxyHops,
 };

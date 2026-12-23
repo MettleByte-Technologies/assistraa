@@ -167,6 +167,8 @@ export interface ReportImportDto {
 	phase: string;
 	totalRows: number;
 	processedRows: number;
+	processedBytes?: number;
+	totalBytes?: number;
 	invalidRows: number;
 	duplicateInFileRows: number;
 	duplicateExistingRows: number;

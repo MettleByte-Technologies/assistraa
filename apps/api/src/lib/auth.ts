@@ -208,6 +208,24 @@ export async function resolveDefaultSessionContext(
 	}
 }
 
+export const SESSION_COOKIE_CACHE_MAX_AGE_SECONDS = 90;
+
+const sessionCacheVersions = new Map<string, number>();
+
+export function getSessionCacheVersion(userId: string): string {
+	return String(sessionCacheVersions.get(userId) ?? 1);
+}
+
+/**
+ * Bumps the in-process session cookieCache version for a user so password
+ * resets, sign-outs, onboarding, and workspace switches invalidate cached
+ * session cookies immediately on this instance.
+ */
+export function bumpSessionCacheVersion(userId: string): void {
+	const next = (sessionCacheVersions.get(userId) ?? 1) + 1;
+	sessionCacheVersions.set(userId, next);
+}
+
 export interface CreateAuthDeps {
 	db: PrismaClient;
 	mailer: Mailer;
@@ -216,13 +234,20 @@ export interface CreateAuthDeps {
 	forgotPasswordLimiter: EmailHourlyLimiter;
 	trustedOrigin: string;
 	appUrl: string;
+	cookieDomain?: string;
 }
 
 export function createAuth(deps: CreateAuthDeps) {
 	const normalizedTrustedOrigin = deps.trustedOrigin.replace(/\/+$/, "");
+	const normalizedAppUrl = deps.appUrl.replace(/\/+$/, "");
+	const trustedOrigins = Array.from(
+		new Set([normalizedTrustedOrigin, normalizedAppUrl]),
+	);
 	const isHttpsDeployment =
 		normalizedTrustedOrigin.startsWith("https://") ||
 		env.BETTER_AUTH_URL.startsWith("https://");
+	const cookieDomain = deps.cookieDomain?.trim() || undefined;
+	const sameSiteMode = cookieDomain ? ("lax" as const) : ("none" as const);
 
 	const authInstance = betterAuth({
 		database: prismaAdapter(deps.db, {
@@ -244,6 +269,12 @@ export function createAuth(deps: CreateAuthDeps) {
 			},
 		},
 		session: {
+			cookieCache: {
+				enabled: true,
+				maxAge: SESSION_COOKIE_CACHE_MAX_AGE_SECONDS,
+				strategy: "compact",
+				version: (session) => getSessionCacheVersion(session.userId),
+			},
 			additionalFields: {
 				activeOrganizationId: {
 					type: "string",
@@ -270,6 +301,7 @@ export function createAuth(deps: CreateAuthDeps) {
 				void deps.mailer.sendPasswordResetEmail(user.email, resetUrl);
 			},
 			onPasswordReset: async ({ user }) => {
+				bumpSessionCacheVersion(user.id);
 				void deps.mailer.sendPasswordChangedEmail(user.email, user.name);
 			},
 			customSyntheticUser: ({ coreFields, additionalFields, id }) => ({
@@ -298,13 +330,21 @@ export function createAuth(deps: CreateAuthDeps) {
 			autoSignInAfterVerification: true,
 			sendOnSignIn: true,
 		},
-		trustedOrigins: [normalizedTrustedOrigin],
+		trustedOrigins,
 		advanced: {
 			useSecureCookies: isHttpsDeployment,
+			...(cookieDomain
+				? {
+						crossSubDomainCookies: {
+							enabled: true,
+							domain: cookieDomain,
+						},
+					}
+				: {}),
 			...(isHttpsDeployment
 				? {
 						defaultCookieAttributes: {
-							sameSite: "none" as const,
+							sameSite: sameSiteMode,
 							secure: true,
 							httpOnly: true,
 						},
@@ -630,4 +670,5 @@ export const auth = createAuth({
 	forgotPasswordLimiter: defaultForgotPasswordLimiter,
 	trustedOrigin: env.WEB_URL,
 	appUrl: env.APP_URL,
+	cookieDomain: env.COOKIE_DOMAIN,
 });

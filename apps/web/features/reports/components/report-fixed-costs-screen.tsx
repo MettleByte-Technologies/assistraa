@@ -441,7 +441,20 @@ export function ReportFixedCostsScreen({
 								</Button>
 							)}
 						</>
-					) : undefined
+					) : (
+						<>
+							<Button
+								nativeButton={false}
+								variant="outline"
+								render={<Link href={`/reports/${reportId}/costs`} />}
+							>
+								Back
+							</Button>
+							<Button type="button" disabled>
+								Save report
+							</Button>
+						</>
+					)
 				}
 			>
 				<Empty className="py-12">
@@ -507,7 +520,20 @@ export function ReportFixedCostsScreen({
 								</Button>
 							)}
 						</>
-					) : undefined
+					) : (
+						<>
+							<Button
+								nativeButton={false}
+								variant="outline"
+								render={<Link href={`/reports/${reportId}/costs`} />}
+							>
+								Back
+							</Button>
+							<Button type="button" disabled>
+								Save report
+							</Button>
+						</>
+					)
 				}
 			>
 				<Empty className="py-12">
@@ -589,7 +615,20 @@ export function ReportFixedCostsScreen({
 								</Button>
 							)}
 						</>
-					) : undefined
+					) : (
+						<>
+							<Button
+								nativeButton={false}
+								variant="outline"
+								render={<Link href={`/reports/${reportId}/costs`} />}
+							>
+								Back
+							</Button>
+							<Button type="button" disabled>
+								Save report
+							</Button>
+						</>
+					)
 				}
 			>
 				{showInitialLoading || !isReadyForStep4 ? (

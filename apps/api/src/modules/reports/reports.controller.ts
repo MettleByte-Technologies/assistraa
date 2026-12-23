@@ -218,6 +218,14 @@ export async function uploadReportImportFileController(
 	const workspaceId = workspaceIdSchema.parse(req.params.workspaceId);
 	const reportId = reportIdSchema.parse(req.params.reportId);
 	const importId = importIdSchema.parse(req.params.importId);
+	const headerLength = req.headers["content-length"];
+	const fallbackLength = req.headers["x-upload-total-bytes"];
+	const contentLength =
+		typeof headerLength === "string"
+			? headerLength
+			: typeof fallbackLength === "string"
+				? fallbackLength
+				: undefined;
 	const data = await ingestReportCsvStream(prisma, {
 		userId: res.locals.authUser.id,
 		workspaceId,
@@ -225,7 +233,7 @@ export async function uploadReportImportFileController(
 		importId,
 		stream: req,
 		contentType: req.headers["content-type"],
-		contentLength: req.headers["content-length"],
+		contentLength,
 	});
 	sendSuccess(res, data);
 }

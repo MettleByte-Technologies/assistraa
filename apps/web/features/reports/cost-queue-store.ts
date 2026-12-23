@@ -31,6 +31,11 @@ export interface CostQueueStore {
 	syncItems: (items: ReportVariantCostDto[]) => void;
 	updateConfig: (config: { isDone: boolean; onPatchCost: PatchCostFn }) => void;
 	getRow: (variantId: string) => CostRowState | undefined;
+	getEffectiveUnitTotalCostCents: (
+		variantId: string,
+		fallbackCents: number,
+	) => number;
+	getEffectiveCogsMissing: (variantId: string, fallback: boolean) => boolean;
 	getHasPendingOrFailed: () => boolean;
 	getHasPending: () => boolean;
 	getFailedCount: () => number;
@@ -60,6 +65,10 @@ export function createCostQueueStore(initialConfig: {
 	onPatchCost: PatchCostFn;
 }): CostQueueStore {
 	let rowStates: Record<string, CostRowState> = {};
+	let optimisticFields: Record<
+		string,
+		Partial<Record<ReportCostEditableField, number>>
+	> = {};
 	const rowQueues: Record<string, Promise<void>> = {};
 	const listeners = new Set<() => void>();
 	let hasPendingOrFailed = false;
@@ -87,6 +96,20 @@ export function createCostQueueStore(initialConfig: {
 		}
 	};
 
+	const clearOptimisticFieldIfDone = (
+		variantId: string,
+		field: ReportCostEditableField,
+		seq: number,
+	) => {
+		const row = rowStates[variantId];
+		if (!row || row.editSeq[field] !== seq) return;
+		const currentOpt = optimisticFields[variantId];
+		if (!currentOpt || currentOpt[field] === undefined) return;
+		const nextOpt = { ...currentOpt };
+		delete nextOpt[field];
+		optimisticFields = { ...optimisticFields, [variantId]: nextOpt };
+	};
+
 	const executeQueuedRequest = (
 		variantId: string,
 		request: EnqueuedCostSave,
@@ -104,6 +127,11 @@ export function createCostQueueStore(initialConfig: {
 						...rowStates,
 						[variantId]: applyCostSaveSuccess(current, request, updated),
 					};
+					clearOptimisticFieldIfDone(
+						variantId,
+						request.field,
+						request.fieldSeq,
+					);
 				}
 				liveAnnouncement = "Cost saved";
 				notify();
@@ -121,6 +149,11 @@ export function createCostQueueStore(initialConfig: {
 						...rowStates,
 						[variantId]: applyCostSaveError(current, request, message),
 					};
+					clearOptimisticFieldIfDone(
+						variantId,
+						request.field,
+						request.fieldSeq,
+					);
 				}
 				liveAnnouncement = "Error saving cost";
 				notify();
@@ -159,6 +192,30 @@ export function createCostQueueStore(initialConfig: {
 
 		getRow(variantId) {
 			return rowStates[variantId];
+		},
+
+		getEffectiveUnitTotalCostCents(variantId, fallbackCents) {
+			const row = rowStates[variantId];
+			if (!row) return fallbackCents;
+			const opt = optimisticFields[variantId];
+			if (!opt) return row.unitTotalCostCents;
+			let delta = 0;
+			for (const [fieldKey, optVal] of Object.entries(opt)) {
+				if (optVal === undefined) continue;
+				const field = fieldKey as ReportCostEditableField;
+				delta += optVal - row.saved[field];
+			}
+			return row.unitTotalCostCents + delta;
+		},
+
+		getEffectiveCogsMissing(variantId, fallback) {
+			const row = rowStates[variantId];
+			if (!row) return fallback;
+			const optCogs = optimisticFields[variantId]?.cogs;
+			if (optCogs !== undefined) {
+				return optCogs === 0;
+			}
+			return row.cogsMissing;
 		},
 
 		getHasPendingOrFailed() {
@@ -205,6 +262,12 @@ export function createCostQueueStore(initialConfig: {
 				...rowStates,
 				[variantId]: revertCostFieldDraft(current, field),
 			};
+			const currentOpt = optimisticFields[variantId];
+			if (currentOpt && currentOpt[field] !== undefined) {
+				const nextOpt = { ...currentOpt };
+				delete nextOpt[field];
+				optimisticFields = { ...optimisticFields, [variantId]: nextOpt };
+			}
 			notify();
 		},
 
@@ -215,6 +278,13 @@ export function createCostQueueStore(initialConfig: {
 			rowStates = {
 				...rowStates,
 				[variantId]: nextState,
+			};
+			optimisticFields = {
+				...optimisticFields,
+				[variantId]: {
+					...optimisticFields[variantId],
+					[field]: cents,
+				},
 			};
 			executeQueuedRequest(variantId, request);
 		},
@@ -227,6 +297,13 @@ export function createCostQueueStore(initialConfig: {
 			rowStates = {
 				...rowStates,
 				[variantId]: retried.nextState,
+			};
+			optimisticFields = {
+				...optimisticFields,
+				[variantId]: {
+					...optimisticFields[variantId],
+					[retried.request.field]: retried.request.cents,
+				},
 			};
 			executeQueuedRequest(variantId, retried.request);
 		},
@@ -245,6 +322,13 @@ export function createCostQueueStore(initialConfig: {
 					if (!retried) break;
 					current = retried.nextState;
 					requestsToRun.push({ variantId, request: retried.request });
+					optimisticFields = {
+						...optimisticFields,
+						[variantId]: {
+							...optimisticFields[variantId],
+							[retried.request.field]: retried.request.cents,
+						},
+					};
 				}
 				nextRowStates[variantId] = current;
 			}

@@ -6,6 +6,7 @@ import express from "express";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { app } from "../../app";
+import { measureDbQueries } from "../../lib/db-metrics";
 import { prisma } from "../../lib/prisma";
 import { generateUuidV7 } from "../../lib/uuid";
 import { errorHandler } from "../../middlewares/error-handler";
@@ -938,5 +939,19 @@ describe("report variant costs (Step 3 /costs, /costs/summary, PATCH /costs/:var
 			.set("x-test-user", rateUserB)
 			.send({});
 		expect(otherUserRes.status).not.toBe(429);
+	});
+
+	it("query budget: patchReportVariantCost executes <= 2 DB queries (single CTE, no BEGIN/COMMIT)", async () => {
+		const { result, dbQueries } = await measureDbQueries(() =>
+			patchReportVariantCost(prisma, {
+				userId,
+				workspaceId: wsId,
+				reportId: mainReportId,
+				variantId: v1Id,
+				input: { cogs: 1550 },
+			}),
+		);
+		expect(result.cogs).toBe(1550);
+		expect(dbQueries).toBeLessThanOrEqual(2);
 	});
 });

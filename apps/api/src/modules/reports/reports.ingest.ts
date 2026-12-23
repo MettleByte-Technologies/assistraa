@@ -18,7 +18,7 @@ import {
 	toReportImportDto,
 } from "./reports.service";
 
-export const REPORT_INGEST_BATCH_SIZE = 2_000;
+export const REPORT_INGEST_BATCH_SIZE = 5_000;
 export const REPORT_MAX_ERROR_SAMPLES = 200;
 export const REPORT_MAX_STATUS_COUNTS = 50;
 export const REPORT_CSV_MAX_RECORD_SIZE = 65_536;
@@ -34,7 +34,20 @@ interface ActiveIngest {
 	done: Promise<void>;
 }
 
+export interface LiveIngestProgress {
+	processedRows: number;
+	processedBytes: number;
+	totalBytes?: number;
+}
+
 const activeIngests = new Map<string, ActiveIngest>();
+const activeIngestProgress = new Map<string, LiveIngestProgress>();
+
+export function getLiveIngestProgress(
+	importId: string,
+): LiveIngestProgress | undefined {
+	return activeIngestProgress.get(importId);
+}
 
 /** Aborts an in-flight CSV ingest for the given importId and waits for the stream to stop. */
 export async function abortActiveIngest(importId: string): Promise<void> {
@@ -51,6 +64,10 @@ class CsvByteAndEncodingGuard extends Transform {
 
 	constructor(private readonly maxFileBytes: number) {
 		super();
+	}
+
+	getTotalBytesRead(): number {
+		return this.totalBytes;
 	}
 
 	override _transform(
@@ -122,6 +139,7 @@ async function insertStagingBatch(
 	db: PrismaClient,
 	importId: string,
 	batch: readonly StagingRowItem[],
+	processedRowsSoFar?: number,
 ): Promise<void> {
 	if (batch.length === 0) return;
 
@@ -166,47 +184,63 @@ async function insertStagingBatch(
 		incentiveCents.push(row.incentiveCents);
 	}
 
-	await db.$executeRaw(
-		Prisma.sql`
-			INSERT INTO "report_import_row" (
-				"importId", "rowNumber", "orderId", "orderDate", "status", "statusKey",
-				"productName", "productNameKey", "asin", "sku", "skuKey",
-				"variantName", "variantType", "fulfillmentRaw",
-				"quantity", "priceCents", "discountCents", "incentiveCents", "rowState"
-			)
-			SELECT
-				t."importId", t."rowNumber", t."orderId", t."orderDate", t."status", t."statusKey",
-				t."productName", t."productNameKey", t."asin", t."sku", t."skuKey",
-				t."variantName", t."variantType", t."fulfillmentRaw",
-				t."quantity", t."priceCents", t."discountCents", t."incentiveCents",
-				'OK'::"ReportImportRowState"
-			FROM UNNEST(
-				${importIds}::uuid[],
-				${rowNumbers}::int4[],
-				${orderIds}::text[],
-				${orderDates}::date[],
-				${statuses}::text[],
-				${statusKeys}::text[],
-				${productNames}::text[],
-				${productNameKeys}::text[],
-				${asins}::text[],
-				${skus}::text[],
-				${skuKeys}::text[],
-				${variantNames}::text[],
-				${variantTypes}::text[],
-				${fulfillmentRaws}::text[],
-				${quantities}::int4[],
-				${priceCents}::int4[],
-				${discountCents}::int4[],
-				${incentiveCents}::int4[]
-			) AS t(
-				"importId", "rowNumber", "orderId", "orderDate", "status", "statusKey",
-				"productName", "productNameKey", "asin", "sku", "skuKey",
-				"variantName", "variantType", "fulfillmentRaw",
-				"quantity", "priceCents", "discountCents", "incentiveCents"
-			)
-		`,
-	);
+	const insertCte = Prisma.sql`
+		INSERT INTO "report_import_row" (
+			"importId", "rowNumber", "orderId", "orderDate", "status", "statusKey",
+			"productName", "productNameKey", "asin", "sku", "skuKey",
+			"variantName", "variantType", "fulfillmentRaw",
+			"quantity", "priceCents", "discountCents", "incentiveCents", "rowState"
+		)
+		SELECT
+			t."importId", t."rowNumber", t."orderId", t."orderDate", t."status", t."statusKey",
+			t."productName", t."productNameKey", t."asin", t."sku", t."skuKey",
+			t."variantName", t."variantType", t."fulfillmentRaw",
+			t."quantity", t."priceCents", t."discountCents", t."incentiveCents",
+			'OK'::"ReportImportRowState"
+		FROM UNNEST(
+			${importIds}::uuid[],
+			${rowNumbers}::int4[],
+			${orderIds}::text[],
+			${orderDates}::date[],
+			${statuses}::text[],
+			${statusKeys}::text[],
+			${productNames}::text[],
+			${productNameKeys}::text[],
+			${asins}::text[],
+			${skus}::text[],
+			${skuKeys}::text[],
+			${variantNames}::text[],
+			${variantTypes}::text[],
+			${fulfillmentRaws}::text[],
+			${quantities}::int4[],
+			${priceCents}::int4[],
+			${discountCents}::int4[],
+			${incentiveCents}::int4[]
+		) AS t(
+			"importId", "rowNumber", "orderId", "orderDate", "status", "statusKey",
+			"productName", "productNameKey", "asin", "sku", "skuKey",
+			"variantName", "variantType", "fulfillmentRaw",
+			"quantity", "priceCents", "discountCents", "incentiveCents"
+		)
+	`;
+
+	if (processedRowsSoFar !== undefined) {
+		await db.$executeRaw(
+			Prisma.sql`
+				WITH ins AS (
+					${insertCte}
+					RETURNING 1
+				)
+				UPDATE "report_import"
+				SET "processedRows" = ${processedRowsSoFar}, "updatedAt" = now()
+				WHERE "id" = ${importId}::uuid
+					AND EXISTS (SELECT 1 FROM ins)
+			`,
+		);
+		return;
+	}
+
+	await db.$executeRaw(insertCte);
 }
 
 function toSafeIngestError(err: unknown, currentRowNumber: number): AppError {
@@ -268,15 +302,19 @@ export async function ingestReportCsvStream(
 		);
 	}
 
-	if (params.contentLength !== undefined) {
-		const declaredBytes = Number(params.contentLength);
-		if (Number.isFinite(declaredBytes) && declaredBytes > maxFileBytes) {
-			throw new AppError(
-				413,
-				"CSV file exceeds the maximum allowed size",
-				"PAYLOAD_TOO_LARGE",
-			);
-		}
+	const parsedContentLength =
+		params.contentLength !== undefined ? Number(params.contentLength) : NaN;
+	const declaredTotalBytes =
+		Number.isFinite(parsedContentLength) && parsedContentLength > 0
+			? parsedContentLength
+			: undefined;
+
+	if (declaredTotalBytes !== undefined && declaredTotalBytes > maxFileBytes) {
+		throw new AppError(
+			413,
+			"CSV file exceeds the maximum allowed size",
+			"PAYLOAD_TOO_LARGE",
+		);
 	}
 
 	const claimed = await db.$queryRaw<Array<{ mapping: unknown }>>(
@@ -324,6 +362,13 @@ export async function ingestReportCsvStream(
 		resolveDone = resolve;
 	});
 	activeIngests.set(params.importId, { controller, done });
+	activeIngestProgress.set(params.importId, {
+		processedRows: 0,
+		processedBytes: 0,
+		...(declaredTotalBytes !== undefined
+			? { totalBytes: declaredTotalBytes }
+			: {}),
+	});
 
 	let header: string[] | null = null;
 	let totalRows = 0;
@@ -456,15 +501,15 @@ export async function ingestReportCsvStream(
 			batch.push({ rowNumber: totalRows, row: result.row });
 
 			if (batch.length >= batchSize) {
-				await insertStagingBatch(db, params.importId, batch);
+				await insertStagingBatch(db, params.importId, batch, totalRows);
 				batch = [];
-				await db.$executeRaw(
-					Prisma.sql`
-						UPDATE "report_import"
-						SET "processedRows" = ${totalRows}, "updatedAt" = now()
-						WHERE "id" = ${params.importId}::uuid
-					`,
-				);
+				activeIngestProgress.set(params.importId, {
+					processedRows: totalRows,
+					processedBytes: guard.getTotalBytesRead(),
+					...(declaredTotalBytes !== undefined
+						? { totalBytes: declaredTotalBytes }
+						: {}),
+				});
 			}
 		}
 
@@ -485,8 +530,15 @@ export async function ingestReportCsvStream(
 		}
 
 		if (batch.length > 0) {
-			await insertStagingBatch(db, params.importId, batch);
+			await insertStagingBatch(db, params.importId, batch, totalRows);
 			batch = [];
+			activeIngestProgress.set(params.importId, {
+				processedRows: totalRows,
+				processedBytes: guard.getTotalBytesRead(),
+				...(declaredTotalBytes !== undefined
+					? { totalBytes: declaredTotalBytes }
+					: {}),
+			});
 		}
 
 		const [counts] = await db.$queryRaw<Array<{ blankSkuRows: number }>>(
@@ -604,6 +656,7 @@ export async function ingestReportCsvStream(
 		throw safeError;
 	} finally {
 		activeIngests.delete(params.importId);
+		activeIngestProgress.delete(params.importId);
 		controller.signal.removeEventListener("abort", onCancelAbort);
 		params.stream.off("aborted", onAborted);
 		params.stream.off("end", onEnd);

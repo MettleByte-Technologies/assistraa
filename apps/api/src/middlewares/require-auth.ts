@@ -9,9 +9,22 @@ export async function requireAuth(
 	res: Response<unknown, AuthLocals>,
 	next: NextFunction,
 ): Promise<void> {
-	const sessionData = await auth.api.getSession({
+	const rawResult = await auth.api.getSession({
 		headers: fromNodeHeaders(req.headers),
+		returnHeaders: true,
 	});
+
+	let sessionData: Awaited<ReturnType<typeof auth.api.getSession>>;
+	if (rawResult && "response" in rawResult && "headers" in rawResult) {
+		sessionData = rawResult.response;
+		if (typeof rawResult.headers.getSetCookie === "function") {
+			for (const cookie of rawResult.headers.getSetCookie()) {
+				res.append("Set-Cookie", cookie);
+			}
+		}
+	} else {
+		sessionData = rawResult;
+	}
 
 	if (!sessionData) {
 		throw new AppError(401, "Unauthorized");

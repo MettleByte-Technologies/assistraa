@@ -311,7 +311,20 @@ export function ReportReviewScreen({ reportId }: ReportReviewScreenProps) {
 								Next
 							</Button>
 						</>
-					) : undefined
+					) : (
+						<>
+							<Button
+								nativeButton={false}
+								variant="outline"
+								render={<Link href="/reports" />}
+							>
+								Back to reports
+							</Button>
+							<Button type="button" disabled>
+								Next
+							</Button>
+						</>
+					)
 				}
 			>
 				<Empty className="py-12">
@@ -355,7 +368,20 @@ export function ReportReviewScreen({ reportId }: ReportReviewScreenProps) {
 								Next
 							</Button>
 						</>
-					) : undefined
+					) : (
+						<>
+							<Button
+								nativeButton={false}
+								variant="outline"
+								render={<Link href="/reports" />}
+							>
+								Back to reports
+							</Button>
+							<Button type="button" disabled>
+								Next
+							</Button>
+						</>
+					)
 				}
 			>
 				<Empty className="py-12">
@@ -417,7 +443,20 @@ export function ReportReviewScreen({ reportId }: ReportReviewScreenProps) {
 								Next
 							</Button>
 						</>
-					) : undefined
+					) : (
+						<>
+							<Button
+								nativeButton={false}
+								variant="outline"
+								render={<Link href="/reports" />}
+							>
+								Back to reports
+							</Button>
+							<Button type="button" disabled>
+								Next
+							</Button>
+						</>
+					)
 				}
 			>
 				{showInitialLoading || !isReadyForReview ? (

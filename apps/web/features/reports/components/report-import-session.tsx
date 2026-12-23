@@ -395,44 +395,88 @@ export function ReportImportSession({
 					</div>
 				</div>
 			) : importDto && effectiveStatus === "UPLOADING" ? (
-				<div className="flex flex-col gap-5">
-					<div className="flex flex-col gap-1">
-						<h2 className="type-h2 text-foreground">Uploading CSV</h2>
-						<p className="text-sm text-muted-foreground">
-							Keep this tab open until your CSV file finishes uploading and
-							validating.
-						</p>
-					</div>
+				(() => {
+					const uploadPercent =
+						uploadSession?.status === "done"
+							? 100
+							: (uploadSession?.percent ?? 0);
+					const hasFirstServerUpdate = importDto.processedRows > 0;
+					const serverPercent =
+						hasFirstServerUpdate &&
+						importDto.totalBytes &&
+						importDto.totalBytes > 0
+							? Math.min(
+									99,
+									Math.round(
+										((importDto.processedBytes ?? 0) / importDto.totalBytes) *
+											100,
+									),
+								)
+							: null;
 
-					<div className="flex flex-col gap-2">
-						<div className="flex items-center justify-between text-sm">
-							<span className="font-medium text-foreground">
-								Upload progress
-							</span>
-							<span className="tabular-nums text-muted-foreground">
-								{uploadSession?.percent ?? 0}%
-							</span>
+					return (
+						<div className="flex flex-col gap-5">
+							<div className="flex flex-col gap-1">
+								<h2 className="type-h2 text-foreground">Uploading CSV</h2>
+								<p className="text-sm text-muted-foreground">
+									Keep this tab open until your CSV file finishes sending and
+									all rows are checked.
+								</p>
+							</div>
+
+							<div className="flex flex-col gap-4">
+								<div className="flex flex-col gap-1.5">
+									<div className="flex items-center justify-between text-sm">
+										<span className="font-medium text-foreground">
+											Sending file
+										</span>
+										<span className="tabular-nums text-muted-foreground">
+											{uploadPercent}%
+										</span>
+									</div>
+									<Progress
+										value={uploadPercent}
+										aria-label="Sending CSV file"
+									/>
+								</div>
+
+								<div className="flex flex-col gap-1.5">
+									<div className="flex items-center justify-between text-sm">
+										<span className="font-medium text-foreground">
+											Checking rows
+										</span>
+										<span className="tabular-nums text-muted-foreground">
+											{hasFirstServerUpdate && serverPercent !== null
+												? `${serverPercent}%`
+												: "Waiting for server..."}
+										</span>
+									</div>
+									<Progress
+										value={serverPercent ?? 0}
+										indeterminate={
+											!hasFirstServerUpdate || serverPercent === null
+										}
+										aria-label="Checking CSV rows"
+									/>
+									<p className="text-xs text-muted-foreground tabular-nums">
+										Rows checked: {importDto.processedRows.toLocaleString()}
+									</p>
+								</div>
+							</div>
+
+							<div className="flex justify-end">
+								<Button
+									type="button"
+									variant="outline"
+									disabled={cancelMutation.isPending}
+									onClick={() => void handleCancel()}
+								>
+									{cancelMutation.isPending ? "Cancelling..." : "Cancel import"}
+								</Button>
+							</div>
 						</div>
-						<Progress
-							value={uploadSession?.percent ?? 0}
-							aria-label="CSV upload progress"
-						/>
-						<p className="text-xs text-muted-foreground tabular-nums">
-							Rows checked: {importDto.processedRows.toLocaleString()}
-						</p>
-					</div>
-
-					<div className="flex justify-end">
-						<Button
-							type="button"
-							variant="outline"
-							disabled={cancelMutation.isPending}
-							onClick={() => void handleCancel()}
-						>
-							{cancelMutation.isPending ? "Cancelling..." : "Cancel import"}
-						</Button>
-					</div>
-				</div>
+					);
+				})()
 			) : importDto && effectiveStatus === "NEEDS_SKUS" && workspaceId ? (
 				<MissingSkuSection
 					workspaceId={workspaceId}

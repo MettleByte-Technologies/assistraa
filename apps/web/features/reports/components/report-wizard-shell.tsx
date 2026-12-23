@@ -51,11 +51,11 @@ export function ReportWizardShell({
 		: REPORT_WIZARD_STEPS;
 
 	return (
-		<div className="flex flex-col gap-6">
+		<div className="flex min-h-full flex-col gap-6">
 			<PageHeader title={pageTitle} />
 
 			<div
-				className={`mx-auto flex w-full ${maxWidthClassName} flex-col gap-6`}
+				className={`mx-auto flex w-full ${maxWidthClassName} flex-1 flex-col gap-6`}
 			>
 				<Stepper
 					variant="reports"
@@ -71,7 +71,7 @@ export function ReportWizardShell({
 			</div>
 
 			{footer ? (
-				<div className="sticky -bottom-6 z-20 -mx-6 -mb-6 bg-muted/95 px-6 py-3 backdrop-blur-xs">
+				<div className="sticky -bottom-6 z-20 -mx-6 -mb-6 mt-auto border-t border-border bg-muted/95 px-6 py-3 backdrop-blur-xs">
 					<div
 						className={`mx-auto flex w-full ${maxWidthClassName} items-center justify-between gap-3`}
 					>

@@ -1,19 +1,29 @@
 import {
+	type AccountType,
 	type CreateLookupInput,
 	type LookupItem,
 	type LookupListQuery,
 	normalizeLookupName,
+	type Role,
 } from "@workspace/shared";
 import type { Request, Response } from "express";
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
-import { Prisma, type PrismaClient } from "../../generated/prisma/client";
+import {
+	Prisma,
+	type PrismaClient,
+	type Workspace,
+} from "../../generated/prisma/client";
 import {
 	getAccessibleWorkspace,
 	loadActor,
 	resolveWorkspaceRole,
 } from "../../lib/actor";
 import { AppError } from "../../lib/app-error";
-import { type Action, assertCan } from "../../lib/policy";
+import {
+	type Action,
+	assertCan,
+	evaluateWorkspaceAccess,
+} from "../../lib/policy";
 
 export interface CatalogLookupDelegate {
 	findMany(args: {
@@ -61,25 +71,121 @@ export function isUniqueViolation(err: unknown): boolean {
 	return false;
 }
 
-export async function resolveWorkspaceCatalogAccess(
+export type WorkspaceAccessAction = Extract<
+	Action,
+	| "catalog:read"
+	| "catalog:write"
+	| "report:read"
+	| "report:write"
+	| "purchase-order:read"
+	| "purchase-order:write"
+>;
+
+interface WorkspaceAccessQueryRow {
+	accountType: AccountType | null;
+	profileOrgId: string | null;
+	memberRole: Role | null;
+	workspaceId: string | null;
+	workspaceName: string | null;
+	workspaceOrgId: string | null;
+	workspaceCreatedById: string | null;
+	workspaceIsPersonal: boolean | null;
+	workspaceDeletedAt: Date | null;
+	workspaceCreatedAt: Date | null;
+	workspaceUpdatedAt: Date | null;
+	hasWorkspaceMembership: boolean;
+	workspaceMemberRole: Role | null;
+	hasLineageAccess: boolean;
+}
+
+/** Legacy 3-query workspace access resolver kept for differential testing and mock-db unit tests. */
+export async function resolveWorkspaceCatalogAccessLegacy(
 	db: PrismaClient,
 	userId: string,
 	workspaceId: string,
-	action: Extract<
-		Action,
-		| "catalog:read"
-		| "catalog:write"
-		| "report:read"
-		| "report:write"
-		| "purchase-order:read"
-		| "purchase-order:write"
-	>,
-) {
+	action: WorkspaceAccessAction,
+): Promise<Workspace> {
 	const actor = await loadActor(db, userId);
 	const workspace = await getAccessibleWorkspace(db, actor, workspaceId);
 	const resolvedRole = await resolveWorkspaceRole(db, actor, workspace);
 	assertCan(actor, action, { resolvedRole });
 	return workspace;
+}
+
+export async function resolveWorkspaceCatalogAccess(
+	db: PrismaClient,
+	userId: string,
+	workspaceId: string,
+	action: WorkspaceAccessAction,
+): Promise<Workspace> {
+	if (typeof (db as { $executeRaw?: unknown }).$executeRaw !== "function") {
+		return resolveWorkspaceCatalogAccessLegacy(db, userId, workspaceId, action);
+	}
+
+	const rows = await db.$queryRaw<WorkspaceAccessQueryRow[]>(
+		Prisma.sql`
+			SELECT
+				p."accountType" AS "accountType",
+				p."orgId" AS "profileOrgId",
+				m."role" AS "memberRole",
+				w."id" AS "workspaceId",
+				w."name" AS "workspaceName",
+				w."orgId" AS "workspaceOrgId",
+				w."createdById" AS "workspaceCreatedById",
+				w."isPersonal" AS "workspaceIsPersonal",
+				w."deletedAt" AS "workspaceDeletedAt",
+				w."createdAt" AS "workspaceCreatedAt",
+				w."updatedAt" AS "workspaceUpdatedAt",
+				(wm."userId" IS NOT NULL) AS "hasWorkspaceMembership",
+				wm."role" AS "workspaceMemberRole",
+				CASE
+					WHEN w."createdById" IS NOT NULL THEN EXISTS (
+						SELECT 1
+						FROM "invite_lineage" il
+						WHERE il."descendantId" = w."createdById"
+							AND il."ancestorId" = ${userId}::uuid
+					)
+					ELSE false
+				END AS "hasLineageAccess"
+			FROM (SELECT 1) AS _probe
+			LEFT JOIN "profile" p ON p."userId" = ${userId}::uuid
+			LEFT JOIN "member" m
+				ON m."userId" = ${userId}::uuid
+				AND m."orgId" = p."orgId"
+			LEFT JOIN "workspace" w ON w."id" = ${workspaceId}::uuid
+			LEFT JOIN "workspace_member" wm
+				ON wm."workspaceId" = w."id"
+				AND wm."userId" = ${userId}::uuid
+		`,
+	);
+
+	const row = rows[0];
+	if (!row) {
+		throw new AppError(404, "Workspace not found");
+	}
+
+	evaluateWorkspaceAccess(userId, action, row);
+
+	if (
+		!row.workspaceId ||
+		!row.workspaceName ||
+		!row.workspaceCreatedById ||
+		!row.workspaceCreatedAt ||
+		!row.workspaceUpdatedAt
+	) {
+		throw new AppError(404, "Workspace not found");
+	}
+
+	return {
+		id: row.workspaceId,
+		name: row.workspaceName,
+		orgId: row.workspaceOrgId,
+		createdById: row.workspaceCreatedById,
+		isPersonal: Boolean(row.workspaceIsPersonal),
+		deletedAt: row.workspaceDeletedAt,
+		createdAt: row.workspaceCreatedAt,
+		updatedAt: row.workspaceUpdatedAt,
+	};
 }
 
 export async function listCatalogLookups(

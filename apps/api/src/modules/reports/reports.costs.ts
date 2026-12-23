@@ -360,6 +360,25 @@ export async function getReportCostsSummary(
 	});
 }
 
+interface PatchCostCteRow {
+	reportStatus: ReportStatus | null;
+	salesChannel: SalesChannel | null;
+	latestImportStatus: string | null;
+	hasOrderLine: boolean;
+	variantId: string | null;
+	productName: string | null;
+	variantName: string | null;
+	sku: string | null;
+	units: bigint | null;
+	salesPriceCents: number | null;
+	cogs: number | null;
+	prepAndLabel: number | null;
+	channelInbound: number | null;
+	shippingCost: number | null;
+	inboundWarehouse: number | null;
+	otherCosts: number | null;
+}
+
 export async function patchReportVariantCost(
 	db: PrismaClient,
 	params: {
@@ -377,142 +396,159 @@ export async function patchReportVariantCost(
 		"report:write",
 	);
 
-	return db.$transaction(async (tx) => {
-		const [report] = await tx.$queryRaw<
-			Array<{ id: string; status: ReportStatus; salesChannel: SalesChannel }>
-		>(
-			Prisma.sql`
+	const assignments: Prisma.Sql[] = [];
+	if (params.input.cogs !== undefined) {
+		assignments.push(Prisma.sql`"cogs" = ${params.input.cogs}`);
+	}
+	if (params.input.prepAndLabel !== undefined) {
+		assignments.push(Prisma.sql`"prepAndLabel" = ${params.input.prepAndLabel}`);
+	}
+	if (params.input.channelInbound !== undefined) {
+		assignments.push(
+			Prisma.sql`"channelInbound" = ${params.input.channelInbound}`,
+		);
+	}
+	if (params.input.shippingCost !== undefined) {
+		assignments.push(Prisma.sql`"shippingCost" = ${params.input.shippingCost}`);
+	}
+	if (params.input.inboundWarehouse !== undefined) {
+		assignments.push(
+			Prisma.sql`"inboundWarehouse" = ${params.input.inboundWarehouse}`,
+		);
+	}
+	if (params.input.otherCosts !== undefined) {
+		assignments.push(Prisma.sql`"otherCosts" = ${params.input.otherCosts}`);
+	}
+
+	const setSql = Prisma.join(assignments, ", ");
+	const rows = await db.$queryRaw<PatchCostCteRow[]>(
+		Prisma.sql`
+			WITH locked_report AS (
 				SELECT "id", "status", "salesChannel"
 				FROM "report"
 				WHERE "id" = ${params.reportId}::uuid
 					AND "workspaceId" = ${workspace.id}::uuid
 				FOR SHARE
-			`,
-		);
-		if (!report) {
-			throw new AppError(404, "Report not found");
-		}
-		if (report.status !== "DRAFT") {
-			throw new AppError(
-				409,
-				"Variant costs can only be edited on DRAFT reports",
-				"CONFLICT",
-			);
-		}
-
-		const [latestImport] = await tx.$queryRaw<Array<{ status: string }>>(
-			Prisma.sql`
-				SELECT "status"::text AS "status"
-				FROM "report_import"
-				WHERE "reportId" = ${params.reportId}::uuid
-					AND "workspaceId" = ${workspace.id}::uuid
-				ORDER BY "startedAt" DESC, "id" DESC
+			),
+			latest_import AS (
+				SELECT li."status"::text AS "status"
+				FROM "report_import" li
+				JOIN locked_report r ON r."id" = li."reportId"
+				WHERE li."workspaceId" = ${workspace.id}::uuid
+				ORDER BY li."startedAt" DESC, li."id" DESC
 				LIMIT 1
-			`,
-		);
-		if (latestImport?.status !== "COMPLETED") {
-			throw new AppError(
-				409,
-				"Variant costs can only be edited after the latest import completes",
-				"CONFLICT",
-			);
-		}
-
-		const [lineExists] = await tx.$queryRaw<Array<{ present: number }>>(
-			Prisma.sql`
+			),
+			line_exists AS (
 				SELECT 1 AS "present"
-				FROM "report_order_line"
-				WHERE "reportId" = ${params.reportId}::uuid
-					AND "workspaceId" = ${workspace.id}::uuid
-					AND "variantId" = ${params.variantId}::uuid
+				FROM "report_order_line" rol
+				JOIN locked_report r ON r."id" = rol."reportId"
+				WHERE rol."workspaceId" = ${workspace.id}::uuid
+					AND rol."variantId" = ${params.variantId}::uuid
 				LIMIT 1
-			`,
+			),
+			updated AS (
+				UPDATE "report_variant_cost" rvc
+				SET ${setSql}
+				FROM locked_report r, latest_import li, line_exists le
+				WHERE rvc."reportId" = r."id"
+					AND rvc."workspaceId" = ${workspace.id}::uuid
+					AND rvc."variantId" = ${params.variantId}::uuid
+					AND r."status" = 'DRAFT'::"ReportStatus"
+					AND li."status" = 'COMPLETED'
+					AND le."present" = 1
+				RETURNING
+					rvc."variantId",
+					rvc."salesPriceCents",
+					rvc."cogs",
+					rvc."prepAndLabel",
+					rvc."channelInbound",
+					rvc."shippingCost",
+					rvc."inboundWarehouse",
+					rvc."otherCosts"
+			)
+			SELECT
+				(SELECT r."status"::text FROM locked_report r) AS "reportStatus",
+				(SELECT r."salesChannel"::text FROM locked_report r) AS "salesChannel",
+				(SELECT li."status" FROM latest_import li) AS "latestImportStatus",
+				EXISTS (SELECT 1 FROM line_exists) AS "hasOrderLine",
+				u."variantId",
+				p."name" AS "productName",
+				v."name" AS "variantName",
+				v."sku",
+				COALESCE((
+					SELECT SUM(
+						CASE WHEN r."statusKey" IN ('cancelled', 'canceled')
+							THEN -r."quantity"::bigint
+							ELSE r."quantity"::bigint
+						END
+					)
+					FROM "report_order_line" r
+					WHERE r."reportId" = ${params.reportId}::uuid
+						AND r."variantId" = u."variantId"
+				), 0)::bigint AS "units",
+				u."salesPriceCents",
+				u."cogs",
+				u."prepAndLabel",
+				u."channelInbound",
+				u."shippingCost",
+				u."inboundWarehouse",
+				u."otherCosts"
+			FROM (SELECT 1) AS _probe
+			LEFT JOIN updated u ON true
+			LEFT JOIN "variant" v ON v."id" = u."variantId"
+			LEFT JOIN "product" p ON p."id" = v."productId"
+		`,
+	);
+
+	const row = rows[0];
+	if (!row?.reportStatus || !row.salesChannel) {
+		throw new AppError(404, "Report not found");
+	}
+	if (row.reportStatus !== "DRAFT") {
+		throw new AppError(
+			409,
+			"Variant costs can only be edited on DRAFT reports",
+			"CONFLICT",
 		);
-		if (!lineExists) {
-			throw new AppError(404, "Variant cost not found in this report");
-		}
-
-		const assignments: Prisma.Sql[] = [];
-		if (params.input.cogs !== undefined) {
-			assignments.push(Prisma.sql`"cogs" = ${params.input.cogs}`);
-		}
-		if (params.input.prepAndLabel !== undefined) {
-			assignments.push(
-				Prisma.sql`"prepAndLabel" = ${params.input.prepAndLabel}`,
-			);
-		}
-		if (params.input.channelInbound !== undefined) {
-			assignments.push(
-				Prisma.sql`"channelInbound" = ${params.input.channelInbound}`,
-			);
-		}
-		if (params.input.shippingCost !== undefined) {
-			assignments.push(
-				Prisma.sql`"shippingCost" = ${params.input.shippingCost}`,
-			);
-		}
-		if (params.input.inboundWarehouse !== undefined) {
-			assignments.push(
-				Prisma.sql`"inboundWarehouse" = ${params.input.inboundWarehouse}`,
-			);
-		}
-		if (params.input.otherCosts !== undefined) {
-			assignments.push(Prisma.sql`"otherCosts" = ${params.input.otherCosts}`);
-		}
-
-		const setSql = Prisma.join(assignments, ", ");
-		const updatedRows = await tx.$queryRaw<RawCostRow[]>(
-			Prisma.sql`
-				WITH updated AS (
-					UPDATE "report_variant_cost"
-					SET ${setSql}
-					WHERE "reportId" = ${params.reportId}::uuid
-						AND "workspaceId" = ${workspace.id}::uuid
-						AND "variantId" = ${params.variantId}::uuid
-					RETURNING
-						"variantId",
-						"salesPriceCents",
-						"cogs",
-						"prepAndLabel",
-						"channelInbound",
-						"shippingCost",
-						"inboundWarehouse",
-						"otherCosts"
-				)
-				SELECT
-					u."variantId",
-					p."name" AS "productName",
-					v."name" AS "variantName",
-					v."sku",
-					COALESCE((
-						SELECT SUM(
-							CASE WHEN r."statusKey" IN ('cancelled', 'canceled')
-								THEN -r."quantity"::bigint
-								ELSE r."quantity"::bigint
-							END
-						)
-						FROM "report_order_line" r
-						WHERE r."reportId" = ${params.reportId}::uuid
-							AND r."variantId" = u."variantId"
-					), 0)::bigint AS "units",
-					u."salesPriceCents",
-					u."cogs",
-					u."prepAndLabel",
-					u."channelInbound",
-					u."shippingCost",
-					u."inboundWarehouse",
-					u."otherCosts"
-				FROM updated u
-				JOIN "variant" v ON v."id" = u."variantId"
-				JOIN "product" p ON p."id" = v."productId"
-			`,
+	}
+	if (row.latestImportStatus !== "COMPLETED") {
+		throw new AppError(
+			409,
+			"Variant costs can only be edited after the latest import completes",
+			"CONFLICT",
 		);
+	}
+	if (
+		!row.hasOrderLine ||
+		!row.variantId ||
+		!row.productName ||
+		!row.sku ||
+		row.salesPriceCents === null ||
+		row.cogs === null ||
+		row.prepAndLabel === null ||
+		row.channelInbound === null ||
+		row.shippingCost === null ||
+		row.inboundWarehouse === null ||
+		row.otherCosts === null
+	) {
+		throw new AppError(404, "Variant cost not found in this report");
+	}
 
-		const updated = updatedRows[0];
-		if (!updated) {
-			throw new AppError(404, "Variant cost not found in this report");
-		}
-
-		return toCostDto(updated, report.salesChannel);
-	});
+	return toCostDto(
+		{
+			variantId: row.variantId,
+			productName: row.productName,
+			variantName: row.variantName,
+			sku: row.sku,
+			units: row.units ?? 0n,
+			salesPriceCents: row.salesPriceCents,
+			cogs: row.cogs,
+			prepAndLabel: row.prepAndLabel,
+			channelInbound: row.channelInbound,
+			shippingCost: row.shippingCost,
+			inboundWarehouse: row.inboundWarehouse,
+			otherCosts: row.otherCosts,
+		},
+		row.salesChannel,
+	);
 }

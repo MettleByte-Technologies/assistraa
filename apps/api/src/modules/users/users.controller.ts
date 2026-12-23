@@ -4,6 +4,7 @@ import {
 	userIdParamSchema,
 } from "@workspace/shared";
 import type { Request, Response } from "express";
+import { bumpSessionCacheVersion } from "../../lib/auth";
 import { defaultMailer } from "../../lib/email";
 import { prisma } from "../../lib/prisma";
 import { sendSuccess } from "../../lib/response";
@@ -40,6 +41,7 @@ export async function onboardingController(
 			rawInput: req.body,
 		},
 	);
+	bumpSessionCacheVersion(res.locals.authUser.id);
 	sendSuccess(res, result, 201);
 }
 

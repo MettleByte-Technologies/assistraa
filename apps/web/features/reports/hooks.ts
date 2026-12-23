@@ -6,19 +6,24 @@ import {
 	useQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
-import type {
-	CreateReportFixedExpenseInput,
-	CreateReportImportInput,
-	CreateReportInput,
-	MissingSkuUpdateInput,
-	Paginated,
-	PatchReportSummaryInputsInput,
-	PatchReportVariantCostInput,
-	ReportCostsQuery,
-	ReportListQuery,
-	ReportOrdersQuery,
-	ReportVariantCostDto,
-	UpdateReportFixedExpenseInput,
+import {
+	type CreateReportFixedExpenseInput,
+	type CreateReportImportInput,
+	type CreateReportInput,
+	calculateReportTotals,
+	type MissingSkuUpdateInput,
+	type Paginated,
+	type PatchReportSummaryInputsInput,
+	type PatchReportVariantCostInput,
+	type ReportCostEditableField,
+	type ReportCostsQuery,
+	type ReportCostsSummaryDto,
+	type ReportFixedExpenseDto,
+	type ReportListQuery,
+	type ReportOrdersQuery,
+	type ReportSummaryDto,
+	type ReportVariantCostDto,
+	type UpdateReportFixedExpenseInput,
 } from "@workspace/shared";
 import { useEffect, useRef } from "react";
 import { ApiError } from "@/lib/axios";
@@ -206,6 +211,53 @@ export function useReportCostsSummaryQuery(
 	});
 }
 
+function updateCostsSummaryDelta(
+	prevSummary: ReportCostsSummaryDto,
+	prevRow: ReportVariantCostDto,
+	nextRow: ReportVariantCostDto,
+): ReportCostsSummaryDto {
+	const costDelta =
+		BigInt(prevRow.units) *
+		BigInt(nextRow.unitTotalCostCents - prevRow.unitTotalCostCents);
+	const missingDelta =
+		(nextRow.cogsMissing ? 1 : 0) - (prevRow.cogsMissing ? 1 : 0);
+	return {
+		...prevSummary,
+		missingCogsVariants: Math.max(
+			0,
+			prevSummary.missingCogsVariants + missingDelta,
+		),
+		totalCostCents: Number(BigInt(prevSummary.totalCostCents) + costDelta),
+	};
+}
+
+const EDITABLE_COST_FIELDS: readonly ReportCostEditableField[] = [
+	"cogs",
+	"prepAndLabel",
+	"channelInbound",
+	"shippingCost",
+	"inboundWarehouse",
+	"otherCosts",
+];
+
+function applyOptimisticCostPatchToDto(
+	prev: ReportVariantCostDto,
+	input: PatchReportVariantCostInput,
+): ReportVariantCostDto {
+	let unitDelta = 0;
+	const next = { ...prev };
+	for (const field of EDITABLE_COST_FIELDS) {
+		const incoming = input[field];
+		if (incoming !== undefined) {
+			unitDelta += incoming - prev[field];
+			next[field] = incoming;
+		}
+	}
+	next.unitTotalCostCents = prev.unitTotalCostCents + unitDelta;
+	next.cogsMissing = next.cogs === 0;
+	return next;
+}
+
 export function usePatchReportCostMutation(
 	workspaceId: string,
 	reportId: string,
@@ -220,7 +272,75 @@ export function usePatchReportCostMutation(
 			variantId: string;
 			input: PatchReportVariantCostInput;
 		}) => patchReportCost(workspaceId, reportId, variantId, input),
-		onSuccess: (updated) => {
+		onMutate: async ({ variantId, input }) => {
+			let prevRow: ReportVariantCostDto | undefined;
+			const lists = queryClient.getQueriesData<Paginated<ReportVariantCostDto>>(
+				{ queryKey: reportKeys.costsLists(workspaceId, reportId) },
+			);
+			for (const [, page] of lists) {
+				const found = page?.items.find((item) => item.variantId === variantId);
+				if (found) {
+					prevRow = found;
+					break;
+				}
+			}
+			if (!prevRow) {
+				return { prevRow: undefined, appliedOptimistic: undefined };
+			}
+
+			const optimisticRow = applyOptimisticCostPatchToDto(prevRow, input);
+			queryClient.setQueriesData<Paginated<ReportVariantCostDto>>(
+				{ queryKey: reportKeys.costsLists(workspaceId, reportId) },
+				(prev) => {
+					if (!prev) return prev;
+					if (!prev.items.some((item) => item.variantId === variantId)) {
+						return prev;
+					}
+					return {
+						...prev,
+						items: prev.items.map((item) =>
+							item.variantId === variantId ? optimisticRow : item,
+						),
+					};
+				},
+			);
+			queryClient.setQueryData<ReportCostsSummaryDto>(
+				reportKeys.costsSummary(workspaceId, reportId),
+				(prevSummary) =>
+					prevSummary
+						? updateCostsSummaryDelta(prevSummary, prevRow, optimisticRow)
+						: prevSummary,
+			);
+			return { prevRow, appliedOptimistic: optimisticRow };
+		},
+		onError: (_err, { variantId }, context) => {
+			if (!context?.prevRow || !context.appliedOptimistic) return;
+			const { prevRow, appliedOptimistic } = context;
+			queryClient.setQueriesData<Paginated<ReportVariantCostDto>>(
+				{ queryKey: reportKeys.costsLists(workspaceId, reportId) },
+				(prev) => {
+					if (!prev) return prev;
+					if (!prev.items.some((item) => item.variantId === variantId)) {
+						return prev;
+					}
+					return {
+						...prev,
+						items: prev.items.map((item) =>
+							item.variantId === variantId ? prevRow : item,
+						),
+					};
+				},
+			);
+			queryClient.setQueryData<ReportCostsSummaryDto>(
+				reportKeys.costsSummary(workspaceId, reportId),
+				(prevSummary) =>
+					prevSummary
+						? updateCostsSummaryDelta(prevSummary, appliedOptimistic, prevRow)
+						: prevSummary,
+			);
+		},
+		onSuccess: (updated, _vars, context) => {
+			const baseline = context?.appliedOptimistic;
 			queryClient.setQueriesData<Paginated<ReportVariantCostDto>>(
 				{ queryKey: reportKeys.costsLists(workspaceId, reportId) },
 				(prev) => {
@@ -237,9 +357,15 @@ export function usePatchReportCostMutation(
 					};
 				},
 			);
-			void queryClient.invalidateQueries({
-				queryKey: reportKeys.costsSummary(workspaceId, reportId),
-			});
+			if (baseline) {
+				queryClient.setQueryData<ReportCostsSummaryDto>(
+					reportKeys.costsSummary(workspaceId, reportId),
+					(prevSummary) =>
+						prevSummary
+							? updateCostsSummaryDelta(prevSummary, baseline, updated)
+							: prevSummary,
+				);
+			}
 			void queryClient.invalidateQueries({
 				queryKey: reportKeys.summary(workspaceId, reportId),
 			});
@@ -280,17 +406,57 @@ export function useReportFixedExpensesQuery(
 	});
 }
 
-function invalidateReportSummaryQueries(
+function applyFixedExpenseCacheUpdate(
 	queryClient: ReturnType<typeof useQueryClient>,
 	workspaceId: string,
 	reportId: string,
+	transform: (expenses: ReportFixedExpenseDto[]) => ReportFixedExpenseDto[],
 ) {
-	void queryClient.invalidateQueries({
-		queryKey: reportKeys.summary(workspaceId, reportId),
-	});
-	void queryClient.invalidateQueries({
-		queryKey: reportKeys.fixedExpenses(workspaceId, reportId),
-	});
+	queryClient.setQueryData<ReportFixedExpenseDto[]>(
+		reportKeys.fixedExpenses(workspaceId, reportId),
+		(prev) => (prev ? transform(prev) : prev),
+	);
+
+	let hadSummaryCache = false;
+	queryClient.setQueryData<ReportSummaryDto>(
+		reportKeys.summary(workspaceId, reportId),
+		(prev) => {
+			if (!prev) return prev;
+			hadSummaryCache = true;
+			const nextExpenses = transform(prev.fixedExpenses);
+			let fixedBig = 0n;
+			for (const exp of nextExpenses) {
+				fixedBig += BigInt(exp.amountCents);
+			}
+			const fixedExpensesSum = Number(fixedBig);
+			const computed = calculateReportTotals({
+				totalSales: prev.totals.totalSales,
+				totalCost: prev.totals.totalCost,
+				canadaProfits: prev.canadaProfitsCents,
+				reimbursementsInput: prev.reimbursementsInputCents,
+				fixedExpenses: fixedExpensesSum,
+			});
+			return {
+				...prev,
+				fixedExpenses: nextExpenses,
+				totals: {
+					...prev.totals,
+					fixedExpenses: fixedExpensesSum,
+					reimbursements: computed.reimbursements,
+					totalIncome: computed.totalIncome,
+					operatingExpense: computed.operatingExpense,
+					netProfit: computed.netProfit,
+					netProfitPercent: computed.netProfitPercent,
+				},
+			};
+		},
+	);
+
+	if (!hadSummaryCache) {
+		void queryClient.invalidateQueries({
+			queryKey: reportKeys.summary(workspaceId, reportId),
+		});
+	}
 }
 
 export function useCreateReportFixedExpenseMutation(
@@ -302,8 +468,16 @@ export function useCreateReportFixedExpenseMutation(
 		mutationKey: reportKeys.detail(workspaceId, reportId),
 		mutationFn: (input: CreateReportFixedExpenseInput) =>
 			createReportFixedExpense(workspaceId, reportId, input),
-		onSuccess: () => {
-			invalidateReportSummaryQueries(queryClient, workspaceId, reportId);
+		onSuccess: (created) => {
+			applyFixedExpenseCacheUpdate(
+				queryClient,
+				workspaceId,
+				reportId,
+				(expenses) =>
+					expenses.some((e) => e.id === created.id)
+						? expenses
+						: [...expenses, created],
+			);
 		},
 	});
 }
@@ -322,8 +496,13 @@ export function useUpdateReportFixedExpenseMutation(
 			expenseId: string;
 			input: UpdateReportFixedExpenseInput;
 		}) => updateReportFixedExpense(workspaceId, reportId, expenseId, input),
-		onSuccess: () => {
-			invalidateReportSummaryQueries(queryClient, workspaceId, reportId);
+		onSuccess: (updated) => {
+			applyFixedExpenseCacheUpdate(
+				queryClient,
+				workspaceId,
+				reportId,
+				(expenses) => expenses.map((e) => (e.id === updated.id ? updated : e)),
+			);
 		},
 	});
 }
@@ -337,8 +516,13 @@ export function useDeleteReportFixedExpenseMutation(
 		mutationKey: reportKeys.detail(workspaceId, reportId),
 		mutationFn: (expenseId: string) =>
 			deleteReportFixedExpense(workspaceId, reportId, expenseId),
-		onSuccess: () => {
-			invalidateReportSummaryQueries(queryClient, workspaceId, reportId);
+		onSuccess: (_data, expenseId) => {
+			applyFixedExpenseCacheUpdate(
+				queryClient,
+				workspaceId,
+				reportId,
+				(expenses) => expenses.filter((e) => e.id !== expenseId),
+			);
 		},
 	});
 }
@@ -417,21 +601,40 @@ export function useReportImportQuery(
 ) {
 	const queryClient = useQueryClient();
 	const invalidatedCompleteRef = useRef(false);
+	const consecutivePollErrorsRef = useRef(0);
 
 	const query = useQuery({
 		queryKey: reportKeys.importDetail(workspaceId ?? "", reportId, importId),
-		queryFn: () => getReportImport(workspaceId ?? "", reportId, importId),
+		queryFn: async () => {
+			try {
+				const dto = await getReportImport(
+					workspaceId ?? "",
+					reportId,
+					importId,
+				);
+				consecutivePollErrorsRef.current = 0;
+				return dto;
+			} catch (err) {
+				consecutivePollErrorsRef.current += 1;
+				throw err;
+			}
+		},
 		enabled: Boolean(workspaceId && reportId && importId),
 		refetchInterval: (q) => {
 			const status = q.state.data?.status;
 			if (status === "UPLOADING" || status === "FINALIZING") {
-				return 1000;
+				const errCount = consecutivePollErrorsRef.current;
+				if (errCount > 0) {
+					return Math.min(1500 * 2 ** Math.min(errCount, 4), 15_000);
+				}
+				return 1500;
 			}
 			return false;
 		},
 		refetchIntervalInBackground: false,
-		retry: (_failureCount, error) => isTransientPollingError(error),
-		retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 15_000),
+		retry: (failureCount, error) =>
+			isTransientPollingError(error) && failureCount < 2,
+		retryDelay: (attempt) => Math.min(1500 * 2 ** attempt, 15_000),
 	});
 
 	useEffect(() => {

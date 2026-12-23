@@ -353,6 +353,7 @@ export function uploadImportFile(
 		xhr.open("PUT", url, true);
 		xhr.withCredentials = true;
 		xhr.setRequestHeader("Content-Type", "text/csv");
+		xhr.setRequestHeader("X-Upload-Total-Bytes", String(file.size));
 
 		xhr.upload.onprogress = (event) => {
 			const total = event.lengthComputable ? event.total : file.size;

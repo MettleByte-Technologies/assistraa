@@ -1,3 +1,4 @@
+import { Writable } from "node:stream";
 import {
 	calculateReportTotals,
 	MAX_MONEY_CENTS,
@@ -5,9 +6,17 @@ import {
 	REPORT_MAX_LINE_QUANTITY,
 } from "@workspace/shared";
 import express from "express";
+import pino from "pino";
+import { pinoHttp } from "pino-http";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { app } from "../../app";
+import {
+	createDbRequestMetrics,
+	getRequestDbMetrics,
+	measureDbQueries,
+	runWithDbMetrics,
+} from "../../lib/db-metrics";
 import { prisma } from "../../lib/prisma";
 import { generateUuidV7 } from "../../lib/uuid";
 import { errorHandler } from "../../middlewares/error-handler";
@@ -15,6 +24,12 @@ import { getReportCostsSummary } from "./reports.costs";
 import { getReportOrdersSummary } from "./reports.orders";
 import { reportsRoutes } from "./reports.routes";
 import { createReport, listReports } from "./reports.service";
+import {
+	completeReport,
+	createReportFixedExpense,
+	deleteReportFixedExpense,
+	updateReportFixedExpense,
+} from "./reports.summary";
 
 describe("report fixed expenses, summary, complete, and delete (R5)", () => {
 	let userId: string;
@@ -1053,6 +1068,109 @@ describe("report fixed expenses, summary, complete, and delete (R5)", () => {
 		const unauth = await request(app).get(
 			`/api/workspaces/${wsId}/reports/${report.id}/summary`,
 		);
+		expect(crossWsDelete.status).toBe(404);
 		expect(unauth.status).toBe(401);
+	});
+
+	it("query budget: completeReport executes at most 5 DB queries including BEGIN and COMMIT", async () => {
+		const { report } = await createCompletedDraftReport();
+
+		const { result, dbQueries, dbMs } = await measureDbQueries(() =>
+			completeReport(prisma, {
+				userId,
+				workspaceId: wsId,
+				reportId: report.id,
+			}),
+		);
+
+		expect(result.status).toBe("DONE");
+		expect(dbQueries).toBeGreaterThanOrEqual(4);
+		expect(dbQueries).toBeLessThanOrEqual(5);
+		expect(dbMs).toBeGreaterThanOrEqual(0);
+	});
+
+	it("query budget: fixed-expense create, update, and delete each execute <= 2 DB queries (no BEGIN/COMMIT)", async () => {
+		const { report } = await createCompletedDraftReport();
+
+		const createRun = await measureDbQueries(() =>
+			createReportFixedExpense(prisma, {
+				userId,
+				workspaceId: wsId,
+				reportId: report.id,
+				input: { name: "Budget Rent", amount: 1200 },
+			}),
+		);
+		expect(createRun.dbQueries).toBeLessThanOrEqual(2);
+
+		const updateRun = await measureDbQueries(() =>
+			updateReportFixedExpense(prisma, {
+				userId,
+				workspaceId: wsId,
+				reportId: report.id,
+				expenseId: createRun.result.id,
+				input: { amount: 1500 },
+			}),
+		);
+		expect(updateRun.result.amountCents).toBe(1500);
+		expect(updateRun.dbQueries).toBeLessThanOrEqual(2);
+
+		const deleteRun = await measureDbQueries(() =>
+			deleteReportFixedExpense(prisma, {
+				userId,
+				workspaceId: wsId,
+				reportId: report.id,
+				expenseId: createRun.result.id,
+			}),
+		);
+		expect(deleteRun.dbQueries).toBeLessThanOrEqual(2);
+	});
+
+	it("logs dbQueries and dbMs on pino-http log lines for DB-backed requests", async () => {
+		const { report } = await createCompletedDraftReport();
+		const dbChunks: string[] = [];
+		const dbStream = new Writable({
+			write(chunk, _encoding, callback) {
+				dbChunks.push(chunk.toString("utf8"));
+				callback();
+			},
+		});
+		const instrumentedApp = express();
+		let capturedMetrics: { dbQueries: number; dbMs: number } | undefined;
+		instrumentedApp.use((req, _res, next) => {
+			const metrics = createDbRequestMetrics(req);
+			capturedMetrics = metrics;
+			runWithDbMetrics(metrics, next);
+		});
+		instrumentedApp.use(
+			pinoHttp({
+				logger: pino({ level: "info" }, dbStream),
+				customSuccessObject: (req, _res, val: Record<string, unknown>) => ({
+					...val,
+					...getRequestDbMetrics(req),
+				}),
+			}),
+		);
+		instrumentedApp.use((req, res, next) => {
+			res.locals.authUser = { id: String(req.headers["x-test-user-id"]) };
+			next();
+		});
+		instrumentedApp.use("/api/workspaces/:workspaceId/reports", reportsRoutes);
+
+		const summaryRes = await request(instrumentedApp)
+			.get(`/api/workspaces/${wsId}/reports/${report.id}/summary`)
+			.set("x-test-user-id", userId);
+		expect(summaryRes.status).toBe(200);
+
+		const logLines = dbChunks
+			.join("")
+			.trim()
+			.split("\n")
+			.filter(Boolean)
+			.map((line) => JSON.parse(line) as Record<string, unknown>);
+		const reqLog = logLines.find((entry) => entry.msg === "request completed");
+		expect(capturedMetrics?.dbQueries).toBeGreaterThan(0);
+		expect(reqLog).toBeDefined();
+		expect(Number(reqLog?.dbQueries)).toBeGreaterThan(0);
+		expect(Number(reqLog?.dbMs)).toBeGreaterThan(0);
 	});
 });
