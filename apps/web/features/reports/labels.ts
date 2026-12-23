@@ -114,8 +114,12 @@ export const REPORT_FAILURE_CODE_LABELS: Record<string, string> = {
 	INGEST_FAILED: "We could not finish reading your CSV file. Please try again.",
 	FINALIZE_FAILED:
 		"Something went wrong while importing orders. Your staged rows were kept so you can retry.",
+	STALE_IMPORT:
+		"The import timed out before finishing. You can retry importing or upload the CSV again.",
 	STALE_TIMEOUT:
 		"The import timed out after being inactive. Please try uploading or importing again.",
+	WORKSPACE_BUSY:
+		"Another import in this workspace was still finishing. Please wait a moment and click Import orders again.",
 	CONFLICT:
 		"This report already has an active import or is in a state that cannot be modified.",
 };

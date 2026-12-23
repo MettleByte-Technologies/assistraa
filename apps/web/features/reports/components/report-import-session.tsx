@@ -46,6 +46,7 @@ import {
 } from "react";
 import { StatusBadge } from "@/components/status-badge";
 import { useCurrentUser } from "@/features/auth/hooks";
+import { ApiError } from "@/lib/axios";
 import { toReportApiError } from "../errors";
 import {
 	useCancelReportImportMutation,
@@ -124,6 +125,7 @@ export function ReportImportSession({
 	} = useReportImportQuery(workspaceId, reportId, importId);
 
 	const [retryMode, setRetryMode] = useState(false);
+	const [stagingGone, setStagingGone] = useState(false);
 	const [skipConfirmOpen, setSkipConfirmOpen] = useState(false);
 	const [skipRemainingCount, setSkipRemainingCount] = useState<number | null>(
 		null,
@@ -264,6 +266,17 @@ export function ReportImportSession({
 		try {
 			await finalizeMutation.mutateAsync();
 		} catch (err) {
+			if (
+				err instanceof ApiError &&
+				err.status === 409 &&
+				importDto?.status === "FAILED"
+			) {
+				setStagingGone(true);
+				setActionError(
+					"Staged rows for this import are no longer available. Please upload your CSV file again.",
+				);
+				return;
+			}
 			setActionError(toReportApiError(err).userMessage);
 		}
 	};
@@ -503,6 +516,18 @@ export function ReportImportSession({
 						</p>
 					</div>
 
+					{importDto.failureCode || importDto.failureMessage ? (
+						<Alert variant="warning">
+							<AlertTitle>Previous import attempt paused</AlertTitle>
+							<AlertDescription>
+								{importDto.failureCode &&
+								importDto.failureCode in REPORT_FAILURE_CODE_LABELS
+									? REPORT_FAILURE_CODE_LABELS[importDto.failureCode]
+									: importDto.failureMessage}
+							</AlertDescription>
+						</Alert>
+					) : null}
+
 					<div className="grid grid-cols-2 divide-y divide-border overflow-hidden rounded-xl border border-border bg-muted/15 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
 						<div className="px-4 py-3">
 							<p className="text-xs text-muted-foreground">Rows read</p>
@@ -721,6 +746,16 @@ export function ReportImportSession({
 
 					<Progress indeterminate aria-label="Finalizing order import" />
 
+					{importDto.phase === "WAITING_FOR_LOCK" ? (
+						<p className="text-xs text-muted-foreground">
+							Waiting for another import in this workspace to finish...
+						</p>
+					) : importDto.phase === "QUEUED" ? (
+						<p className="text-xs text-muted-foreground">
+							Queued — starting import worker...
+						</p>
+					) : null}
+
 					<p aria-live="polite" className="sr-only">
 						{announcedPhase}
 					</p>
@@ -795,33 +830,69 @@ export function ReportImportSession({
 					</Button>
 				</div>
 			) : importDto && effectiveStatus === "FAILED" ? (
-				<div className="flex flex-col gap-5">
-					<div className="flex flex-col gap-1">
-						<h2 className="type-h2 text-foreground">Import failed</h2>
-						<p className="text-sm text-muted-foreground">
-							You can try uploading a file again for this same report, or return
-							to the reports list.
-						</p>
-					</div>
+				(() => {
+					const canRetryFinalize =
+						!stagingGone &&
+						importDto.status === "FAILED" &&
+						importDto.totalRows > 0 &&
+						importDto.failureCode !== "UPLOAD_ABORTED" &&
+						importDto.failureCode !== "INGEST_FAILED";
 
-					<Alert variant="destructive">
-						<AlertTitle>What happened</AlertTitle>
-						<AlertDescription>{failureText}</AlertDescription>
-					</Alert>
+					return (
+						<div className="flex flex-col gap-5">
+							<div className="flex flex-col gap-1">
+								<h2 className="type-h2 text-foreground">Import failed</h2>
+								<p className="text-sm text-muted-foreground">
+									{canRetryFinalize
+										? "You can retry importing the staged rows directly, or upload another CSV file."
+										: "You can try uploading a file again for this same report, or return to the reports list."}
+								</p>
+							</div>
 
-					<div className="flex flex-wrap items-center justify-between gap-3">
-						<Button
-							nativeButton={false}
-							variant="ghost"
-							render={<Link href="/reports" />}
-						>
-							Back to reports
-						</Button>
-						<Button type="button" onClick={() => setRetryMode(true)}>
-							Try again
-						</Button>
-					</div>
-				</div>
+							<Alert variant="destructive">
+								<AlertTitle>What happened</AlertTitle>
+								<AlertDescription>{failureText}</AlertDescription>
+							</Alert>
+
+							<div className="flex flex-wrap items-center justify-between gap-3">
+								<Button
+									nativeButton={false}
+									variant="ghost"
+									render={<Link href="/reports" />}
+								>
+									Back to reports
+								</Button>
+								<div className="flex flex-wrap items-center gap-2">
+									{canRetryFinalize ? (
+										<>
+											<Button
+												type="button"
+												variant="outline"
+												disabled={finalizeMutation.isPending}
+												onClick={() => setRetryMode(true)}
+											>
+												Upload another file
+											</Button>
+											<Button
+												type="button"
+												disabled={finalizeMutation.isPending}
+												onClick={() => void handleFinalize()}
+											>
+												{finalizeMutation.isPending
+													? "Retrying import..."
+													: "Retry import"}
+											</Button>
+										</>
+									) : (
+										<Button type="button" onClick={() => setRetryMode(true)}>
+											Try again
+										</Button>
+									)}
+								</div>
+							</div>
+						</div>
+					);
+				})()
 			) : importDto ? (
 				<div className="flex flex-col gap-3">
 					<h2 className="type-h2 text-foreground">

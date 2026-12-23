@@ -165,7 +165,7 @@
 
 ## Reports live UX & performance [done]
 
-- [x] Split Step 1 progress bar (`ReportImportSession`) into two stages (`Sending file` = browser upload percent; `Checking rows` = indeterminate until first server row update, then server `processedBytes`/`totalBytes` + `Rows checked`), polling every `1500 ms` with exponential backoff on errors (`hooks.ts`)
+- [x] Split Step 1 progress bar (`ReportImportSession`) into `Sending file` (XHR percent) and `Checking rows` (indeterminate until first server update, then server `processedBytes`/`totalBytes` + `Rows checked`), polling every `1500 ms` with exponential backoff (`hooks.ts`); surfaced `WORKSPACE_BUSY` / lock-wait messaging and direct **Retry import** (`POST .../finalize`) on failed finalize when staged rows exist
 - [x] Added instant optimistic cost/KPI cache updates (`cost-queue-store.ts`, `report-costs-table.tsx`, `usePatchReportCostMutation`) with 450 ms input debounce and a single `costsSummary` reconcile refetch 2 s after queue idle (`ReportCostsScreen`)
 - [x] Updated `fixedExpenses` and `summary` caches immediately via `calculateReportTotals` on add/update/delete, and pinned `ReportWizardShell` bottom sticky bar (`min-h-full` + `flex-1` + `mt-auto`) across screen sizes and initial loading states
-      Files: `apps/web/features/reports/{api,cost-queue-store,hooks}.ts`, `apps/web/features/reports/components/{report-import-session,report-costs-table,report-costs-screen,report-fixed-costs-screen,report-review-screen,report-wizard-shell}.tsx`
+      Files: `apps/web/features/reports/{api,cost-queue-store,hooks,labels}.ts`, `apps/web/features/reports/components/{report-import-session,report-costs-table,report-costs-screen,report-fixed-costs-screen,report-review-screen,report-wizard-shell}.tsx`

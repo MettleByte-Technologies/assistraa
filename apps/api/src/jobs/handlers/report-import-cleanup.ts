@@ -2,6 +2,7 @@ import { Prisma, type PrismaClient } from "../../generated/prisma/client";
 import { logger } from "../../lib/logger";
 
 const STALE_IMPORT_MINUTES = 20;
+const FAILED_STAGING_RETENTION_HOURS = 1;
 const STAGING_RETENTION_HOURS = 24;
 const CLEANUP_BATCH_SIZE = 10_000;
 
@@ -31,7 +32,14 @@ export async function sweepStaleReportImports(
 					SELECT r."id"
 					FROM "report_import_row" r
 					JOIN "report_import" i ON i."id" = r."importId"
-					WHERE i."status" IN ('FAILED'::"ReportImportStatus", 'CANCELLED'::"ReportImportStatus")
+					WHERE i."status" = 'CANCELLED'::"ReportImportStatus"
+						OR (
+							i."status" = 'FAILED'::"ReportImportStatus"
+							AND (
+								i."failureCode" = 'STALE_IMPORT'
+								OR i."updatedAt" < now() - (${FAILED_STAGING_RETENTION_HOURS} * interval '1 hour')
+							)
+						)
 						OR (
 							i."status" <> 'COMPLETED'::"ReportImportStatus"
 							AND i."updatedAt" < now() - (${STAGING_RETENTION_HOURS} * interval '1 hour')

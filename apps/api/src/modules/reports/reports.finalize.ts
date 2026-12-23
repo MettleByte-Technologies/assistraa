@@ -1,8 +1,4 @@
-import {
-	normalizeFulfillment,
-	type ReportImportDto,
-	type ReportImportStatus,
-} from "@workspace/shared";
+import type { ReportImportDto, ReportImportStatus } from "@workspace/shared";
 import { env } from "../../config/env";
 import { Prisma, type PrismaClient } from "../../generated/prisma/client";
 import { AppError } from "../../lib/app-error";
@@ -30,6 +26,23 @@ export const REPORT_FINALIZE_JOB_EXPIRE_SECONDS = Math.max(
  */
 export function sqlNormalizeProductName(columnSql: string): string {
 	return `btrim(regexp_replace(lower(${columnSql}), '[\\s' || chr(160) || ']+', ' ', 'g'))`;
+}
+
+/**
+ * SQL expression matching TypeScript normalizeFulfillment
+ * (trimmed, Unicode/ASCII whitespace collapsed, lowercase exact match).
+ */
+export function sqlNormalizeFulfillment(columnSql: string): string {
+	return `CASE btrim(regexp_replace(lower(COALESCE(${columnSql}, '')), '[\\s' || chr(160) || ']+', ' ', 'g'))
+		WHEN 'fba' THEN 'FBA'
+		WHEN 'fbm' THEN 'FBM'
+		WHEN 'wfs' THEN 'WFS'
+		WHEN 'dropship' THEN 'DROPSHIP'
+		WHEN 'drop ship' THEN 'DROPSHIP'
+		WHEN 'drop-ship' THEN 'DROPSHIP'
+		WHEN 'drop_ship' THEN 'DROPSHIP'
+		ELSE NULL
+	END`;
 }
 
 export type FinalizeJobEnqueuer = (importId: string) => Promise<void>;
@@ -197,6 +210,7 @@ export async function finalizeReportImport(
 	}
 
 	const deadline = Date.now() + lockWaitMs;
+	let reportedLockWait = false;
 
 	while (true) {
 		try {
@@ -266,20 +280,35 @@ export async function finalizeReportImport(
 						`,
 					);
 
+					// Build narrow per-SKU summary in one pass over OK staging rows
+					await tx.$executeRawUnsafe(`DROP TABLE IF EXISTS "tmp_report_skus"`);
+					await tx.$executeRaw(
+						Prisma.sql`
+							CREATE TEMP TABLE "tmp_report_skus" ON COMMIT DROP AS
+							SELECT
+								"skuKey",
+								COUNT(*)::int AS "rowCount",
+								MIN("rowNumber")::int AS "firstRowNumber",
+								(MIN("priceCents") <> MAX("priceCents")) AS "isMultiPrice"
+							FROM "report_import_row"
+							WHERE "importId" = ${meta.id}::uuid
+								AND "rowState" = 'OK'::"ReportImportRowState"
+							GROUP BY "skuKey"
+						`,
+					);
+					await tx.$executeRawUnsafe(
+						`CREATE UNIQUE INDEX "tmp_report_skus_pk" ON "tmp_report_skus" ("skuKey")`,
+					);
+					await tx.$executeRawUnsafe(`ANALYZE "tmp_report_skus"`);
+
 					const [okStats] = await tx.$queryRaw<
 						Array<{ okRows: number; multiPriceSkus: number }>
 					>(
 						Prisma.sql`
 							SELECT
-								(SELECT COALESCE(COUNT(*), 0)::int FROM "report_import_row"
-								 WHERE "importId" = ${meta.id}::uuid AND "rowState" = 'OK'::"ReportImportRowState") AS "okRows",
-								(SELECT COALESCE(COUNT(*), 0)::int FROM (
-									SELECT "skuKey"
-									FROM "report_import_row"
-									WHERE "importId" = ${meta.id}::uuid AND "rowState" = 'OK'::"ReportImportRowState"
-									GROUP BY "skuKey"
-									HAVING COUNT(DISTINCT "priceCents") > 1
-								) s) AS "multiPriceSkus"
+								COALESCE(SUM("rowCount"), 0)::int AS "okRows",
+								COALESCE(COUNT(*) FILTER (WHERE "isMultiPrice"), 0)::int AS "multiPriceSkus"
+							FROM "tmp_report_skus"
 						`,
 					);
 					const okRowCount = okStats?.okRows ?? 0;
@@ -390,25 +419,6 @@ export async function finalizeReportImport(
 						params.onPhaseChange,
 					);
 
-					await tx.$executeRawUnsafe(`DROP TABLE IF EXISTS "tmp_report_skus"`);
-					await tx.$executeRaw(
-						Prisma.sql`
-							CREATE TEMP TABLE "tmp_report_skus" ON COMMIT DROP AS
-							SELECT
-								"skuKey",
-								COUNT(*)::int AS "rowCount",
-								MIN("rowNumber")::int AS "firstRowNumber"
-							FROM "report_import_row"
-							WHERE "importId" = ${meta.id}::uuid
-								AND "rowState" = 'OK'::"ReportImportRowState"
-							GROUP BY "skuKey"
-						`,
-					);
-					await tx.$executeRawUnsafe(
-						`CREATE UNIQUE INDEX "tmp_report_skus_pk" ON "tmp_report_skus" ("skuKey")`,
-					);
-					await tx.$executeRawUnsafe(`ANALYZE "tmp_report_skus"`);
-
 					await tx.$executeRawUnsafe(
 						`DROP TABLE IF EXISTS "tmp_unmatched_skus"`,
 					);
@@ -471,32 +481,6 @@ export async function finalizeReportImport(
 					await tx.$executeRawUnsafe(`ANALYZE "tmp_ws_product_asin"`);
 
 					await tx.$executeRawUnsafe(
-						`DROP TABLE IF EXISTS "tmp_ws_product_name"`,
-					);
-					await tx.$executeRaw(
-						Prisma.sql`
-							CREATE TEMP TABLE "tmp_ws_product_name" ON COMMIT DROP AS
-							SELECT DISTINCT ON (s."nameKey")
-								s."nameKey" AS "productNameKey",
-								s."id" AS "productId"
-							FROM (
-								SELECT
-									"id",
-									"createdAt",
-									${Prisma.raw(sqlNormalizeProductName('"name"'))} AS "nameKey"
-								FROM "product"
-								WHERE "workspaceId" = ${meta.workspaceId}::uuid
-									AND "deletedAt" IS NULL
-							) s
-							ORDER BY s."nameKey" ASC, s."createdAt" ASC
-						`,
-					);
-					await tx.$executeRawUnsafe(
-						`CREATE UNIQUE INDEX "tmp_ws_product_name_pk" ON "tmp_ws_product_name" ("productNameKey")`,
-					);
-					await tx.$executeRawUnsafe(`ANALYZE "tmp_ws_product_name"`);
-
-					await tx.$executeRawUnsafe(
 						`DROP TABLE IF EXISTS "tmp_sku_product_keys"`,
 					);
 					await tx.$executeRaw(
@@ -531,6 +515,49 @@ export async function finalizeReportImport(
 					);
 					await tx.$executeRawUnsafe(`ANALYZE "tmp_sku_product_keys"`);
 
+					const [nameCheck] = await tx.$queryRaw<
+						Array<{ needsNameMatch: boolean }>
+					>(
+						Prisma.sql`
+							SELECT EXISTS (
+								SELECT 1 FROM "tmp_sku_product_keys"
+								WHERE "effectiveAsin" IS NULL
+							) AS "needsNameMatch"
+						`,
+					);
+
+					await tx.$executeRawUnsafe(
+						`DROP TABLE IF EXISTS "tmp_ws_product_name"`,
+					);
+					if (nameCheck?.needsNameMatch) {
+						await tx.$executeRaw(
+							Prisma.sql`
+								CREATE TEMP TABLE "tmp_ws_product_name" ON COMMIT DROP AS
+								SELECT DISTINCT ON (s."nameKey")
+									s."nameKey" AS "productNameKey",
+									s."id" AS "productId"
+								FROM (
+									SELECT
+										"id",
+										"createdAt",
+										${Prisma.raw(sqlNormalizeProductName('"name"'))} AS "nameKey"
+									FROM "product"
+									WHERE "workspaceId" = ${meta.workspaceId}::uuid
+										AND "deletedAt" IS NULL
+								) s
+								ORDER BY s."nameKey" ASC, s."createdAt" ASC
+							`,
+						);
+						await tx.$executeRawUnsafe(
+							`CREATE UNIQUE INDEX "tmp_ws_product_name_pk" ON "tmp_ws_product_name" ("productNameKey")`,
+						);
+						await tx.$executeRawUnsafe(`ANALYZE "tmp_ws_product_name"`);
+					} else {
+						await tx.$executeRawUnsafe(
+							`CREATE TEMP TABLE "tmp_ws_product_name" ("productNameKey" text PRIMARY KEY, "productId" uuid) ON COMMIT DROP`,
+						);
+					}
+
 					await tx.$executeRawUnsafe(
 						`DROP TABLE IF EXISTS "tmp_product_key_map"`,
 					);
@@ -563,13 +590,10 @@ export async function finalizeReportImport(
 					);
 					await tx.$executeRawUnsafe(`ANALYZE "tmp_product_key_map"`);
 
-					const unmatchedProductGroups = await tx.$queryRaw<
+					const [productCreateStats] = await tx.$queryRaw<
 						Array<{
-							productKey: string;
-							effectiveAsin: string | null;
-							productName: string;
-							fulfillmentRaw: string | null;
-							rowCount: number;
+							createdProducts: number;
+							fulfillmentFallbackRows: number;
 						}>
 					>(
 						Prisma.sql`
@@ -586,74 +610,62 @@ export async function finalizeReportImport(
 									"fulfillmentRaw"
 								FROM "tmp_sku_product_keys"
 								ORDER BY "productKey" ASC, "firstRowNumber" ASC, "id" ASC
-							)
-							SELECT
-								f."productKey",
-								f."effectiveAsin",
-								f."productName",
-								f."fulfillmentRaw",
-								gc."rowCount"
-							FROM first_per_product f
-							JOIN group_counts gc ON gc."productKey" = f."productKey"
-							LEFT JOIN "tmp_product_key_map" pkm ON pkm."productKey" = f."productKey"
-							WHERE pkm."productKey" IS NULL
-						`,
-					);
-
-					let createdProducts = 0;
-					let fulfillmentFallbackRows = 0;
-
-					if (unmatchedProductGroups.length > 0) {
-						const prodKeys: string[] = [];
-						const prodIds: string[] = [];
-						const prodNames: string[] = [];
-						const prodAsins: Array<string | null> = [];
-						const prodFulfillments: string[] = [];
-
-						for (const grp of unmatchedProductGroups) {
-							const normalizedFulfillment = grp.fulfillmentRaw
-								? normalizeFulfillment(grp.fulfillmentRaw)
-								: null;
-							if (normalizedFulfillment === null) {
-								fulfillmentFallbackRows += grp.rowCount;
-							}
-							prodKeys.push(grp.productKey);
-							prodIds.push(generateUuidV7());
-							prodNames.push(grp.productName);
-							prodAsins.push(grp.effectiveAsin);
-							prodFulfillments.push(normalizedFulfillment ?? "FBM");
-						}
-
-						createdProducts = await tx.$executeRaw(
-							Prisma.sql`
+							),
+							missing_products AS (
+								SELECT
+									uuidv7() AS "productId",
+									f."productKey",
+									f."effectiveAsin",
+									f."productName",
+									${Prisma.raw(sqlNormalizeFulfillment('f."fulfillmentRaw"'))} AS "normalizedFulfillment",
+									gc."rowCount"
+								FROM first_per_product f
+								JOIN group_counts gc ON gc."productKey" = f."productKey"
+								LEFT JOIN "tmp_product_key_map" pkm ON pkm."productKey" = f."productKey"
+								WHERE pkm."productKey" IS NULL
+							),
+							inserted_products AS (
 								INSERT INTO "product" (
 									"id", "workspaceId", "brandId", "productCategoryId",
 									"name", "upc", "asin", "salesChannel", "fulfillment",
 									"links", "description", "createdById", "createdAt", "updatedAt"
 								)
 								SELECT
-									t."id", ${meta.workspaceId}::uuid,
-									${unassignedBrand.id}::uuid, ${unassignedCategory.id}::uuid,
-									t."name", NULL, t."asin", ${meta.report.salesChannel}::"SalesChannel",
-									t."fulfillment"::"FulfillmentType",
-									ARRAY[]::text[], NULL, ${meta.createdById}::uuid, now(), now()
-								FROM UNNEST(
-									${prodIds}::uuid[],
-									${prodNames}::text[],
-									${prodAsins}::text[],
-									${prodFulfillments}::text[]
-								) AS t("id", "name", "asin", "fulfillment")
-							`,
-						);
-
-						await tx.$executeRaw(
-							Prisma.sql`
+									m."productId",
+									${meta.workspaceId}::uuid,
+									${unassignedBrand.id}::uuid,
+									${unassignedCategory.id}::uuid,
+									m."productName",
+									NULL,
+									m."effectiveAsin",
+									${meta.report.salesChannel}::"SalesChannel",
+									COALESCE(m."normalizedFulfillment", 'FBM')::"FulfillmentType",
+									ARRAY[]::text[],
+									NULL,
+									${meta.createdById}::uuid,
+									now(),
+									now()
+								FROM missing_products m
+								RETURNING "id"
+							),
+							inserted_map AS (
 								INSERT INTO "tmp_product_key_map" ("productKey", "productId")
-								SELECT t."productKey", t."productId"
-								FROM UNNEST(${prodKeys}::text[], ${prodIds}::uuid[]) AS t("productKey", "productId")
+								SELECT m."productKey", m."productId"
+								FROM missing_products m
 								ON CONFLICT ("productKey") DO NOTHING
-							`,
-						);
+								RETURNING 1
+							)
+							SELECT
+								(SELECT COALESCE(COUNT(*), 0)::int FROM inserted_products) AS "createdProducts",
+								(SELECT COALESCE(SUM(CASE WHEN m."normalizedFulfillment" IS NULL THEN m."rowCount" ELSE 0 END), 0)::int FROM missing_products m) AS "fulfillmentFallbackRows",
+								(SELECT COALESCE(COUNT(*), 0)::int FROM inserted_map) AS "mappedCount"
+						`,
+					);
+
+					const createdProducts = productCreateStats?.createdProducts ?? 0;
+					const fulfillmentFallbackRows =
+						productCreateStats?.fulfillmentFallbackRows ?? 0;
+					if (createdProducts > 0) {
 						await tx.$executeRawUnsafe(`ANALYZE "tmp_product_key_map"`);
 					}
 
@@ -892,7 +904,7 @@ export async function finalizeReportImport(
 				},
 				{
 					maxWait: 10_000,
-					timeout: txTimeoutMs,
+					timeout: txTimeoutMs + 15_000,
 				},
 			);
 
@@ -903,6 +915,15 @@ export async function finalizeReportImport(
 		} catch (err) {
 			if (err instanceof LockBusyError) {
 				if (Date.now() < deadline) {
+					if (!reportedLockWait) {
+						reportedLockWait = true;
+						await setFinalizePhase(
+							db,
+							meta.id,
+							"WAITING_FOR_LOCK",
+							params.onPhaseChange,
+						);
+					}
 					await new Promise((resolve) => setTimeout(resolve, lockPollMs));
 					continue;
 				}

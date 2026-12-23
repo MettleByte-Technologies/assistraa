@@ -8,11 +8,13 @@ import {
 	calculateLineTotals,
 	calculateReportVariantUnitCost,
 	isCancelledStatus,
+	normalizeFulfillment,
 } from "@workspace/shared";
 import express from "express";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { app } from "../../app";
+import { Prisma } from "../../generated/prisma/client";
 import { sweepStaleReportImports } from "../../jobs/handlers/report-import-cleanup";
 import { logger } from "../../lib/logger";
 import { prisma } from "../../lib/prisma";
@@ -22,6 +24,7 @@ import { REPORT_CSV_HEADERS } from "../../scripts/generate-report-csv";
 import {
 	enqueueReportImportFinalize,
 	finalizeReportImport,
+	sqlNormalizeFulfillment,
 } from "./reports.finalize";
 import {
 	ingestReportCsvStream,
@@ -1747,6 +1750,132 @@ describe("reports ingest & API (real Postgres)", () => {
 		).toBe(0);
 
 		await prisma.workspace.deleteMany({ where: { id: { in: [w1, w2] } } });
+	});
+
+	it("sqlNormalizeFulfillment matches TS normalizeFulfillment across edge cases", async () => {
+		const samples = [
+			"",
+			"   \u00A0 ",
+			"fba",
+			"  FBA\u00A0",
+			"FBM",
+			"wfs",
+			"dropship",
+			"drop ship",
+			"drop\u00A0\tship",
+			"drop-ship",
+			"drop_ship",
+			"unknown_type",
+		];
+
+		for (const sample of samples) {
+			const [row] = await prisma.$queryRaw<Array<{ val: string | null }>>(
+				Prisma.sql`
+					WITH sample_input AS (SELECT ${sample}::text AS raw_val)
+					SELECT ${Prisma.raw(sqlNormalizeFulfillment("raw_val"))} AS "val"
+					FROM sample_input
+				`,
+			);
+			expect(row?.val).toBe(normalizeFulfillment(sample));
+		}
+	});
+
+	it("keeps recent FINALIZE_FAILED staging rows for retry, cleans after 1h, and reports WAITING_FOR_LOCK / WORKSPACE_BUSY on lock timeout", async () => {
+		const lockWsId = generateUuidV7();
+		await prisma.workspace.create({
+			data: { id: lockWsId, name: "Lock Retry WS", createdById: userId },
+		});
+		await prisma.workspaceMember.create({
+			data: { workspaceId: lockWsId, userId },
+		});
+
+		const r1 = await makeDraftReport(lockWsId);
+		const i1 = await createReportImport(prisma, {
+			userId,
+			workspaceId: lockWsId,
+			reportId: r1.id,
+			input: { mapping: FULL_MAPPING },
+		});
+		await ingestReportCsvStream(prisma, {
+			userId,
+			workspaceId: lockWsId,
+			reportId: r1.id,
+			importId: i1.id,
+			stream: Readable.from([
+				Buffer.from(
+					[
+						HEADER,
+						"ORD-LK1,15-12-26,,Shipped,Lock Prod,,1,10.00,0,0,Std,Size,SKU-LK-1,FBA",
+					].join("\n"),
+					"utf8",
+				),
+			]),
+			contentType: "text/csv",
+			contentLength: undefined,
+		});
+		await enqueueReportImportFinalize(prisma, {
+			userId,
+			workspaceId: lockWsId,
+			reportId: r1.id,
+			importId: i1.id,
+			enqueueJob: async () => {},
+		});
+
+		// Simulate finalize failure
+		await expect(
+			finalizeReportImport(prisma, {
+				importId: i1.id,
+				onPhaseChange: (phase) => {
+					if (phase === "INSERTING_ORDER_LINES") {
+						throw new Error("Transient failure");
+					}
+				},
+			}),
+		).rejects.toThrow("Transient failure");
+
+		// Sweep immediately: staging row is kept for retry
+		await sweepStaleReportImports(prisma);
+		expect(
+			await prisma.reportImportRow.count({ where: { importId: i1.id } }),
+		).toBe(1);
+
+		// Re-enqueue and hold workspace lock so finalize waits and reverts with WORKSPACE_BUSY
+		await enqueueReportImportFinalize(prisma, {
+			userId,
+			workspaceId: lockWsId,
+			reportId: r1.id,
+			importId: i1.id,
+			enqueueJob: async () => {},
+		});
+		const observed: string[] = [];
+		const reverted = await prisma.$transaction(async (tx) => {
+			await tx.$executeRaw(
+				Prisma.sql`SELECT pg_advisory_xact_lock(hashtext('report_finalize'), hashtext(${lockWsId}))`,
+			);
+			return finalizeReportImport(prisma, {
+				importId: i1.id,
+				lockWaitMs: 300,
+				lockPollMs: 50,
+				onPhaseChange: (phase) => {
+					observed.push(phase);
+				},
+			});
+		});
+
+		expect(observed).toContain("WAITING_FOR_LOCK");
+		expect(reverted?.status).toBe("READY");
+		expect(reverted?.failureCode).toBe("WORKSPACE_BUSY");
+
+		// Fail again & age > 1 hour -> sweep deletes staging rows
+		await prisma.$executeRawUnsafe(
+			`UPDATE "report_import" SET "status" = 'FAILED'::"ReportImportStatus", "failureCode" = 'FINALIZE_FAILED', "updatedAt" = now() - interval '65 minutes' WHERE "id" = '${i1.id}'::uuid`,
+		);
+		await sweepStaleReportImports(prisma);
+		expect(
+			await prisma.reportImportRow.count({ where: { importId: i1.id } }),
+		).toBe(0);
+
+		await prisma.workspace.delete({ where: { id: lockWsId } });
 	});
 });
 

@@ -1,5 +1,8 @@
+import { PrismaPg } from "@prisma/adapter-pg";
+import { Pool } from "pg";
 import { PgBoss } from "pg-boss";
 import { env } from "../config/env";
+import { PrismaClient } from "../generated/prisma/client";
 import { logger } from "../lib/logger";
 import { prisma } from "../lib/prisma";
 import { createImageStorageRegistry } from "../lib/storage/storage-registry";
@@ -20,8 +23,24 @@ boss.on("error", (err) => {
 	logger.error(err, "pg-boss error");
 });
 
+function createFinalizeDb(): PrismaClient {
+	if (env.resolvedDirectUrl === env.resolvedDatabaseUrl) {
+		return prisma;
+	}
+	const pool = new Pool({
+		connectionString: env.resolvedDirectUrl,
+		max: 5,
+		idleTimeoutMillis: 30_000,
+		connectionTimeoutMillis: 15_000,
+		keepAlive: true,
+	});
+	const adapter = new PrismaPg(pool, { disposeExternalPool: true });
+	return new PrismaClient({ adapter });
+}
+
 export async function startJobs() {
 	const storageRegistry = createImageStorageRegistry(env);
+	const finalizeDb = createFinalizeDb();
 
 	await boss.start();
 	await boss.createQueue(QUEUES.SEND_EMAIL);
@@ -39,7 +58,8 @@ export async function startJobs() {
 	await boss.createQueue(QUEUES.REPORT_IMPORT_FINALIZE);
 	await boss.work(
 		QUEUES.REPORT_IMPORT_FINALIZE,
-		createReportImportFinalizeHandler({ db: prisma }),
+		{ localConcurrency: 2 },
+		createReportImportFinalizeHandler({ db: finalizeDb }),
 	);
 
 	await boss.createQueue(QUEUES.REPORT_IMPORT_CLEANUP);

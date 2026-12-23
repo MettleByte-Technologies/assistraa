@@ -29,7 +29,7 @@ const envSchema = z
 			.number()
 			.int()
 			.positive()
-			.default(120_000),
+			.default(300_000),
 	})
 	.superRefine((data, ctx) => {
 		if (data.NODE_ENV === "test") return;
