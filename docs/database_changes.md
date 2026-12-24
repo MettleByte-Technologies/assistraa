@@ -12,7 +12,7 @@
 - [x] Applied migration `20261209053557_add_two_factor` and regenerated Prisma client
       Files: `apps/api/prisma/schema.prisma`, `apps/api/prisma/migrations/20261209053557_add_two_factor/migration.sql`
       Notes: Defaulting `twoFactorEnabled` to `true` enables Email OTP for every user on login.
-      Open: None.
+      Open: None. 
 
 ## Member Role & Workspace Soft Delete [done]
 
