@@ -216,9 +216,14 @@ export function ReportImportSession({
 		}
 	}, [importDto?.status, retryMode, router]);
 
-	// Tick elapsed timer during FINALIZING
+	// Tick elapsed timer during UPLOADING and FINALIZING
 	useEffect(() => {
-		if (importDto?.status !== "FINALIZING") return;
+		if (
+			importDto?.status !== "UPLOADING" &&
+			importDto?.status !== "FINALIZING"
+		) {
+			return;
+		}
 		setElapsedNow(Date.now());
 		const timer = setInterval(() => {
 			setElapsedNow(Date.now());
@@ -429,12 +434,17 @@ export function ReportImportSession({
 
 					return (
 						<div className="flex flex-col gap-5">
-							<div className="flex flex-col gap-1">
-								<h2 className="type-h2 text-foreground">Uploading CSV</h2>
-								<p className="text-sm text-muted-foreground">
-									Keep this tab open until your CSV file finishes sending and
-									all rows are checked.
-								</p>
+							<div className="flex flex-wrap items-start justify-between gap-2">
+								<div className="flex flex-col gap-1">
+									<h2 className="type-h2 text-foreground">Uploading CSV</h2>
+									<p className="text-sm text-muted-foreground">
+										Keep this tab open until your CSV file finishes sending and
+										all rows are checked.
+									</p>
+								</div>
+								<span className="rounded-lg border border-border bg-muted/30 px-2.5 py-1 text-xs font-medium text-muted-foreground tabular-nums">
+									Elapsed {formatElapsed(importDto.startedAt, elapsedNow)}
+								</span>
 							</div>
 
 							<div className="flex flex-col gap-4">
