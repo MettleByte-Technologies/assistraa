@@ -4,6 +4,7 @@ import { EditIcon, TrashIcon } from "@assistra/icons";
 import {
 	formatCents,
 	formatCostCentsForInput,
+	formatCostInputOnBlur,
 	parseCostInput,
 	REPORT_MAX_FIXED_EXPENSES,
 	type ReportFixedExpenseDto,
@@ -37,6 +38,7 @@ import { toast } from "@workspace/ui/components/toast";
 import { cn } from "@workspace/ui/lib/utils";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { type BadgeTone, StatusBadge } from "@/components/status-badge";
+import { handleLiveMoneyChange } from "@/lib/money-input";
 import { toReportSummaryMutationError } from "../errors";
 import {
 	formatReportDateRange,
@@ -851,8 +853,17 @@ export function ReportSummaryModal({
 															atExpenseLimit || createExpenseMutation.isPending
 														}
 														onChange={(e) => {
-															setAddAmount(e.target.value);
-															setAddFormError(null);
+															handleLiveMoneyChange(e, (formatted) => {
+																setAddAmount(formatted);
+																setAddFormError(null);
+															});
+														}}
+														onBlur={() => {
+															const formatted =
+																formatCostInputOnBlur(addAmount);
+															if (formatted !== null) {
+																setAddAmount(formatted);
+															}
 														}}
 														className="h-8 text-right text-xs tabular-nums"
 													/>
@@ -911,8 +922,17 @@ export function ReportSummaryModal({
 																	value={editAmount}
 																	disabled={updateExpenseMutation.isPending}
 																	onChange={(e) => {
-																		setEditAmount(e.target.value);
-																		setEditRowError(null);
+																		handleLiveMoneyChange(e, (formatted) => {
+																			setEditAmount(formatted);
+																			setEditRowError(null);
+																		});
+																	}}
+																	onBlur={() => {
+																		const formatted =
+																			formatCostInputOnBlur(editAmount);
+																		if (formatted !== null) {
+																			setEditAmount(formatted);
+																		}
 																	}}
 																	className="h-8 text-right text-xs tabular-nums"
 																/>

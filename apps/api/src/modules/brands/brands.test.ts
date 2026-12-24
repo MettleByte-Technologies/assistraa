@@ -94,6 +94,7 @@ function makeInMemoryDb() {
 			}: {
 				where: {
 					workspaceId: string;
+					nameKey?: { not: string };
 					name?: { contains: string; mode: "insensitive" };
 				};
 				take: number;
@@ -105,6 +106,7 @@ function makeInMemoryDb() {
 					.filter(
 						(r) =>
 							r.workspaceId === where.workspaceId &&
+							(where.nameKey?.not ? r.nameKey !== where.nameKey.not : true) &&
 							(matcher ? matcher.test(r.name) : true),
 					)
 					.sort((a, b) => a.name.localeCompare(b.name))
@@ -369,5 +371,47 @@ describe("brands lookup service & routes", () => {
 		expect(
 			createLookupSchema.safeParse({ name: "x".repeat(101) }).success,
 		).toBe(false);
+	});
+
+	it("excludes system Unassigned rows from list and blocks manual Unassigned creation", async () => {
+		const { db, rows } = makeInMemoryDb();
+		rows.push({
+			id: "b-unassigned",
+			workspaceId: "ws-1",
+			name: "Unassigned",
+			nameKey: "unassigned",
+			createdById: "u-1",
+			createdAt: new Date(),
+		});
+		await createBrand(db, {
+			userId: "u-1",
+			workspaceId: "ws-1",
+			input: { name: "Royal Enfield" },
+		});
+
+		const all = await listBrands(db, {
+			userId: "u-1",
+			workspaceId: "ws-1",
+			query: defaultQuery,
+		});
+		expect(all.map((i) => i.name)).toEqual(["Royal Enfield"]);
+
+		const searched = await listBrands(db, {
+			userId: "u-1",
+			workspaceId: "ws-1",
+			query: { search: "unass", limit: 50 },
+		});
+		expect(searched).toEqual([]);
+
+		expect(createLookupSchema.safeParse({ name: "Unassigned" }).success).toBe(
+			false,
+		);
+		await expect(
+			createBrand(db, {
+				userId: "u-1",
+				workspaceId: "ws-1",
+				input: { name: "Unassigned" },
+			}),
+		).rejects.toMatchObject({ status: 400 });
 	});
 });

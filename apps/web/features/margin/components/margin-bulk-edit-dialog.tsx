@@ -1,7 +1,11 @@
 "use client";
 
 import { IconLoader2 } from "@tabler/icons-react";
-import { bulkUpdateMarginSchema, parseCostInput } from "@workspace/shared";
+import {
+	bulkUpdateMarginSchema,
+	formatCostInputOnBlur,
+	parseCostInput,
+} from "@workspace/shared";
 import { Button } from "@workspace/ui/components/button";
 import {
 	Dialog,
@@ -21,6 +25,7 @@ import { Label } from "@workspace/ui/components/label";
 import { toast } from "@workspace/ui/components/toast";
 import { useEffect, useState } from "react";
 import { LookupSelect } from "@/features/catalog/components/lookup-select";
+import { handleLiveMoneyChange } from "@/lib/money-input";
 import { toMarginApiError } from "../errors";
 import { useBulkUpdateMarginMutation } from "../hooks";
 
@@ -120,8 +125,16 @@ export function MarginBulkEditDialog({
 								inputMode="decimal"
 								value={sellingPrice}
 								onChange={(e) => {
-									setSellingPrice(e.target.value);
-									setError(null);
+									handleLiveMoneyChange(e, (formatted) => {
+										setSellingPrice(formatted);
+										setError(null);
+									});
+								}}
+								onBlur={() => {
+									const formatted = formatCostInputOnBlur(sellingPrice);
+									if (formatted !== null) {
+										setSellingPrice(formatted);
+									}
 								}}
 								placeholder="Leave empty to keep"
 							/>

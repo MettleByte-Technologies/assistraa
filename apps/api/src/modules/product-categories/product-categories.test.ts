@@ -97,6 +97,7 @@ function makeInMemoryDb() {
 			}: {
 				where: {
 					workspaceId: string;
+					nameKey?: { not: string };
 					name?: { contains: string; mode: "insensitive" };
 				};
 				take: number;
@@ -108,6 +109,7 @@ function makeInMemoryDb() {
 					.filter(
 						(r) =>
 							r.workspaceId === where.workspaceId &&
+							(where.nameKey?.not ? r.nameKey !== where.nameKey.not : true) &&
 							(matcher ? matcher.test(r.name) : true),
 					)
 					.sort((a, b) => a.name.localeCompare(b.name))
@@ -374,5 +376,44 @@ describe("product-categories lookup service & routes", () => {
 		expect(
 			createLookupSchema.safeParse({ name: "x".repeat(101) }).success,
 		).toBe(false);
+	});
+
+	it("excludes system Unassigned rows from list and blocks manual Unassigned creation", async () => {
+		const { db, rows } = makeInMemoryDb();
+		rows.push({
+			id: "cat-unassigned",
+			workspaceId: "ws-1",
+			name: "Unassigned",
+			nameKey: "unassigned",
+			createdById: "u-1",
+			createdAt: new Date(),
+		});
+		await createProductCategory(db, {
+			userId: "u-1",
+			workspaceId: "ws-1",
+			input: { name: "Electronics" },
+		});
+
+		const all = await listProductCategories(db, {
+			userId: "u-1",
+			workspaceId: "ws-1",
+			query: defaultQuery,
+		});
+		expect(all.map((i) => i.name)).toEqual(["Electronics"]);
+
+		const searched = await listProductCategories(db, {
+			userId: "u-1",
+			workspaceId: "ws-1",
+			query: { search: "unass", limit: 50 },
+		});
+		expect(searched).toEqual([]);
+
+		await expect(
+			createProductCategory(db, {
+				userId: "u-1",
+				workspaceId: "ws-1",
+				input: { name: "  unassigned " },
+			}),
+		).rejects.toMatchObject({ status: 400 });
 	});
 });

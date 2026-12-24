@@ -8,6 +8,7 @@ import {
 import { Input } from "@workspace/ui/components/input";
 import { cn } from "@workspace/ui/lib/utils";
 import { type KeyboardEvent, useCallback, useEffect, useRef } from "react";
+import { handleLiveMoneyChange } from "@/lib/money-input";
 
 const AUTO_SAVE_DEBOUNCE_MS = 450;
 
@@ -100,6 +101,7 @@ export function ReportCostCellInput({
 			return true;
 		}
 
+		onChange(formatCostCentsForInput(cents));
 		onCommit(cents);
 		return true;
 	};
@@ -109,10 +111,7 @@ export function ReportCostCellInput({
 			if (value !== formatCostCentsForInput(savedCents) || errorMessage) {
 				event.stopPropagation();
 			}
-			if (
-				value !== formatCostCentsForInput(savedCents) ||
-				Boolean(errorMessage)
-			) {
+			if (value !== formatCostCentsForInput(savedCents) || errorMessage) {
 				event.stopPropagation();
 			}
 			event.preventDefault();
@@ -151,7 +150,7 @@ export function ReportCostCellInput({
 					aria-busy={isSaving ? "true" : undefined}
 					data-cost-row-index={rowIndex}
 					data-cost-field={field}
-					onChange={(event) => handleChange(event.target.value)}
+					onChange={(event) => handleLiveMoneyChange(event, handleChange)}
 					onBlur={() => {
 						handleAttemptCommit();
 					}}

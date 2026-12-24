@@ -359,33 +359,31 @@ export async function createReportImport(
 	);
 
 	const created = await db.$transaction(async (tx) => {
-		const [report] = await tx.$queryRaw<
-			Array<{ id: string; status: ReportStatus }>
+		const [row] = await tx.$queryRaw<
+			Array<ReportImportRowRecord & { outcome: string }>
 		>(
-			Prisma.sql`SELECT "id", "status" FROM "report" WHERE "id" = ${params.reportId}::uuid AND "workspaceId" = ${workspace.id}::uuid FOR UPDATE`,
+			Prisma.sql`
+				SELECT *
+				FROM public.fn_create_report_import(
+					${workspace.id}::uuid,
+					${params.reportId}::uuid,
+					${params.userId}::uuid,
+					${JSON.stringify(params.input.mapping)}::jsonb
+				)
+			`,
 		);
 
-		if (!report) {
+		if (!row || row.outcome === "REPORT_NOT_FOUND") {
 			throw new AppError(404, "Report not found");
 		}
-		if (report.status !== "DRAFT") {
+		if (row.outcome === "NOT_DRAFT") {
 			throw new AppError(
 				409,
 				"Imports are only allowed on DRAFT reports",
 				"CONFLICT",
 			);
 		}
-
-		const existingActive = await tx.reportImport.findFirst({
-			where: {
-				reportId: report.id,
-				workspaceId: workspace.id,
-				status: { notIn: ["FAILED", "CANCELLED"] },
-			},
-			select: { id: true },
-		});
-
-		if (existingActive) {
+		if (row.outcome === "ACTIVE_IMPORT_EXISTS") {
 			throw new AppError(
 				409,
 				"Report already has an active or completed import",
@@ -393,17 +391,7 @@ export async function createReportImport(
 			);
 		}
 
-		return tx.reportImport.create({
-			data: {
-				reportId: report.id,
-				workspaceId: workspace.id,
-				createdById: params.userId,
-				status: "UPLOADING",
-				phase: "UPLOADING",
-				mapping: params.input.mapping,
-			},
-			select: reportImportSelect,
-		});
+		return row;
 	});
 
 	return toReportImportDto(created);

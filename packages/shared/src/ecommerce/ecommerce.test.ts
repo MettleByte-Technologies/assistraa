@@ -8,11 +8,19 @@ import {
 	calculateInventoryValue,
 	calculateVariantCosts,
 } from "./ecommerce.margin";
-import { formatCents, parseMoneyToCents } from "./ecommerce.money";
+import {
+	formatCents,
+	formatCostCentsForInput,
+	formatCostInputOnBlur,
+	formatLiveMoneyInput,
+	parseCostInput,
+	parseMoneyToCents,
+} from "./ecommerce.money";
 import {
 	channelFulfillmentSchema,
 	createLookupSchema,
 	isFulfillmentAllowed,
+	isReservedUnassignedLookupName,
 	lookupListQuerySchema,
 	lookupNameSchema,
 	MAX_MONEY_CENTS,
@@ -39,9 +47,9 @@ describe("channel and fulfillment rules", () => {
 describe("stock status", () => {
 	it("handles boundary values and overlapping statuses", () => {
 		expect(getStockStatuses(0)).toEqual(["OUT_OF_STOCK"]);
-		expect(getStockStatuses(1)).toEqual(["LOW_STOCK", "IN_STOCK"]);
-		expect(getStockStatuses(5)).toEqual(["LOW_STOCK", "IN_STOCK"]);
-		expect(getStockStatuses(10)).toEqual(["LOW_STOCK", "IN_STOCK"]);
+		expect(getStockStatuses(1)).toEqual(["LOW_STOCK"]);
+		expect(getStockStatuses(5)).toEqual(["LOW_STOCK"]);
+		expect(getStockStatuses(10)).toEqual(["LOW_STOCK"]);
 		expect(getStockStatuses(11)).toEqual(["IN_STOCK"]);
 	});
 
@@ -104,6 +112,24 @@ describe("money helpers", () => {
 		expect(formatCents(0)).toBe("$0.00");
 		expect(formatCents(1234)).toBe("$12.34");
 		expect(formatCents(-500)).toBe("-$5.00");
+	});
+
+	it("formats and parses grouped money input strings", () => {
+		expect(formatCostCentsForInput(0)).toBe("0.00");
+		expect(formatCostCentsForInput(123450)).toBe("1,234.50");
+		expect(formatCostCentsForInput(10000000)).toBe("100,000.00");
+		expect(parseCostInput("1,234.50")).toBe(123450);
+		expect(parseCostInput("1234")).toBe(123400);
+		expect(formatCostInputOnBlur("1234")).toBe("1,234.00");
+		expect(formatCostInputOnBlur("1,234.5")).toBe("1,234.50");
+		expect(formatCostInputOnBlur("   ")).toBe("");
+		expect(formatCostInputOnBlur("12,34")).toBeNull();
+		expect(formatLiveMoneyInput("")).toBe("");
+		expect(formatLiveMoneyInput("1200000")).toBe("1,200,000");
+		expect(formatLiveMoneyInput("120,0000.10")).toBe("1,200,000.10");
+		expect(formatLiveMoneyInput("12.")).toBe("12.");
+		expect(formatLiveMoneyInput(".5")).toBe("0.5");
+		expect(formatLiveMoneyInput("0012.345")).toBe("12.34");
 	});
 });
 
@@ -289,6 +315,16 @@ describe("lookup schemas", () => {
 		expect(lookupNameSchema.safeParse("   ").success).toBe(false);
 		expect(lookupNameSchema.safeParse("a".repeat(100)).success).toBe(true);
 		expect(lookupNameSchema.safeParse("a".repeat(101)).success).toBe(false);
+		expect(isReservedUnassignedLookupName("Unassigned")).toBe(true);
+		expect(isReservedUnassignedLookupName("  unassigned  ")).toBe(true);
+		expect(isReservedUnassignedLookupName("UNASSIGNED")).toBe(true);
+		expect(isReservedUnassignedLookupName("Acme")).toBe(false);
+		expect(createLookupSchema.safeParse({ name: "Unassigned" }).success).toBe(
+			false,
+		);
+		expect(
+			createLookupSchema.safeParse({ name: "  unassigned  " }).success,
+		).toBe(false);
 	});
 
 	it("validates lookup list query with defaults and empty strings", () => {

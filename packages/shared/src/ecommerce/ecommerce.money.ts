@@ -36,9 +36,56 @@ export function formatCents(cents: number): string {
 	return usdFormatter.format(cents / 100);
 }
 
-/** Formats integer cents for a money input (e.g. 1234 -> "12.34"). */
+const usdInputFormatter = new Intl.NumberFormat("en-US", {
+	minimumFractionDigits: 2,
+	maximumFractionDigits: 2,
+});
+
+/** Formats integer cents for a money input with thousands commas and 2 decimals (e.g. 123450 -> "1,234.50"). */
 export function formatCostCentsForInput(cents: number): string {
-	return (cents / 100).toFixed(2);
+	return usdInputFormatter.format(cents / 100);
+}
+
+/**
+ * Formats a money input string live as the user types:
+ * strips non-numeric characters (except the first dot), caps decimals at 2 digits,
+ * and inserts thousands-grouping commas on the whole-number part.
+ */
+export function formatLiveMoneyInput(raw: string): string {
+	const cleaned = raw.replace(/[^0-9.]/g, "");
+	if (cleaned.length === 0) return "";
+
+	const dotIndex = cleaned.indexOf(".");
+	const hasDot = dotIndex !== -1;
+	const rawWhole = hasDot ? cleaned.slice(0, dotIndex) : cleaned;
+	const rawFrac = hasDot
+		? cleaned
+				.slice(dotIndex + 1)
+				.replace(/\./g, "")
+				.slice(0, 2)
+		: "";
+
+	const normalizedWhole =
+		rawWhole.length === 0 ? "0" : rawWhole.replace(/^0+(?=\d)/, "");
+	const groupedWhole = normalizedWhole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+
+	return hasDot ? `${groupedWhole}.${rawFrac}` : groupedWhole;
+}
+
+/**
+ * Formats a non-empty valid cost input string with thousands commas and 2 decimals.
+ * Returns `""` for blank input, or `null` if the string is invalid.
+ */
+export function formatCostInputOnBlur(raw: string): string | null {
+	const trimmed = raw.trim();
+	if (trimmed.length === 0) {
+		return "";
+	}
+	try {
+		return formatCostCentsForInput(parseCostInput(trimmed));
+	} catch {
+		return null;
+	}
 }
 
 const PLAIN_COST_REGEX = /^\d+(\.\d{1,2})?$/;

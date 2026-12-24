@@ -76,7 +76,7 @@
 - [x] Shared lookup helper in `apps/api/src/modules/catalog/catalog-lookup.ts`: escapes LIKE wildcards (`%`, `_`, `\`) for Prisma 7 `contains`, normalizes `name`/`nameKey`, catches `P2002` -> `409` with `error.details = { id, name }`
 - [x] Added `AppError.details` / `ApiErrorBody.details` (omitted on `500`s) and `60/min` per-user `POST` rate limit (in-memory store)
       Files: `packages/shared/src/ecommerce/ecommerce.schema.ts`, `packages/shared/src/api/response.ts`, `apps/api/src/modules/{catalog,brands,product-categories,variant-types}/*`
-      Notes: No rename/delete endpoints in Phase 1; rate limit store is in memory.
+      Notes: No rename/delete endpoints in Phase 1; rate limit store is in memory; `"Unassigned"` (`nameKey = "unassigned"`) is excluded from `GET` lists and rejected on `POST` (reserved for report imports).
       Open: Lookup deletion rules, Product/Variant integration.
 
 ## Warehouses [done]
@@ -158,6 +158,7 @@
 - [x] Migrated `Report` (`canadaProfitsCents`, `reimbursementsInputCents`, nullable `BigInt` snapshot totals + `netProfitPercentHundredths`, `doneAt`) and `ReportFixedExpense` (`(reportId, createdAt)` index); added `fixed-expenses` CRUD, `PATCH /summary-inputs`, `GET /summary`, `POST /complete`, and `DELETE /:reportId`
 - [x] Added `FOR UPDATE` (`complete`, `delete`, `fixed-expense` create) / `FOR SHARE` (draft writes) row locks, `NUMERIC` SQL sums with safe-integer checks, post-finalize `ANALYZE` on `report_order_line`/`report_variant_cost`, and `DONE` snapshot totals on `GET /reports`
       Files: `apps/api/prisma/{schema.prisma,migrations/20261216104915_*}`, `packages/shared/src/reports/reports.schema.ts`, `apps/api/src/modules/reports/{reports.summary,reports.costs,reports.orders,reports.service,reports.finalize,reports.controller,reports.routes,reports.summary.db.test}.ts`
+      Notes: `fn_create_report_import`, `fn_insert_report_import_rows_batch`, `fn_finalize_report_import`, `fn_delete_report_order_line`, `fn_patch_report_variant_cost`, `fn_complete_report`, and `fn_delete_report` (`20261224134000_add_report_stored_functions`) handle DB mutations inside transactions.
 
 ## Reports R6 (Exports) [done]
 

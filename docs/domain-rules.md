@@ -17,9 +17,9 @@
 - `STOCK_STATUS_RANGES` (inclusive bounds, `null` max means no upper limit):
   - `OUT_OF_STOCK`: `0..0`
   - `LOW_STOCK`: `1..10`
-  - `IN_STOCK`: `1..null`
-- Statuses overlap intentionally (e.g. `5` units is both `LOW_STOCK` and `IN_STOCK`). "All products" means no filter.
-- Status is always calculated from total stock across all variants and warehouses, never stored. Negative stock is invalid.
+  - `IN_STOCK`: `11..null`
+- Statuses are mutually exclusive. "All products" means no filter.
+- Status on Products is calculated from total stock across all active variants in `ACTIVE` (non-deleted) warehouses, never stored. Negative stock is invalid.
 
 ### Money & Margin Formulas
 

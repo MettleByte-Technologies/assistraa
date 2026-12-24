@@ -18,6 +18,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { handleLiveMoneyChange } from "@/lib/money-input";
 
 const AUTO_SAVE_DEBOUNCE_MS = 450;
 
@@ -143,6 +144,7 @@ export function MarginCostCell({
 			return true;
 		}
 
+		setDraft(formatCostCentsForInput(cents));
 		enqueueSave(cents);
 		return true;
 	};
@@ -189,7 +191,7 @@ export function MarginCostCell({
 					aria-busy={isSaving || undefined}
 					data-margin-row-index={rowIndex}
 					data-margin-field={field}
-					onChange={(event) => handleChange(event.target.value)}
+					onChange={(event) => handleLiveMoneyChange(event, handleChange)}
 					onBlur={commit}
 					onKeyDown={handleKeyDown}
 					className={cn(

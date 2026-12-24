@@ -3,6 +3,7 @@
 import { IconLoader2 } from "@tabler/icons-react";
 import {
 	formatCostCentsForInput,
+	formatCostInputOnBlur,
 	type PoCountryCode,
 	type PoCurrency,
 	type PoDeliveryType,
@@ -39,6 +40,7 @@ import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { HttpUrlInput, stripHttpScheme } from "@/components/http-url-input";
 import { useWarehousesQuery } from "@/features/warehouses/hooks";
+import { handleLiveMoneyChange } from "@/lib/money-input";
 import { getPoErrorMessage } from "../errors";
 import { useCreateSupplierMutation, useUpdateSupplierMutation } from "../hooks";
 import {
@@ -486,7 +488,19 @@ export function SupplierFormDialog({
 								<Field>
 									<FieldLabel>Minimum Order Amount (USD)</FieldLabel>
 									<Input
-										{...form.register("minOrderAmount")}
+										{...form.register("minOrderAmount", {
+											onChange: (e) => {
+												handleLiveMoneyChange(e, (formatted) => {
+													form.setValue("minOrderAmount", formatted);
+												});
+											},
+											onBlur: (e) => {
+												const formatted = formatCostInputOnBlur(e.target.value);
+												if (formatted !== null) {
+													form.setValue("minOrderAmount", formatted);
+												}
+											},
+										})}
 										placeholder="0.00"
 									/>
 								</Field>

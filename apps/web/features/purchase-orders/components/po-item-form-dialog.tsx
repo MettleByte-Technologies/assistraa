@@ -3,6 +3,7 @@
 import { IconLoader2 } from "@tabler/icons-react";
 import {
 	formatCostCentsForInput,
+	formatCostInputOnBlur,
 	type PoItemDto,
 	parseCostInput,
 } from "@workspace/shared";
@@ -21,6 +22,7 @@ import { toast } from "@workspace/ui/components/toast";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { LookupSelect } from "@/features/catalog/components/lookup-select";
+import { handleLiveMoneyChange } from "@/lib/money-input";
 import { getPoErrorMessage } from "../errors";
 import { useCreatePoItemMutation, useUpdatePoItemMutation } from "../hooks";
 
@@ -213,13 +215,41 @@ export function PoItemFormDialog({
 						<Field>
 							<FieldLabel>COGS *</FieldLabel>
 							<Input
-								{...form.register("cogs", { required: "Required" })}
+								{...form.register("cogs", {
+									required: "Required",
+									onChange: (e) => {
+										handleLiveMoneyChange(e, (formatted) => {
+											form.setValue("cogs", formatted);
+										});
+									},
+									onBlur: (e) => {
+										const formatted = formatCostInputOnBlur(e.target.value);
+										if (formatted !== null) {
+											form.setValue("cogs", formatted);
+										}
+									},
+								})}
 								placeholder="$00.00"
 							/>
 						</Field>
 						<Field>
 							<FieldLabel>MSRP</FieldLabel>
-							<Input {...form.register("msrp")} placeholder="$00.00" />
+							<Input
+								{...form.register("msrp", {
+									onChange: (e) => {
+										handleLiveMoneyChange(e, (formatted) => {
+											form.setValue("msrp", formatted);
+										});
+									},
+									onBlur: (e) => {
+										const formatted = formatCostInputOnBlur(e.target.value);
+										if (formatted !== null) {
+											form.setValue("msrp", formatted);
+										}
+									},
+								})}
+								placeholder="$00.00"
+							/>
 						</Field>
 						<Field>
 							<FieldLabel>PACK</FieldLabel>

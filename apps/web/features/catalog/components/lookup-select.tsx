@@ -11,8 +11,10 @@ import {
 } from "@tabler/icons-react";
 import {
 	createLookupSchema,
+	isReservedUnassignedLookupName,
 	type LookupItem,
 	normalizeLookupName,
+	UNASSIGNED_LOOKUP_NAME,
 } from "@workspace/shared";
 import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
@@ -142,7 +144,13 @@ export function LookupSelect({
 		search,
 		open,
 	);
-	const items = query.data ?? [];
+	const items = useMemo(
+		() =>
+			(query.data ?? []).filter(
+				(item) => !isReservedUnassignedLookupName(item.name),
+			),
+		[query.data],
+	);
 
 	const itemsById = useMemo(() => {
 		const map = new Map<string, LookupItem>();
@@ -176,6 +184,7 @@ export function LookupSelect({
 	}, [open, isAdding]);
 
 	const normalizedTyped = normalizeLookupName(search);
+	const isReservedSearch = isReservedUnassignedLookupName(normalizedTyped);
 
 	const resetAndClose = () => {
 		setSearch("");
@@ -195,7 +204,7 @@ export function LookupSelect({
 	};
 
 	const startInlineAdd = () => {
-		setDraftName(normalizedTyped);
+		setDraftName(isReservedSearch ? "" : normalizedTyped);
 		setAddError(null);
 		setIsAdding(true);
 	};
@@ -213,7 +222,11 @@ export function LookupSelect({
 		if (!workspaceId || createMutation.isPending) return;
 		const parsed = createLookupSchema.safeParse({ name: draftName });
 		if (!parsed.success) {
-			setAddError("Enter a name between 1 and 100 characters.");
+			setAddError(
+				isReservedUnassignedLookupName(draftName)
+					? `"${UNASSIGNED_LOOKUP_NAME}" is reserved and cannot be added.`
+					: "Enter a name between 1 and 100 characters.",
+			);
 			addInputRef.current?.focus();
 			return;
 		}
@@ -226,7 +239,7 @@ export function LookupSelect({
 			const apiError = toApiError(err);
 			if (apiError.status === 409) {
 				const existing = extractConflictLookup(apiError.details);
-				if (existing) {
+				if (existing && !isReservedUnassignedLookupName(existing.name)) {
 					toast.add({
 						title: `"${existing.name}" already exists and was selected.`,
 						type: "info",
@@ -488,7 +501,7 @@ export function LookupSelect({
 								<IconPlus className="size-3.5" />
 							</span>
 							<span className="truncate">
-								{normalizedTyped
+								{normalizedTyped && !isReservedSearch
 									? `${copy.addLabel}: "${normalizedTyped}"`
 									: copy.addLabel}
 							</span>

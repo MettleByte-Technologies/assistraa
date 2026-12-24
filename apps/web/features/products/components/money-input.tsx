@@ -1,6 +1,6 @@
 "use client";
 
-import { moneyCentsSchema, parseMoneyToCents } from "@workspace/shared";
+import { formatCostCentsForInput, parseCostInput } from "@workspace/shared";
 import {
 	InputGroup,
 	InputGroupAddon,
@@ -8,6 +8,7 @@ import {
 	InputGroupText,
 } from "@workspace/ui/components/input-group";
 import { useState } from "react";
+import { handleLiveMoneyChange } from "@/lib/money-input";
 
 interface MoneyInputProps {
 	id?: string;
@@ -50,16 +51,15 @@ export function MoneyInput({
 		}
 
 		try {
-			const cents = parseMoneyToCents(trimmed);
-			const parsed = moneyCentsSchema.safeParse(cents);
-			if (!parsed.success) {
-				setBlurError("Amount exceeds the maximum allowed value.");
-			} else {
-				setBlurError(null);
-				onChange((parsed.data / 100).toFixed(2));
-			}
-		} catch {
-			setBlurError("Enter a valid dollar amount (up to 2 decimals).");
+			const cents = parseCostInput(trimmed);
+			setBlurError(null);
+			onChange(formatCostCentsForInput(cents));
+		} catch (err) {
+			setBlurError(
+				err instanceof RangeError
+					? "Amount exceeds the maximum allowed value."
+					: "Enter a valid dollar amount (up to 2 decimals).",
+			);
 		}
 		onBlur?.();
 	};
@@ -74,12 +74,10 @@ export function MoneyInput({
 				</InputGroupAddon>
 				<InputGroupInput
 					id={id}
-					type="number"
+					type="text"
 					inputMode="decimal"
-					step="0.01"
-					min="0"
 					value={value}
-					className="hover:bg-transparent [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+					className="hover:bg-transparent tabular-nums"
 					onKeyDown={(e) => {
 						if (
 							e.key === "e" ||
@@ -92,7 +90,7 @@ export function MoneyInput({
 					}}
 					onChange={(e) => {
 						if (blurError) setBlurError(null);
-						onChange(e.target.value);
+						handleLiveMoneyChange(e, onChange);
 					}}
 					onBlur={handleBlur}
 					placeholder={placeholder}

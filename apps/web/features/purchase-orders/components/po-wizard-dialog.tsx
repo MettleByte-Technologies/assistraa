@@ -5,6 +5,7 @@ import { IconLoader2, IconUpload, IconX } from "@tabler/icons-react";
 import {
 	computePoTotals,
 	formatCostCentsForInput,
+	formatCostInputOnBlur,
 	formatPoNumber,
 	type PoAttachmentInput,
 	type PoCurrency,
@@ -44,6 +45,7 @@ import { Textarea } from "@workspace/ui/components/textarea";
 import { toast } from "@workspace/ui/components/toast";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useWarehousesQuery } from "@/features/warehouses/hooks";
+import { handleLiveMoneyChange } from "@/lib/money-input";
 import { uploadPoAttachment } from "../api";
 import { getPoErrorMessage } from "../errors";
 import {
@@ -850,14 +852,30 @@ export function PoWizardDialog({
 															className="w-28 text-right tabular-nums"
 															value={li.unitPrice}
 															onChange={(e) =>
-																setLineItems((prev) =>
-																	prev.map((r, i) =>
-																		i === idx
-																			? { ...r, unitPrice: e.target.value }
-																			: r,
+																handleLiveMoneyChange(e, (formatted) =>
+																	setLineItems((prev) =>
+																		prev.map((r, i) =>
+																			i === idx
+																				? { ...r, unitPrice: formatted }
+																				: r,
+																		),
 																	),
 																)
 															}
+															onBlur={(e) => {
+																const formatted = formatCostInputOnBlur(
+																	e.target.value,
+																);
+																if (formatted !== null) {
+																	setLineItems((prev) =>
+																		prev.map((r, i) =>
+																			i === idx
+																				? { ...r, unitPrice: formatted }
+																				: r,
+																		),
+																	);
+																}
+															}}
 															placeholder="0.00"
 														/>
 													</td>
@@ -917,7 +935,13 @@ export function PoWizardDialog({
 										<FieldLabel>Shipping Cost</FieldLabel>
 										<Input
 											value={shippingCost}
-											onChange={(e) => setShippingCost(e.target.value)}
+											onChange={(e) =>
+												handleLiveMoneyChange(e, setShippingCost)
+											}
+											onBlur={() => {
+												const formatted = formatCostInputOnBlur(shippingCost);
+												if (formatted !== null) setShippingCost(formatted);
+											}}
 											placeholder="$00.00"
 										/>
 									</Field>
@@ -950,7 +974,11 @@ export function PoWizardDialog({
 										<FieldLabel>Import Duty / Taxes</FieldLabel>
 										<Input
 											value={dutyCost}
-											onChange={(e) => setDutyCost(e.target.value)}
+											onChange={(e) => handleLiveMoneyChange(e, setDutyCost)}
+											onBlur={() => {
+												const formatted = formatCostInputOnBlur(dutyCost);
+												if (formatted !== null) setDutyCost(formatted);
+											}}
 											placeholder="$00.00"
 										/>
 									</Field>
@@ -958,7 +986,13 @@ export function PoWizardDialog({
 										<FieldLabel>Other Charges</FieldLabel>
 										<Input
 											value={otherCharges}
-											onChange={(e) => setOtherCharges(e.target.value)}
+											onChange={(e) =>
+												handleLiveMoneyChange(e, setOtherCharges)
+											}
+											onBlur={() => {
+												const formatted = formatCostInputOnBlur(otherCharges);
+												if (formatted !== null) setOtherCharges(formatted);
+											}}
 											placeholder="$00.00"
 										/>
 									</Field>

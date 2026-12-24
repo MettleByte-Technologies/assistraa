@@ -5,8 +5,8 @@ import {
 } from "./ecommerce.enums";
 
 /**
- * Returns all matching stock statuses for a non-negative integer total stock.
- * Statuses overlap intentionally (e.g. 5 units is both LOW_STOCK and IN_STOCK).
+ * Returns matching stock statuses for a non-negative integer total stock:
+ * 0 = OUT_OF_STOCK, 1..10 = LOW_STOCK, 11+ = IN_STOCK.
  */
 export function getStockStatuses(totalStock: number): StockStatus[] {
 	if (!Number.isInteger(totalStock) || totalStock < 0) {

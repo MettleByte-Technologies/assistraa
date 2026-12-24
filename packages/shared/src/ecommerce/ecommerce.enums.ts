@@ -31,5 +31,5 @@ export interface StockStatusRange {
 export const STOCK_STATUS_RANGES: Record<StockStatus, StockStatusRange> = {
 	OUT_OF_STOCK: { min: 0, max: 0 },
 	LOW_STOCK: { min: 1, max: 10 },
-	IN_STOCK: { min: 1, max: null },
+	IN_STOCK: { min: 11, max: null },
 };

@@ -65,16 +65,33 @@ export const variantCostInputSchema = z.object({
 export type VariantCostInput = z.infer<typeof variantCostInputSchema>;
 
 export const MAX_LOOKUP_NAME_LENGTH = 100;
+export const UNASSIGNED_LOOKUP_NAME = "Unassigned";
+export const UNASSIGNED_LOOKUP_NAME_KEY = "unassigned";
 
 /** Trims and collapses internal whitespace runs to a single space. */
 export function normalizeLookupName(value: string): string {
 	return value.trim().replace(/\s+/g, " ");
 }
 
+/** Returns true when a normalized lookup name matches the reserved system "Unassigned" key. */
+export function isReservedUnassignedLookupName(value: string): boolean {
+	return (
+		normalizeLookupName(value).toLowerCase() === UNASSIGNED_LOOKUP_NAME_KEY
+	);
+}
+
 export const lookupNameSchema = z
 	.string()
 	.transform(normalizeLookupName)
-	.pipe(z.string().min(1).max(MAX_LOOKUP_NAME_LENGTH));
+	.pipe(
+		z
+			.string()
+			.min(1)
+			.max(MAX_LOOKUP_NAME_LENGTH)
+			.refine((val) => !isReservedUnassignedLookupName(val), {
+				message: `"${UNASSIGNED_LOOKUP_NAME}" is reserved and cannot be created manually.`,
+			}),
+	);
 
 export const createLookupSchema = z.object({
 	name: lookupNameSchema,

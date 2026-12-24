@@ -143,7 +143,6 @@ async function insertStagingBatch(
 ): Promise<void> {
 	if (batch.length === 0) return;
 
-	const importIds: string[] = [];
 	const rowNumbers: number[] = [];
 	const orderIds: string[] = [];
 	const orderDates: string[] = [];
@@ -164,7 +163,6 @@ async function insertStagingBatch(
 
 	for (const item of batch) {
 		const { row } = item;
-		importIds.push(importId);
 		rowNumbers.push(item.rowNumber);
 		orderIds.push(row.orderId);
 		orderDates.push(formatSqlDate(row));
@@ -184,63 +182,31 @@ async function insertStagingBatch(
 		incentiveCents.push(row.incentiveCents);
 	}
 
-	const insertCte = Prisma.sql`
-		INSERT INTO "report_import_row" (
-			"importId", "rowNumber", "orderId", "orderDate", "status", "statusKey",
-			"productName", "productNameKey", "asin", "sku", "skuKey",
-			"variantName", "variantType", "fulfillmentRaw",
-			"quantity", "priceCents", "discountCents", "incentiveCents", "rowState"
-		)
-		SELECT
-			t."importId", t."rowNumber", t."orderId", t."orderDate", t."status", t."statusKey",
-			t."productName", t."productNameKey", t."asin", t."sku", t."skuKey",
-			t."variantName", t."variantType", t."fulfillmentRaw",
-			t."quantity", t."priceCents", t."discountCents", t."incentiveCents",
-			'OK'::"ReportImportRowState"
-		FROM UNNEST(
-			${importIds}::uuid[],
-			${rowNumbers}::int4[],
-			${orderIds}::text[],
-			${orderDates}::date[],
-			${statuses}::text[],
-			${statusKeys}::text[],
-			${productNames}::text[],
-			${productNameKeys}::text[],
-			${asins}::text[],
-			${skus}::text[],
-			${skuKeys}::text[],
-			${variantNames}::text[],
-			${variantTypes}::text[],
-			${fulfillmentRaws}::text[],
-			${quantities}::int4[],
-			${priceCents}::int4[],
-			${discountCents}::int4[],
-			${incentiveCents}::int4[]
-		) AS t(
-			"importId", "rowNumber", "orderId", "orderDate", "status", "statusKey",
-			"productName", "productNameKey", "asin", "sku", "skuKey",
-			"variantName", "variantType", "fulfillmentRaw",
-			"quantity", "priceCents", "discountCents", "incentiveCents"
-		)
-	`;
-
-	if (processedRowsSoFar !== undefined) {
-		await db.$executeRaw(
-			Prisma.sql`
-				WITH ins AS (
-					${insertCte}
-					RETURNING 1
-				)
-				UPDATE "report_import"
-				SET "processedRows" = ${processedRowsSoFar}, "updatedAt" = now()
-				WHERE "id" = ${importId}::uuid
-					AND EXISTS (SELECT 1 FROM ins)
-			`,
-		);
-		return;
-	}
-
-	await db.$executeRaw(insertCte);
+	await db.$executeRaw(
+		Prisma.sql`
+			SELECT public.fn_insert_report_import_rows_batch(
+				${importId}::uuid,
+				${rowNumbers}::int4[],
+				${orderIds}::text[],
+				${orderDates}::date[],
+				${statuses}::text[],
+				${statusKeys}::text[],
+				${productNames}::text[],
+				${productNameKeys}::text[],
+				${asins}::text[],
+				${skus}::text[],
+				${skuKeys}::text[],
+				${variantNames}::text[],
+				${variantTypes}::text[],
+				${fulfillmentRaws}::text[],
+				${quantities}::int4[],
+				${priceCents}::int4[],
+				${discountCents}::int4[],
+				${incentiveCents}::int4[],
+				${processedRowsSoFar ?? null}::int4
+			)
+		`,
+	);
 }
 
 function toSafeIngestError(err: unknown, currentRowNumber: number): AppError {

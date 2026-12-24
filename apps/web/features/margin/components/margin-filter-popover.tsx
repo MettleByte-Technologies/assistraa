@@ -1,7 +1,11 @@
 "use client";
 
 import { FilterIcon } from "@assistra/icons";
-import { formatCostCentsForInput, parseCostInput } from "@workspace/shared";
+import {
+	formatCostCentsForInput,
+	formatCostInputOnBlur,
+	parseCostInput,
+} from "@workspace/shared";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import {
@@ -22,6 +26,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useBrandsSearchQuery } from "@/features/catalog/hooks";
 import { useProductSkusSearchQuery } from "@/features/products/hooks";
+import { handleLiveMoneyChange } from "@/lib/money-input";
 
 export interface MarginFilterValues {
 	brandId?: string;
@@ -284,8 +289,16 @@ export function MarginFilterPopover({
 							inputMode="decimal"
 							value={cogsInput}
 							onChange={(e) => {
-								setCogsInput(e.target.value);
-								setCogsError(null);
+								handleLiveMoneyChange(e, (formatted) => {
+									setCogsInput(formatted);
+									setCogsError(null);
+								});
+							}}
+							onBlur={() => {
+								const formatted = formatCostInputOnBlur(cogsInput);
+								if (formatted !== null) {
+									setCogsInput(formatted);
+								}
 							}}
 							placeholder="Exact amount, e.g. 12.50"
 							aria-invalid={Boolean(cogsError)}

@@ -75,22 +75,65 @@ type ProductListRow = Prisma.ProductGetPayload<{
 	};
 }>;
 
-// TODO(PHASE-5): Compute real totalStock per product from Stock/Inventory rows.
-function getProductPlaceholderStock(): number {
-	return 0;
+async function getActiveWarehouseStockByProduct(
+	db: PrismaClient,
+	workspaceId: string,
+): Promise<Map<string, number>> {
+	const stockRows = await db.stock.findMany({
+		where: {
+			workspaceId,
+			variant: {
+				deletedAt: null,
+				product: { deletedAt: null },
+			},
+			warehouse: {
+				deletedAt: null,
+				status: "ACTIVE",
+			},
+		},
+		select: {
+			quantity: true,
+			variant: { select: { productId: true } },
+		},
+	});
+
+	const totals = new Map<string, number>();
+	for (const row of stockRows) {
+		const productId = row.variant.productId;
+		totals.set(productId, (totals.get(productId) ?? 0) + row.quantity);
+	}
+	return totals;
 }
 
-// TODO(PHASE-5): Replace placeholder stock filter with real stock aggregation.
 function buildStockStatusWhere(
 	status: StockStatus | undefined,
+	stockByProductId: ReadonlyMap<string, number>,
 ): Prisma.ProductWhereInput | null {
 	if (!status) {
 		return {};
 	}
-	const matches = getStockStatuses(getProductPlaceholderStock()).includes(
-		status,
-	);
-	return matches ? {} : null;
+
+	if (status === "OUT_OF_STOCK") {
+		const positiveProductIds: string[] = [];
+		for (const [productId, total] of stockByProductId) {
+			if (total > 0) {
+				positiveProductIds.push(productId);
+			}
+		}
+		return positiveProductIds.length > 0
+			? { id: { notIn: positiveProductIds } }
+			: {};
+	}
+
+	const matchingProductIds: string[] = [];
+	for (const [productId, total] of stockByProductId) {
+		if (getStockStatuses(total).includes(status)) {
+			matchingProductIds.push(productId);
+		}
+	}
+	return matchingProductIds.length > 0
+		? { id: { in: matchingProductIds } }
+		: null;
 }
 
 function toProductVariantDto(
@@ -185,6 +228,7 @@ function toProductDetailDto(
 
 function toProductListItemDto(
 	row: ProductListRow,
+	totalStock: number,
 	registry: ImageStorageRegistry,
 ): ProductListItemDto {
 	const minSellingPrice =
@@ -203,7 +247,7 @@ function toProductListItemDto(
 		minSellingPrice,
 		variantCount: row.variants.length,
 		variants: row.variants,
-		totalStock: getProductPlaceholderStock(),
+		totalStock,
 		createdAt: row.createdAt.toISOString(),
 	};
 }
@@ -319,7 +363,11 @@ export async function listProducts(
 		sortDir,
 	} = params.query;
 
-	const stockWhere = buildStockStatusWhere(status);
+	const stockByProductId = await getActiveWarehouseStockByProduct(
+		db,
+		workspace.id,
+	);
+	const stockWhere = buildStockStatusWhere(status, stockByProductId);
 	if (stockWhere === null) {
 		return { items: [], page, pageSize, total: 0 };
 	}
@@ -390,7 +438,13 @@ export async function listProducts(
 	]);
 
 	return {
-		items: rows.map((row) => toProductListItemDto(row, params.storageRegistry)),
+		items: rows.map((row) =>
+			toProductListItemDto(
+				row,
+				stockByProductId.get(row.id) ?? 0,
+				params.storageRegistry,
+			),
+		),
 		page,
 		pageSize,
 		total,

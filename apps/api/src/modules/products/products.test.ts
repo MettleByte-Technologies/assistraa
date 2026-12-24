@@ -119,6 +119,18 @@ function makeInMemoryDb(options?: {
 	}> = [];
 	const products: ProductRow[] = [];
 	const variants: VariantRow[] = [];
+	const warehouses: Array<{
+		id: string;
+		workspaceId: string;
+		status: "ACTIVE" | "INACTIVE";
+		deletedAt: Date | null;
+	}> = [];
+	const stocks: Array<{
+		workspaceId: string;
+		variantId: string;
+		warehouseId: string;
+		quantity: number;
+	}> = [];
 	const productFaqs: Array<{
 		id: string;
 		productId: string;
@@ -196,7 +208,15 @@ function makeInMemoryDb(options?: {
 		row: ProductRow,
 		where: Record<string, unknown>,
 	): boolean {
-		if (where.id !== undefined && row.id !== where.id) return false;
+		if (where.id !== undefined) {
+			if (typeof where.id === "string") {
+				if (row.id !== where.id) return false;
+			} else if (typeof where.id === "object" && where.id !== null) {
+				const idFilter = where.id as { in?: string[]; notIn?: string[] };
+				if (idFilter.in && !idFilter.in.includes(row.id)) return false;
+				if (idFilter.notIn?.includes(row.id)) return false;
+			}
+		}
 		if (
 			where.workspaceId !== undefined &&
 			row.workspaceId !== where.workspaceId
@@ -820,9 +840,63 @@ function makeInMemoryDb(options?: {
 				return { count };
 			},
 		},
+		stock: {
+			findMany: async (args: {
+				where: {
+					workspaceId: string;
+					variant?: {
+						deletedAt?: null;
+						product?: { deletedAt?: null };
+					};
+					warehouse?: {
+						deletedAt?: null;
+						status?: "ACTIVE" | "INACTIVE";
+					};
+				};
+			}) => {
+				return stocks
+					.filter((s) => {
+						if (s.workspaceId !== args.where.workspaceId) return false;
+						const variant = variants.find((v) => v.id === s.variantId);
+						if (!variant) return false;
+						if (
+							args.where.variant?.deletedAt === null &&
+							variant.deletedAt !== null
+						) {
+							return false;
+						}
+						if (args.where.variant?.product?.deletedAt === null) {
+							const product = products.find((p) => p.id === variant.productId);
+							if (!product || product.deletedAt !== null) return false;
+						}
+						const warehouse = warehouses.find((w) => w.id === s.warehouseId);
+						if (!warehouse) return false;
+						if (
+							args.where.warehouse?.deletedAt === null &&
+							warehouse.deletedAt !== null
+						) {
+							return false;
+						}
+						if (
+							args.where.warehouse?.status !== undefined &&
+							warehouse.status !== args.where.warehouse.status
+						) {
+							return false;
+						}
+						return true;
+					})
+					.map((s) => {
+						const variant = variants.find((v) => v.id === s.variantId);
+						return {
+							quantity: s.quantity,
+							variant: { productId: variant?.productId ?? "" },
+						};
+					});
+			},
+		},
 	};
 
-	return dbObj;
+	return Object.assign(dbObj, { _warehouses: warehouses, _stocks: stocks });
 }
 
 function baseVariant(
@@ -1254,7 +1328,7 @@ describe("products service", () => {
 		expect(byFulfillment.items).toHaveLength(1);
 		expect(byFulfillment.items[0]?.name).toBe("Alpha");
 
-		// Placeholder stock = 0: OUT_OF_STOCK matches all, LOW_STOCK / IN_STOCK match none
+		// Without any stock rows, all products have totalStock = 0 (OUT_OF_STOCK)
 		const outOfStock = await listProducts(prisma, {
 			userId: "u-1",
 			workspaceId: WS1,
@@ -2042,5 +2116,149 @@ describe("products service", () => {
 			},
 		});
 		expect(searchRes.items.map((i) => i.id)).toEqual([withUpc.id]);
+	});
+
+	it("filters products by real stock across active warehouses (0 = OUT_OF_STOCK, 1..10 = LOW_STOCK, >10 = IN_STOCK)", async () => {
+		const db = makeInMemoryDb();
+		const prisma = db as unknown as PrismaClient;
+
+		const whActive = "01950000-0000-7000-8000-00000000a001";
+		const whInactive = "01950000-0000-7000-8000-00000000a002";
+		const whDeleted = "01950000-0000-7000-8000-00000000a003";
+		db._warehouses.push(
+			{ id: whActive, workspaceId: WS1, status: "ACTIVE", deletedAt: null },
+			{ id: whInactive, workspaceId: WS1, status: "INACTIVE", deletedAt: null },
+			{
+				id: whDeleted,
+				workspaceId: WS1,
+				status: "ACTIVE",
+				deletedAt: new Date(),
+			},
+		);
+
+		const pOut = await createProduct(prisma, {
+			userId: "u-1",
+			workspaceId: WS1,
+			input: baseInput({
+				name: "Zero Stock",
+				variants: [baseVariant({ sku: "ZERO-1" })],
+			}),
+		});
+		const pLow = await createProduct(prisma, {
+			userId: "u-1",
+			workspaceId: WS1,
+			input: baseInput({
+				name: "Low Stock",
+				variants: [
+					baseVariant({ name: "V1", sku: "LOW-1" }),
+					baseVariant({ name: "V2", sku: "LOW-2" }),
+				],
+			}),
+		});
+		const pIn = await createProduct(prisma, {
+			userId: "u-1",
+			workspaceId: WS1,
+			input: baseInput({
+				name: "In Stock",
+				variants: [
+					baseVariant({ name: "V1", sku: "IN-1" }),
+					baseVariant({ name: "V2", sku: "IN-2" }),
+				],
+			}),
+		});
+
+		// pOut has 50 units in INACTIVE and 50 in deleted warehouse -> still 0 active stock
+		db._stocks.push(
+			{
+				workspaceId: WS1,
+				variantId: pOut.variants[0]?.id ?? "",
+				warehouseId: whInactive,
+				quantity: 50,
+			},
+			{
+				workspaceId: WS1,
+				variantId: pOut.variants[0]?.id ?? "",
+				warehouseId: whDeleted,
+				quantity: 50,
+			},
+		);
+
+		// pLow has 4 + 6 = 10 active units -> LOW_STOCK (<= 10)
+		db._stocks.push(
+			{
+				workspaceId: WS1,
+				variantId: pLow.variants[0]?.id ?? "",
+				warehouseId: whActive,
+				quantity: 4,
+			},
+			{
+				workspaceId: WS1,
+				variantId: pLow.variants[1]?.id ?? "",
+				warehouseId: whActive,
+				quantity: 6,
+			},
+		);
+
+		// pIn has 5 + 6 = 11 active units -> IN_STOCK (> 10)
+		db._stocks.push(
+			{
+				workspaceId: WS1,
+				variantId: pIn.variants[0]?.id ?? "",
+				warehouseId: whActive,
+				quantity: 5,
+			},
+			{
+				workspaceId: WS1,
+				variantId: pIn.variants[1]?.id ?? "",
+				warehouseId: whActive,
+				quantity: 6,
+			},
+		);
+
+		const [outRes, lowRes, inRes] = await Promise.all([
+			listProducts(prisma, {
+				userId: "u-1",
+				workspaceId: WS1,
+				query: {
+					page: 1,
+					pageSize: 20,
+					status: "OUT_OF_STOCK",
+					sortBy: "createdAt",
+					sortDir: "desc",
+				},
+			}),
+			listProducts(prisma, {
+				userId: "u-1",
+				workspaceId: WS1,
+				query: {
+					page: 1,
+					pageSize: 20,
+					status: "LOW_STOCK",
+					sortBy: "createdAt",
+					sortDir: "desc",
+				},
+			}),
+			listProducts(prisma, {
+				userId: "u-1",
+				workspaceId: WS1,
+				query: {
+					page: 1,
+					pageSize: 20,
+					status: "IN_STOCK",
+					sortBy: "createdAt",
+					sortDir: "desc",
+				},
+			}),
+		]);
+
+		expect(
+			outRes.items.map((i) => ({ name: i.name, stock: i.totalStock })),
+		).toEqual([{ name: "Zero Stock", stock: 0 }]);
+		expect(
+			lowRes.items.map((i) => ({ name: i.name, stock: i.totalStock })),
+		).toEqual([{ name: "Low Stock", stock: 10 }]);
+		expect(
+			inRes.items.map((i) => ({ name: i.name, stock: i.totalStock })),
+		).toEqual([{ name: "In Stock", stock: 11 }]);
 	});
 });

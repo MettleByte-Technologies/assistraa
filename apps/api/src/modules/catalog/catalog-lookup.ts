@@ -5,6 +5,8 @@ import {
 	type LookupListQuery,
 	normalizeLookupName,
 	type Role,
+	UNASSIGNED_LOOKUP_NAME,
+	UNASSIGNED_LOOKUP_NAME_KEY,
 } from "@workspace/shared";
 import type { Request, Response } from "express";
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
@@ -29,6 +31,7 @@ export interface CatalogLookupDelegate {
 	findMany(args: {
 		where: {
 			workspaceId: string;
+			nameKey?: { not: string };
 			name?: { contains: string; mode: "insensitive" };
 		};
 		orderBy: { name: "asc" };
@@ -205,9 +208,12 @@ export async function listCatalogLookups(
 	const search = params.query.search;
 	const where: {
 		workspaceId: string;
+		nameKey: { not: string };
 		name?: { contains: string; mode: "insensitive" };
 	} = {
 		workspaceId: workspace.id,
+		// System-created "Unassigned" rows from report imports are hidden from user dropdowns.
+		nameKey: { not: UNASSIGNED_LOOKUP_NAME_KEY },
 	};
 
 	if (search && search.length > 0) {
@@ -242,6 +248,15 @@ export async function createCatalogLookup(
 
 	const name = normalizeLookupName(params.input.name);
 	const nameKey = name.toLowerCase();
+
+	if (nameKey === UNASSIGNED_LOOKUP_NAME_KEY) {
+		throw new AppError(
+			400,
+			`"${UNASSIGNED_LOOKUP_NAME}" is reserved and cannot be created manually.`,
+			"VALIDATION_ERROR",
+			{ field: "name" },
+		);
+	}
 
 	try {
 		return await delegate.create({

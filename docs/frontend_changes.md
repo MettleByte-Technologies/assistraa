@@ -83,7 +83,7 @@
 - [x] Added `Stepper` (`packages/ui`), `LookupSelect` (inline add + `409` select-existing), `MoneyInput`, `ImageUpload`, `LazyRichTextEditor` (`@tiptap/react` v3, client-only), `ContentMediaStep` (with zero-dependency CSV keyword import), `FaqsStep`, `form-mapping.ts`, and `ProductDetails`
 - [x] Wired Create Product CTA, row Edit menu, drawer Edit button, saved-variant removal confirm, unsaved-changes guard, and browser-side `DOMPurify` re-sanitization in `ProductDetails`
       Files: `packages/ui/src/components/stepper.tsx`, `apps/web/app/(app)/products/*`, `apps/web/features/catalog/components/lookup-select.tsx`, `apps/web/features/products/*`
-      Notes: Reusable patterns: `LookupSelect`, `MoneyInput`, `ImageUpload`, `RichTextEditor`, `Stepper`, and `ProductDetails`.
+      Notes: Reusable patterns: `LookupSelect` (filters out reserved `"Unassigned"` and blocks adding it), `MoneyInput`, `ImageUpload`, `RichTextEditor`, `Stepper`, and `ProductDetails`.
       Open: Edit is last-write-wins (full `variants`, `faqs`, and `content` sent on save); browser Back is an accepted exception on unsaved-changes guard; AI generation for content/FAQs/keywords is out of scope.
 
 ## Reports foundations (R0) [done]

@@ -240,7 +240,6 @@ export function ProductsScreen() {
 	const items = data?.items ?? [];
 	const total = data?.total ?? 0;
 
-	// TODO(PHASE-5): Until real stock exists, OUT_OF_STOCK matches all and IN_STOCK/LOW_STOCK match none.
 	const hasActiveFilters = Boolean(
 		parsedQuery.status ||
 			parsedQuery.brandId ||

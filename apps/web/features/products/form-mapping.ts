@@ -3,10 +3,10 @@ import {
 	calculateVariantCosts,
 	createProductSchema,
 	type FulfillmentType,
-	moneyCentsSchema,
+	formatCostCentsForInput,
 	type ProductDetailDto,
 	type ProductVariantDto,
-	parseMoneyToCents,
+	parseCostInput,
 	productContentStepSchema,
 	type SalesChannel,
 	type UpdateProductInput,
@@ -120,7 +120,7 @@ export function stripEmptyFaqs(
 
 export function centsToMoneyString(cents: number | null | undefined): string {
 	if (cents === null || cents === undefined) return "";
-	return (cents / 100).toFixed(2);
+	return formatCostCentsForInput(cents);
 }
 
 export function tryParseOptionalMoneyToCents(
@@ -132,16 +132,14 @@ export function tryParseOptionalMoneyToCents(
 		return { ok: true, cents: defaultWhenEmpty };
 	}
 	try {
-		const cents = parseMoneyToCents(trimmed);
-		const check = moneyCentsSchema.safeParse(cents);
-		if (!check.success) {
-			return { ok: false, message: "Amount exceeds maximum allowed value." };
-		}
-		return { ok: true, cents: check.data };
-	} catch {
+		return { ok: true, cents: parseCostInput(trimmed) };
+	} catch (err) {
 		return {
 			ok: false,
-			message: "Enter a valid dollar amount (up to 2 decimals).",
+			message:
+				err instanceof RangeError
+					? "Amount exceeds maximum allowed value."
+					: "Enter a valid dollar amount (up to 2 decimals).",
 		};
 	}
 }

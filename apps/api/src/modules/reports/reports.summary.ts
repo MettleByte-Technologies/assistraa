@@ -1,5 +1,5 @@
 import {
-	type AccountType,
+	CHANNEL_FEE_PERCENTS,
 	type CreateReportFixedExpenseInput,
 	calculateReportTotals,
 	calculateReportVariantUnitCost,
@@ -10,13 +10,11 @@ import {
 	type ReportImportStatus,
 	type ReportStatus,
 	type ReportSummaryDto,
-	type Role,
 	type SalesChannel,
 	type UpdateReportFixedExpenseInput,
 } from "@workspace/shared";
 import { Prisma, type PrismaClient } from "../../generated/prisma/client";
 import { AppError } from "../../lib/app-error";
-import { evaluateWorkspaceAccess } from "../../lib/policy";
 import { resolveWorkspaceCatalogAccess } from "../catalog/catalog-lookup";
 import { toSafeInt } from "./reports.costs";
 import { toReportDto } from "./reports.service";
@@ -63,75 +61,6 @@ function toFixedExpenseDto(row: RawFixedExpenseRow): ReportFixedExpenseDto {
 		createdAt: row.createdAt.toISOString(),
 		updatedAt: row.updatedAt.toISOString(),
 	};
-}
-
-async function lockReportTx(
-	tx: Prisma.TransactionClient,
-	params: {
-		workspaceId: string;
-		reportId: string;
-		lockMode: "FOR SHARE" | "FOR UPDATE";
-	},
-): Promise<LockedReportRow> {
-	const lockSql =
-		params.lockMode === "FOR UPDATE"
-			? Prisma.sql`FOR UPDATE`
-			: Prisma.sql`FOR SHARE`;
-
-	const rows = await tx.$queryRaw<LockedReportRow[]>(
-		Prisma.sql`
-			SELECT
-				"id",
-				"workspaceId",
-				"name",
-				"salesChannel",
-				"dateFrom",
-				"dateTo",
-				"status",
-				"canadaProfitsCents",
-				"reimbursementsInputCents",
-				"totalSalesCents",
-				"reimbursementsCents",
-				"totalIncomeCents",
-				"operatingExpenseCents",
-				"fixedExpensesCents",
-				"totalCostCents",
-				"netProfitCents",
-				"netProfitPercentHundredths",
-				"doneAt",
-				"createdById",
-				"createdAt",
-				"updatedAt"
-			FROM "report"
-			WHERE "id" = ${params.reportId}::uuid
-				AND "workspaceId" = ${params.workspaceId}::uuid
-			${lockSql}
-		`,
-	);
-
-	const report = rows[0];
-	if (!report) {
-		throw new AppError(404, "Report not found");
-	}
-	return report;
-}
-
-async function getLatestImportStatusTx(
-	tx: Prisma.TransactionClient | PrismaClient,
-	reportId: string,
-): Promise<{ id: string; status: ReportImportStatus } | null> {
-	const rows = await tx.$queryRaw<
-		Array<{ id: string; status: ReportImportStatus }>
-	>(
-		Prisma.sql`
-			SELECT "id", "status"::text AS "status"
-			FROM "report_import"
-			WHERE "reportId" = ${reportId}::uuid
-			ORDER BY "startedAt" DESC
-			LIMIT 1
-		`,
-	);
-	return rows[0] ?? null;
 }
 
 async function listFixedExpensesTx(
@@ -941,33 +870,6 @@ export async function getReportSummary(
 	});
 }
 
-interface CompleteLockRow {
-	accountType: AccountType | null;
-	profileOrgId: string | null;
-	memberRole: Role | null;
-	workspaceId: string | null;
-	workspaceOrgId: string | null;
-	workspaceCreatedById: string | null;
-	workspaceIsPersonal: boolean | null;
-	workspaceDeletedAt: Date | null;
-	hasWorkspaceMembership: boolean;
-	workspaceMemberRole: Role | null;
-	hasLineageAccess: boolean;
-	reportId: string | null;
-	name: string | null;
-	salesChannel: SalesChannel | null;
-	dateFrom: Date | null;
-	dateTo: Date | null;
-	status: ReportStatus | null;
-	canadaProfitsCents: number | null;
-	reimbursementsInputCents: number | null;
-	createdById: string | null;
-	createdAt: Date | null;
-	updatedAt: Date | null;
-	latestImportId: string | null;
-	latestImportStatus: ReportImportStatus | null;
-}
-
 export async function completeReport(
 	db: PrismaClient,
 	params: {
@@ -976,125 +878,56 @@ export async function completeReport(
 		reportId: string;
 	},
 ): Promise<ReportDto> {
+	const workspace = await resolveWorkspaceCatalogAccess(
+		db,
+		params.userId,
+		params.workspaceId,
+		"report:write",
+	);
+
 	return db.$transaction(async (tx) => {
-		const [lockRow] = await tx.$queryRaw<CompleteLockRow[]>(
+		const reportMeta = await tx.report.findFirst({
+			where: { id: params.reportId, workspaceId: workspace.id },
+			select: { salesChannel: true },
+		});
+		if (!reportMeta) {
+			throw new AppError(404, "Report not found");
+		}
+
+		const feePercent = CHANNEL_FEE_PERCENTS[reportMeta.salesChannel];
+		const [row] = await tx.$queryRaw<
+			Array<
+				LockedReportRow & {
+					outcome: string;
+					latestImportId: string | null;
+					latestImportStatus: ReportImportStatus | null;
+				}
+			>
+		>(
 			Prisma.sql`
-				WITH locked_report AS (
-					SELECT
-						"id",
-						"workspaceId",
-						"name",
-						"salesChannel",
-						"dateFrom",
-						"dateTo",
-						"status",
-						"canadaProfitsCents",
-						"reimbursementsInputCents",
-						"createdById",
-						"createdAt",
-						"updatedAt"
-					FROM "report"
-					WHERE "id" = ${params.reportId}::uuid
-						AND "workspaceId" = ${params.workspaceId}::uuid
-					FOR UPDATE
+				SELECT *
+				FROM public.fn_complete_report(
+					${workspace.id}::uuid,
+					${params.reportId}::uuid,
+					${feePercent}::int
 				)
-				SELECT
-					p."accountType" AS "accountType",
-					p."orgId" AS "profileOrgId",
-					m."role" AS "memberRole",
-					w."id" AS "workspaceId",
-					w."orgId" AS "workspaceOrgId",
-					w."createdById" AS "workspaceCreatedById",
-					w."isPersonal" AS "workspaceIsPersonal",
-					w."deletedAt" AS "workspaceDeletedAt",
-					(wm."userId" IS NOT NULL) AS "hasWorkspaceMembership",
-					wm."role" AS "workspaceMemberRole",
-					CASE
-						WHEN w."createdById" IS NOT NULL THEN EXISTS (
-							SELECT 1
-							FROM "invite_lineage" il
-							WHERE il."descendantId" = w."createdById"
-								AND il."ancestorId" = ${params.userId}::uuid
-						)
-						ELSE false
-					END AS "hasLineageAccess",
-					r."id" AS "reportId",
-					r."name" AS "name",
-					r."salesChannel" AS "salesChannel",
-					r."dateFrom" AS "dateFrom",
-					r."dateTo" AS "dateTo",
-					r."status" AS "status",
-					r."canadaProfitsCents" AS "canadaProfitsCents",
-					r."reimbursementsInputCents" AS "reimbursementsInputCents",
-					r."createdById" AS "createdById",
-					r."createdAt" AS "createdAt",
-					r."updatedAt" AS "updatedAt",
-					li."id" AS "latestImportId",
-					li."status"::text AS "latestImportStatus"
-				FROM (SELECT 1) AS _probe
-				LEFT JOIN "profile" p ON p."userId" = ${params.userId}::uuid
-				LEFT JOIN "member" m
-					ON m."userId" = ${params.userId}::uuid
-					AND m."orgId" = p."orgId"
-				LEFT JOIN "workspace" w ON w."id" = ${params.workspaceId}::uuid
-				LEFT JOIN "workspace_member" wm
-					ON wm."workspaceId" = w."id"
-					AND wm."userId" = ${params.userId}::uuid
-				LEFT JOIN locked_report r ON r."workspaceId" = w."id"
-				LEFT JOIN LATERAL (
-					SELECT "id", "status"
-					FROM "report_import"
-					WHERE "reportId" = r."id"
-					ORDER BY "startedAt" DESC
-					LIMIT 1
-				) li ON true
 			`,
 		);
 
-		if (!lockRow) {
+		if (!row || row.outcome === "REPORT_NOT_FOUND") {
 			throw new AppError(404, "Report not found");
 		}
-
-		const access = evaluateWorkspaceAccess(params.userId, "report:write", {
-			accountType: lockRow.accountType,
-			profileOrgId: lockRow.profileOrgId,
-			memberRole: lockRow.memberRole,
-			workspaceId: lockRow.workspaceId,
-			workspaceOrgId: lockRow.workspaceOrgId,
-			workspaceCreatedById: lockRow.workspaceCreatedById,
-			workspaceIsPersonal: lockRow.workspaceIsPersonal,
-			workspaceDeletedAt: lockRow.workspaceDeletedAt,
-			hasWorkspaceMembership: lockRow.hasWorkspaceMembership,
-			workspaceMemberRole: lockRow.workspaceMemberRole,
-			hasLineageAccess: lockRow.hasLineageAccess,
-		});
-
-		if (!lockRow.reportId || !lockRow.salesChannel || !lockRow.status) {
-			throw new AppError(404, "Report not found");
-		}
-		if (lockRow.status !== "DRAFT") {
+		if (row.outcome === "ALREADY_COMPLETED") {
 			throw new AppError(409, "Report is already completed", "CONFLICT");
 		}
-		if (!lockRow.latestImportId || lockRow.latestImportStatus !== "COMPLETED") {
+		if (row.outcome === "IMPORT_NOT_COMPLETED") {
 			throw new AppError(
 				409,
 				"Report can only be modified after the latest import completes",
 				"CONFLICT",
 			);
 		}
-
-		const latestImport = {
-			id: lockRow.latestImportId,
-			status: lockRow.latestImportStatus,
-		};
-
-		const agg = await computeOrderLineAndCostTotalsTx(tx, {
-			workspaceId: access.workspaceId,
-			reportId: lockRow.reportId,
-			salesChannel: lockRow.salesChannel,
-		});
-
-		if (!agg.hasLines) {
+		if (row.outcome === "NO_LINES") {
 			throw new AppError(
 				409,
 				"Report must have at least one order line before saving",
@@ -1102,82 +935,16 @@ export async function completeReport(
 			);
 		}
 
-		const computed = calculateReportTotals({
-			totalSales: agg.totalSales,
-			totalCost: agg.totalCost,
-			canadaProfits: lockRow.canadaProfitsCents ?? 0,
-			reimbursementsInput: lockRow.reimbursementsInputCents ?? 0,
-			fixedExpenses: agg.fixedExpensesSum,
-		});
-
-		const totals = {
-			totalSales: agg.totalSales,
-			reimbursements: computed.reimbursements,
-			totalIncome: computed.totalIncome,
-			operatingExpense: computed.operatingExpense,
-			fixedExpenses: agg.fixedExpensesSum,
-			totalCost: agg.totalCost,
-			netProfit: computed.netProfit,
-			netProfitPercent: computed.netProfitPercent,
-		};
-
-		const netProfitPercentHundredths =
-			totals.netProfitPercent === null
-				? null
-				: BigInt(Math.round(totals.netProfitPercent * 100));
-		if (netProfitPercentHundredths !== null) {
-			toSafeInt(netProfitPercentHundredths);
-		}
-
-		const [updated] = await tx.$queryRaw<LockedReportRow[]>(
-			Prisma.sql`
-				UPDATE "report"
-				SET
-					"status" = 'DONE'::"ReportStatus",
-					"totalSalesCents" = ${BigInt(totals.totalSales)},
-					"reimbursementsCents" = ${BigInt(totals.reimbursements)},
-					"totalIncomeCents" = ${BigInt(totals.totalIncome)},
-					"operatingExpenseCents" = ${BigInt(totals.operatingExpense)},
-					"fixedExpensesCents" = ${BigInt(totals.fixedExpenses)},
-					"totalCostCents" = ${BigInt(totals.totalCost)},
-					"netProfitCents" = ${BigInt(totals.netProfit)},
-					"netProfitPercentHundredths" = ${netProfitPercentHundredths},
-					"doneAt" = now(),
-					"updatedAt" = now()
-				WHERE "id" = ${lockRow.reportId}::uuid
-					AND "workspaceId" = ${access.workspaceId}::uuid
-				RETURNING
-					"id",
-					"workspaceId",
-					"name",
-					"salesChannel",
-					"dateFrom",
-					"dateTo",
-					"status",
-					"canadaProfitsCents",
-					"reimbursementsInputCents",
-					"totalSalesCents",
-					"reimbursementsCents",
-					"totalIncomeCents",
-					"operatingExpenseCents",
-					"fixedExpensesCents",
-					"totalCostCents",
-					"netProfitCents",
-					"netProfitPercentHundredths",
-					"doneAt",
-					"createdById",
-					"createdAt",
-					"updatedAt"
-			`,
-		);
-
-		if (!updated) {
-			throw new AppError(404, "Report not found");
+		if (row.netProfitPercentHundredths !== null) {
+			toSafeInt(row.netProfitPercentHundredths);
 		}
 
 		return toReportDto({
-			...updated,
-			imports: [latestImport],
+			...row,
+			imports:
+				row.latestImportId && row.latestImportStatus
+					? [{ id: row.latestImportId, status: row.latestImportStatus }]
+					: [],
 		});
 	});
 }
@@ -1198,31 +965,25 @@ export async function deleteReport(
 	);
 
 	await db.$transaction(async (tx) => {
-		const report = await lockReportTx(tx, {
-			workspaceId: workspace.id,
-			reportId: params.reportId,
-			lockMode: "FOR UPDATE",
-		});
+		const [res] = await tx.$queryRaw<Array<{ outcome: string }>>(
+			Prisma.sql`
+				SELECT "outcome"
+				FROM public.fn_delete_report(
+					${workspace.id}::uuid,
+					${params.reportId}::uuid
+				)
+			`,
+		);
 
-		const latestImport = await getLatestImportStatusTx(tx, report.id);
-		if (
-			latestImport &&
-			(latestImport.status === "UPLOADING" ||
-				latestImport.status === "FINALIZING")
-		) {
+		if (!res || res.outcome === "REPORT_NOT_FOUND") {
+			throw new AppError(404, "Report not found");
+		}
+		if (res.outcome === "IMPORT_IN_PROGRESS") {
 			throw new AppError(
 				409,
 				"Cannot delete a report while an import is in progress",
 				"CONFLICT",
 			);
 		}
-
-		await tx.$executeRaw(
-			Prisma.sql`
-				DELETE FROM "report"
-				WHERE "id" = ${report.id}::uuid
-					AND "workspaceId" = ${workspace.id}::uuid
-			`,
-		);
 	});
 }

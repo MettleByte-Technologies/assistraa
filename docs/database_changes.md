@@ -105,3 +105,10 @@
       Files: `apps/api/prisma/schema.prisma`, `apps/api/prisma/migrations/20261218091151_add_stock/migration.sql`
       Notes: Rows may stay at `quantity = 0`; warehouse deletion is guarded on `quantity > 0`.
       Open: None.
+
+## Reports Stored Functions [done]
+
+- [x] Added PgBouncer-safe PostgreSQL functions `fn_create_report_import`, `fn_insert_report_import_rows_batch`, `fn_finalize_report_import`, `fn_delete_report_order_line`, `fn_patch_report_variant_cost`, `fn_complete_report`, and `fn_delete_report` (`20261224134000_add_report_stored_functions`)
+      Files: `apps/api/prisma/migrations/20261224134000_add_report_stored_functions/migration.sql`
+      Notes: Transaction-scoped locks (`pg_try_advisory_xact_lock`, `FOR UPDATE`, `FOR SHARE`) and `ON COMMIT DROP` temp tables with `SET search_path = ''`.
+      Open: Run `prisma migrate deploy` and `test:db` against target Postgres.

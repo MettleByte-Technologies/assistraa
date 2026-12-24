@@ -5,7 +5,6 @@ import {
 	type ReportOrderLineDto,
 	type ReportOrdersQuery,
 	type ReportOrdersSummaryDto,
-	type ReportStatus,
 	type ReportStatusBreakdownItemDto,
 	type SalesChannel,
 } from "@workspace/shared";
@@ -426,74 +425,38 @@ export async function deleteReportOrderLine(
 	);
 
 	await db.$transaction(async (tx) => {
-		const [report] = await tx.$queryRaw<
-			Array<{ id: string; status: ReportStatus }>
-		>(
+		const [res] = await tx.$queryRaw<Array<{ outcome: string }>>(
 			Prisma.sql`
-				SELECT "id", "status"
-				FROM "report"
-				WHERE "id" = ${params.reportId}::uuid
-					AND "workspaceId" = ${workspace.id}::uuid
-				FOR SHARE
+				SELECT "outcome"
+				FROM public.fn_delete_report_order_line(
+					${workspace.id}::uuid,
+					${params.reportId}::uuid,
+					${params.lineId}::uuid
+				)
 			`,
 		);
 
-		if (!report) {
-			throw new AppError(404, "Report not found");
+		switch (res?.outcome) {
+			case "OK":
+				return;
+			case "REPORT_NOT_FOUND":
+				throw new AppError(404, "Report not found");
+			case "NOT_DRAFT":
+				throw new AppError(
+					409,
+					"Order lines can only be deleted from DRAFT reports",
+					"CONFLICT",
+				);
+			case "IMPORT_NOT_COMPLETED":
+				throw new AppError(
+					409,
+					"Order lines can only be deleted after the latest import completes",
+					"CONFLICT",
+				);
+			case "LINE_NOT_FOUND":
+				throw new AppError(404, "Order line not found");
+			default:
+				throw new AppError(500, "Failed to delete order line");
 		}
-		if (report.status !== "DRAFT") {
-			throw new AppError(
-				409,
-				"Order lines can only be deleted from DRAFT reports",
-				"CONFLICT",
-			);
-		}
-
-		const [latestImport] = await tx.$queryRaw<Array<{ status: string }>>(
-			Prisma.sql`
-				SELECT "status"::text AS "status"
-				FROM "report_import"
-				WHERE "reportId" = ${params.reportId}::uuid
-					AND "workspaceId" = ${workspace.id}::uuid
-				ORDER BY "startedAt" DESC, "id" DESC
-				LIMIT 1
-			`,
-		);
-		if (latestImport?.status !== "COMPLETED") {
-			throw new AppError(
-				409,
-				"Order lines can only be deleted after the latest import completes",
-				"CONFLICT",
-			);
-		}
-
-		const deletedRows = await tx.$queryRaw<Array<{ variantId: string }>>(
-			Prisma.sql`
-				DELETE FROM "report_order_line"
-				WHERE "id" = ${params.lineId}::uuid
-					AND "reportId" = ${params.reportId}::uuid
-					AND "workspaceId" = ${workspace.id}::uuid
-				RETURNING "variantId"
-			`,
-		);
-
-		const deleted = deletedRows[0];
-		if (!deleted) {
-			throw new AppError(404, "Order line not found");
-		}
-
-		await tx.$executeRaw(
-			Prisma.sql`
-				DELETE FROM "report_variant_cost" rvc
-				WHERE rvc."reportId" = ${params.reportId}::uuid
-					AND rvc."variantId" = ${deleted.variantId}::uuid
-					AND NOT EXISTS (
-						SELECT 1
-						FROM "report_order_line" r
-						WHERE r."reportId" = rvc."reportId"
-							AND r."variantId" = rvc."variantId"
-					)
-			`,
-		);
 	});
 }
